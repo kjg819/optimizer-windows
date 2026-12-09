@@ -207,6 +207,12 @@ public partial class App : Application
             window.Height = customHeight;
         }
 
+        var widthArg = GetArgument(Environment.GetCommandLineArgs(), "--width=");
+        if (int.TryParse(widthArg, out var customWidth) && customWidth >= 800 && customWidth <= 4000)
+        {
+            window.Width = customWidth;
+        }
+
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = -32000;
         window.Top = -32000;

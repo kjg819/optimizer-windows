@@ -120,7 +120,12 @@
         </StackPanel>
 
         <Grid Margin="0,0,0,10">
-            <Button Content="이 PC에 있는 항목만" HorizontalAlignment="Left"
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Content="이 PC에 있는 항목만" HorizontalAlignment="Left"
                     Command="{Binding ToggleAvailableCommand}"
                     AutomationProperties.AutomationId="AvailableOnlyToggle"
                     ToolTip="실제 경로가 존재하는 항목만 표시합니다.">
@@ -137,7 +142,7 @@
                 </Button.Style>
             </Button>
 
-            <TextBlock Text="{Binding VisibleCountText}" Style="{StaticResource Muted}"
+            <TextBlock Grid.Column="1" Text="{Binding VisibleCountText}" Style="{StaticResource Muted}"
                        HorizontalAlignment="Right" VerticalAlignment="Center" />
         </Grid>
 
