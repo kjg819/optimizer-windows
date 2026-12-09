@@ -574,6 +574,10 @@ public sealed class OptimizeViewModel : ObservableObject
                 }
             }
 
+            var failed = new List<string>();
+            var index = 0;
+            var restorePointFailed = false;
+
             if (CreateRestorePoint)
             {
                 StatusMessage = "시스템 복원 지점을 만드는 중… (최대 2분)";
@@ -581,12 +585,10 @@ public sealed class OptimizeViewModel : ObservableObject
                 StatusMessage = message;
                 if (!success)
                 {
+                    restorePointFailed = true;
                     Log.Warn(message);
                 }
             }
-
-            var failed = new List<string>();
-            var index = 0;
 
             foreach (var item in targets)
             {
@@ -614,9 +616,11 @@ public sealed class OptimizeViewModel : ObservableObject
                 RaiseCounts();
             }
 
+            var note = restorePointFailed ? " 복원 지점 생성에 실패했습니다." : string.Empty;
+
             StatusMessage = failed.Count == 0
-                ? $"{label} 완료. {AppliedText}."
-                : $"{label} 일부 실패({failed.Count}개). {AppliedText}. 자세한 내용은 로그를 확인하세요.";
+                ? $"{label} 완료. {AppliedText}.{note}"
+                : $"{label} 일부 실패({failed.Count}개). {AppliedText}.{note} 자세한 내용은 로그를 확인하세요.";
 
             foreach (var failure in failed)
             {
@@ -656,6 +660,18 @@ public sealed class OptimizeViewModel : ObservableObject
             StatusMessage = untracked > 0
                 ? "복원할 기록이 없습니다. 이 앱으로 적용한 항목이 없습니다."
                 : "복원할 항목이 없습니다.";
+            return;
+        }
+
+        var restoreTotal = targets.Count + hiddenTargets.Count;
+        var confirmRestore = MessageBoxAsk(
+            $"{restoreTotal}개 항목을 원래 값으로 복원합니다.\n" +
+            "복원 기록이 없는 항목은 그대로 둡니다.\n\n계속할까요?",
+            "전체 복원");
+
+        if (!confirmRestore)
+        {
+            StatusMessage = "전체 복원을 취소했습니다.";
             return;
         }
 

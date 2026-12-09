@@ -253,9 +253,31 @@ public sealed class CleanupViewModel : ObservableObject
 
     public string SelectedSizeText => Format.Bytes(SelectedBytes);
 
-    public string SelectedCountText => UnscannedSelectedCount == 0
-        ? $"{SelectedCount}개 항목 선택"
-        : $"{SelectedCount}개 항목 선택 · 미확인 {UnscannedSelectedCount}개 제외";
+    public string SelectedCountText
+    {
+        get
+        {
+            var text = $"{SelectedCount}개 항목 선택";
+
+            if (HiddenSelectedCount > 0)
+            {
+                text += $" · 현재 보기 밖 {HiddenSelectedCount}개";
+            }
+
+            if (UnscannedSelectedCount > 0)
+            {
+                text += $" · 미확인 {UnscannedSelectedCount}개 제외";
+            }
+
+            return text;
+        }
+    }
+
+    /// <summary>현재 분류 필터에서 보이는 선택 항목 수.</summary>
+    public int VisibleSelectedCount => Items.Count(i => i.IsSelected && i.IsAvailable && MatchesCategory(i));
+
+    /// <summary>선택됐지만 현재 분류 필터 밖에 있는 항목 수.</summary>
+    public int HiddenSelectedCount => SelectedCount - VisibleSelectedCount;
 
     public int ScannedCount => Items.Count(i => i.IsAvailable && i.IsScanned);
 
@@ -418,8 +440,20 @@ public sealed class CleanupViewModel : ObservableObject
         var unscanned = Items.Count(i => i.IsSelected && i.IsAvailable && !i.IsScanned);
         var unscannedNote = unscanned == 0 ? string.Empty : $"\n미확인 {unscanned}개 항목은 제외됩니다.";
 
+        var categoryText = string.Join(" · ", targets
+            .GroupBy(t => t.Category)
+            .OrderBy(g => g.Key)
+            .Select(g => $"{CleanupCategories.Label(g.Key)} {g.Count()}"));
+
+        var hiddenTargets = targets.Count(t => !MatchesCategory(t));
+        var hiddenNote = hiddenTargets == 0
+            ? string.Empty
+            : $"\n현재 보기 밖 {hiddenTargets}개 항목도 포함됩니다.";
+
         var confirm = MessageBoxSafe(
-            $"{targets.Count}개 항목, 약 {Format.Bytes(targets.Sum(t => t.Bytes))}를 삭제합니다.\n삭제한 파일은 복구할 수 없습니다.{unscannedNote}\n\n계속할까요?",
+            $"{targets.Count}개 항목, 약 {Format.Bytes(targets.Sum(t => t.Bytes))}를 삭제합니다.\n" +
+            $"분류: {categoryText}{hiddenNote}\n" +
+            $"삭제한 파일은 복구할 수 없습니다.{unscannedNote}\n\n계속할까요?",
             "정리 확인");
         if (!confirm)
         {
@@ -640,11 +674,16 @@ public sealed class CleanupViewModel : ObservableObject
         }
 
         _categoryFilter = key;
+        SelectedPreset = null;
         OnPropertyChanged(nameof(CategoryFilter));
         OnPropertyChanged(nameof(VisibleCountText));
         ItemsView.Refresh();
         RaiseCategoryCounts();
+        ScrollToTopRequested?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>분류를 바꿀 때 목록을 맨 위로 올리도록 뷰에 알린다.</summary>
+    public event EventHandler? ScrollToTopRequested;
 
     private void ToggleAvailableOnly()
     {
@@ -688,7 +727,9 @@ public sealed class CleanupViewModel : ObservableObject
 
         try
         {
-            foreach (var item in Items)
+            // 현재 화면에 보이는 항목에만 프리셋을 적용한다.
+            // (분류 필터를 켜 둔 채 '최대'를 눌러 보이지 않는 항목까지 선택되는 것을 막는다)
+            foreach (var item in Items.Where(Matches))
             {
                 var selected = key switch
                 {
@@ -747,6 +788,8 @@ public sealed class CleanupViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedBytes));
         OnPropertyChanged(nameof(SelectedSizeText));
         OnPropertyChanged(nameof(SelectedCountText));
+        OnPropertyChanged(nameof(VisibleSelectedCount));
+        OnPropertyChanged(nameof(HiddenSelectedCount));
         OnPropertyChanged(nameof(ScannedCount));
         OnPropertyChanged(nameof(AvailableCount));
         OnPropertyChanged(nameof(HasPartialScan));

@@ -162,6 +162,23 @@ public sealed class CleanupEngine
                 }
                 catch (Exception ex)
                 {
+                    // 읽기 전용 속성 때문에 막힌 경우 한 번만 속성을 지우고 재시도한다.
+                    if (ex is UnauthorizedAccessException && TryClearReadOnly(file))
+                    {
+                        try
+                        {
+                            File.Delete(file);
+                            deletedFiles++;
+                            freedBytes += length;
+                            progress?.Report((freedBytes, deletedFiles));
+                            continue;
+                        }
+                        catch (Exception retryEx)
+                        {
+                            ex = retryEx;
+                        }
+                    }
+
                     skippedFiles++;
                     skippedBytes += length;
 
@@ -248,8 +265,27 @@ public sealed class CleanupEngine
         return result;
     }
 
-    private static (long Bytes, int Files, int Errors) MeasureRecycleBin(CancellationToken ct)
+    /// <summary>읽기 전용 속성만 지운다. 속성이 없거나 실패하면 false.</summary>
+    private static bool TryClearReadOnly(string path)
     {
+        try
+        {
+            var attributes = File.GetAttributes(path);
+            if (!attributes.HasFlag(FileAttributes.ReadOnly))
+            {
+                return false;
+            }
+
+            File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static (long Bytes, int Files, int Errors) MeasureRecycleBin(CancellationToken ct)    {
         long bytes = 0;
         var files = 0;
         var errors = 0;

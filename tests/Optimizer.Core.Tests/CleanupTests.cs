@@ -94,6 +94,20 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public async Task Execute_DeletesReadOnlyFile_AfterClearingAttribute()
+    {
+        var target = CreateTarget();
+        var readOnly = Path.Combine(_root, "a.tmp");
+        File.SetAttributes(readOnly, File.GetAttributes(readOnly) | FileAttributes.ReadOnly);
+
+        var result = await new CleanupEngine().ExecuteAsync(target);
+
+        Assert.Equal(3, result.DeletedFiles);
+        Assert.Equal(7168, result.FreedBytes);
+        Assert.False(File.Exists(readOnly));
+    }
+
+    [Fact]
     public async Task Execute_WithCanceledToken_Throws()
     {
         using var cts = new CancellationTokenSource();

@@ -1,4 +1,6 @@
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Optimizer.ViewModels;
 
 namespace Optimizer.Views;
@@ -11,8 +13,27 @@ public partial class CleanupView : UserControl
     {
         InitializeComponent();
         DataContext = _viewModel;
+
+        Loaded += (_, _) => _viewModel.ScrollToTopRequested += OnScrollToTopRequested;
+        Unloaded += (_, _) => _viewModel.ScrollToTopRequested -= OnScrollToTopRequested;
     }
 
-    /// <summary>개발/검증용: 화면을 띄운 상태에서 스캔을 실행한다.</summary>
+    /// <summary>개발/검증용: 화면을 띄우지 않은 상태에서 스캔을 실행한다.</summary>
     public Task ScanNowAsync() => _viewModel.ScanNowAsync();
+
+    private void OnScrollToTopRequested(object? sender, EventArgs e)
+    {
+        DependencyObject? current = this;
+
+        while (current is not null)
+        {
+            if (current is ScrollViewer viewer)
+            {
+                viewer.ScrollToTop();
+                return;
+            }
+
+            current = VisualTreeHelper.GetParent(current);
+        }
+    }
 }
