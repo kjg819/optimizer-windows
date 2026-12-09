@@ -86,12 +86,19 @@ public sealed class RestorePointViewModel : ObservableObject
         set => SetProperty(ref _selected, value);
     }
 
-    public string CountText => Points.Count == 0 ? "복원 지점 없음" : $"복원 지점 {Points.Count}개";
+    public string CountText => NeedsElevation
+        ? "확인 불가"
+        : Points.Count == 0 ? "복원 지점 없음" : $"복원 지점 {Points.Count}개";
 
     public string LatestText
     {
         get
         {
+            if (NeedsElevation)
+            {
+                return "관리자 권한 필요";
+            }
+
             var latest = Points.FirstOrDefault();
             return latest is null ? "기록 없음" : $"{latest.CreatedText} · {latest.Description}";
         }
@@ -170,7 +177,7 @@ public sealed class RestorePointViewModel : ObservableObject
             "Windows는 24시간에 1회만 허용하므로, 이미 오늘 만든 적이 있으면 실패할 수 있습니다.\n\n계속할까요?",
             "복원 지점 만들기",
             System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Question);
+            System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No);
 
         if (confirm != System.Windows.MessageBoxResult.Yes)
         {
@@ -209,7 +216,7 @@ public sealed class RestorePointViewModel : ObservableObject
             "(시스템 보호를 잠시 껐다가 다시 켜는 방식이라 시간이 걸릴 수 있습니다.)\n\n계속할까요?",
             "복원 지점 모두 삭제",
             System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Warning);
+            System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
 
         if (confirm != System.Windows.MessageBoxResult.Yes)
         {

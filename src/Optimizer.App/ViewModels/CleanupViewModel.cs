@@ -887,6 +887,7 @@ public sealed class CleanupViewModel : ObservableObject
 
     private static bool MessageBoxSafe(string message, string title) =>
         System.Windows.MessageBox.Show(message, title,
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) ==
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No) ==
         System.Windows.MessageBoxResult.Yes;
 }

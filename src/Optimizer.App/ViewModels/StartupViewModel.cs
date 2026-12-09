@@ -523,7 +523,8 @@ public sealed class StartupViewModel : ObservableObject
 
     private static bool ConfirmSafe(string message, string title) =>
         System.Windows.MessageBox.Show(message, title,
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) ==
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No) ==
         System.Windows.MessageBoxResult.Yes;
 
     private static void MessageBoxSafe(string message, string title) =>

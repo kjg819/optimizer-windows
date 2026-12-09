@@ -142,7 +142,8 @@ public sealed class PersonalizeViewModel : ObservableObject
         var confirm = System.Windows.MessageBox.Show(
             "모든 Windows 설정 항목을 Windows 기본값으로 되돌립니다.\n이 앱으로 바꾼 값은 기록된 원래 값으로 복원됩니다.\n\n계속할까요?",
             "Windows 기본값으로 초기화",
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No);
 
         if (confirm != System.Windows.MessageBoxResult.Yes)
         {

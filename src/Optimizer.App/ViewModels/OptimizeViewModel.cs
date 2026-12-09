@@ -348,7 +348,7 @@ public sealed class OptimizeViewModel : ObservableObject
             "재부팅하면 실행 중인 프로그램이 닫힙니다.\n저장하지 않은 작업이 없는지 확인하세요.\n\n지금 재부팅할까요?",
             "재부팅",
             System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes;
+            System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
 
         if (!confirm)
         {
@@ -380,7 +380,7 @@ public sealed class OptimizeViewModel : ObservableObject
             "로그오프하면 실행 중인 프로그램이 닫힙니다.\n\n지금 로그오프할까요?",
             "로그오프",
             System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes;
+            System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
 
         if (!confirm)
         {
@@ -410,7 +410,7 @@ public sealed class OptimizeViewModel : ObservableObject
             "탐색기를 재시작하면 열린 폴더 창이 닫히고 작업 표시줄이 잠시 사라집니다.\n\n지금 재시작할까요?",
             "탐색기 재시작",
             System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
+            System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
 
         if (!confirm)
         {
@@ -841,6 +841,7 @@ public sealed class OptimizeViewModel : ObservableObject
 
     private static bool MessageBoxAsk(string message, string title) =>
         System.Windows.MessageBox.Show(message, title,
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) ==
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No) ==
         System.Windows.MessageBoxResult.Yes;
 }

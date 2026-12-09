@@ -31,7 +31,7 @@ public sealed class CheckGroupViewModel : ObservableObject
 
             return problems == 0
                 ? $"{Items.Count}개 항목 · 이상 없음"
-                : $"{Items.Count}개 항목 · 확인 {problems}개";
+                : $"{Items.Count}개 항목 · 문제·권장 {problems}개";
         }
     }
 

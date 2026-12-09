@@ -20,6 +20,15 @@ public partial class MainWindow : Window
         UpdateChrome();
 
         ApplySettings();
+
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.CurrentView))
+            {
+                PageScroll.ScrollToTop();
+            }
+        };
+
         Closing += OnClosing;
     }
 
@@ -74,7 +83,8 @@ public partial class MainWindow : Window
                 "정리 작업이 진행 중입니다. 지금 닫으면 일부 파일만 삭제됩니다.\n\n그래도 닫을까요?",
                 "정리 중",
                 MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
 
             if (result != MessageBoxResult.Yes)
             {

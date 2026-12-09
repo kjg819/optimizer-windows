@@ -350,7 +350,7 @@ public sealed class ChecksViewModel : ObservableObject
 
             await Task.WhenAll(tasks);
 
-            StatusMessage = SummaryText;
+            StatusMessage = $"검사 완료 · {_completed}개 항목 확인";
 
             if (_filter != "All")
             {
