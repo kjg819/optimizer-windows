@@ -1,0 +1,147 @@
+<Window x:Class="Optimizer.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Optimizer"
+        Icon="/Assets/Optimizer.ico"
+        Width="1240" Height="780"
+        MinWidth="1024" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="{StaticResource BackgroundBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
+        FontSize="13"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal"
+        SnapsToDevicePixels="True">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="44"
+                            ResizeBorderThickness="6"
+                            GlassFrameThickness="0"
+                            CornerRadius="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Border x:Name="RootBorder" Background="{StaticResource BackgroundBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 타이틀 바 -->
+            <Grid Grid.Row="0" Background="{StaticResource BackgroundBrush}">
+                <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <Image Source="/Assets/Optimizer.ico" Width="22" Height="22"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="Optimizer" Margin="10,0,0,0" FontSize="13.5" FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                    <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="4" Padding="6,1"
+                            Margin="8,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding VersionText}" FontSize="10.5"
+                                   Foreground="{StaticResource TextMutedBrush}" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="MinimizeButton" Style="{StaticResource TitleBarButton}"
+                            Click="MinimizeButton_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Path Data="M0.5,5.5 H9.5" StrokeThickness="1" StrokeStartLineCap="Square"
+                              StrokeEndLineCap="Square"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    </Button>
+
+                    <Button x:Name="MaximizeButton" Style="{StaticResource TitleBarButton}"
+                            Click="MaximizeButton_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Grid Width="10" Height="10" UseLayoutRounding="True">
+                            <Path x:Name="MaximizeGlyph" Data="M0.5,0.5 H9.5 V9.5 H0.5 Z" StrokeThickness="1"
+                                  StrokeStartLineCap="Square" StrokeEndLineCap="Square" StrokeLineJoin="Miter"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <Path x:Name="RestoreGlyph" Data="M2.5,0.5 H9.5 V7.5" StrokeThickness="1"
+                                  StrokeStartLineCap="Square" StrokeEndLineCap="Square"
+                                  Visibility="Collapsed"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <Path x:Name="RestoreFrontGlyph" Data="M0.5,2.5 H7.5 V9.5 H0.5 Z" StrokeThickness="1"
+                                  Fill="{StaticResource BackgroundBrush}"
+                                  StrokeStartLineCap="Square" StrokeEndLineCap="Square" StrokeLineJoin="Miter"
+                                  Visibility="Collapsed"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Grid>
+                    </Button>
+
+                    <Button x:Name="CloseButton" Style="{StaticResource CloseButton}"
+                            Click="CloseButton_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" StrokeThickness="1"
+                              StrokeStartLineCap="Square" StrokeEndLineCap="Square"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 본문 -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 사이드바 -->
+                <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,1,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <ListBox Grid.Row="0" Margin="0,14,0,0"
+                                 Style="{StaticResource NavListBox}"
+                                 ItemsSource="{Binding NavItems}"
+                                 SelectedItem="{Binding SelectedNav}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Title}" FontSize="13"
+                                               Foreground="{Binding Foreground,
+                                                          RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Border Grid.Row="1" Margin="14,0,14,16" Padding="10,9"
+                                Background="{StaticResource SurfaceAltBrush}" CornerRadius="8">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsElevated}" Value="True">
+                                                    <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding AdminBadge}" Margin="8,0,0,0" FontSize="11.5"
+                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- 페이지 -->
+                <ScrollViewer x:Name="PageScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ContentControl Content="{Binding CurrentView}" Margin="28,22,22,28"
+                                    HorizontalContentAlignment="Stretch" />
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

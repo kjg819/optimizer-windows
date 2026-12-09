@@ -1,0 +1,554 @@
+﻿<UserControl x:Class="Optimizer.Views.StartupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{StaticResource TextBrush}"
+             FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
+             TextOptions.TextFormattingMode="Ideal">
+
+    <UserControl.Resources>
+        <!-- 사용/사용 안 함 전환 스위치 -->
+        <Style x:Key="ImpactSwitch" TargetType="Button">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Track" CornerRadius="12"
+                                    Background="{StaticResource SurfaceAltBrush}"
+                                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" />
+                            <Ellipse x:Name="Knob" Width="18" Height="18"
+                                     Fill="{StaticResource TextMutedBrush}"
+                                     HorizontalAlignment="Left" Margin="3,0,0,0" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="BorderBrush"
+                                        Value="{StaticResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEnabled}" Value="True">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Grid Background="Transparent">
+                                    <Border x:Name="Track" CornerRadius="12"
+                                            Background="{StaticResource AccentBrush}"
+                                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" />
+                                    <Ellipse x:Name="Knob" Width="18" Height="18" Fill="White"
+                                             HorizontalAlignment="Right" Margin="0,0,3,0" />
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Opacity" Value="0.45" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 요약 카드 (클릭하면 해당 상태만 보기) -->
+        <Style x:Key="SummaryCard" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Style="{StaticResource Card}" Padding="16,12"
+                                BorderThickness="1" BorderBrush="{StaticResource BorderBrush}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush"
+                                        Value="{StaticResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="StateText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEnabled}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ImpactText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ImpactKey}" Value="Low">
+                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ImpactKey}" Value="Medium">
+                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ImpactKey}" Value="High">
+                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Grid Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="시작프로그램" Style="{StaticResource H1}" />
+                <TextBlock Text="부팅 시 자동 실행되는 항목을 확인하고 켜고 끕니다. 항목은 삭제되지 않습니다."
+                           Style="{StaticResource Muted}" Margin="0,6,0,0" />
+            </StackPanel>
+
+            <Button Content="새로고침" Style="{StaticResource GhostButton}" Padding="14,8"
+                    HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Command="{Binding RefreshCommand}" IsEnabled="{Binding CanInteract}" />
+        </Grid>
+
+        <!-- 요약 카드 = 상태 필터 -->
+        <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Margin="0,0,8,0" Command="{Binding SetStateFilterCommand}"
+                    CommandParameter="All" ToolTip="전체 항목 보기"
+                    AutomationProperties.AutomationId="StateFilterAll">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource SummaryCard}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StateFilter}" Value="All">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Style="{StaticResource Card}" Padding="16,12"
+                                                    BorderThickness="1"
+                                                    BorderBrush="{StaticResource AccentBrush}"
+                                                    Background="{StaticResource AccentSoftBrush}">
+                                                <ContentPresenter />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <StackPanel>
+                    <TextBlock Text="전체 시작프로그램" FontSize="11.5"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding TotalCount}" FontSize="26" FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="등록된 항목" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Button>
+
+            <Button Grid.Column="1" Margin="0,0,8,0" Command="{Binding SetStateFilterCommand}"
+                    CommandParameter="Enabled" ToolTip="사용 중인 항목만 보기"
+                    AutomationProperties.AutomationId="StateFilterEnabled">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource SummaryCard}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StateFilter}" Value="Enabled">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Style="{StaticResource Card}" Padding="16,12"
+                                                    BorderThickness="1"
+                                                    BorderBrush="{StaticResource SuccessBrush}"
+                                                    Background="{StaticResource ChipAppliedBg}">
+                                                <ContentPresenter />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <StackPanel>
+                    <TextBlock Text="사용 중" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding EnabledCount}" FontSize="26" FontWeight="SemiBold"
+                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="로그인 시 실행" FontSize="10.5"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Button>
+
+            <Button Grid.Column="2" Command="{Binding SetStateFilterCommand}"
+                    CommandParameter="Disabled" ToolTip="사용 안 함 항목만 보기"
+                    AutomationProperties.AutomationId="StateFilterDisabled">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource SummaryCard}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StateFilter}" Value="Disabled">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Style="{StaticResource Card}" Padding="16,12"
+                                                    BorderThickness="1"
+                                                    BorderBrush="{StaticResource DangerBrush}"
+                                                    Background="{StaticResource ChipDangerBg}">
+                                                <ContentPresenter />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <StackPanel>
+                    <TextBlock Text="사용 안 함" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding DisabledCount}" FontSize="26" FontWeight="SemiBold"
+                               Foreground="{StaticResource DangerBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="실행되지 않음" FontSize="10.5"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- 상태 · 일괄 조작 -->
+        <Border Style="{StaticResource Card}" Padding="16,11" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Muted}"
+                               TextWrapping="Wrap" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding ImpactSummaryText}" Style="{StaticResource Muted}"
+                               FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Left" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="전체 선택" Style="{StaticResource GhostButton}" FontSize="12" Padding="12,6"
+                            AutomationProperties.AutomationId="SelectAllStartup"
+                            Command="{Binding SelectAllCommand}" IsEnabled="{Binding CanInteract}" />
+                    <Button Content="선택 해제" Style="{StaticResource GhostButton}" FontSize="12" Padding="12,6"
+                            Margin="6,0,0,0" AutomationProperties.AutomationId="ClearStartupSelection"
+                            Command="{Binding ClearSelectionCommand}"
+                            IsEnabled="{Binding CanInteract}" />
+                    <Button Content="높은 영향 선택" Style="{StaticResource GhostButton}" FontSize="12"
+                            Padding="12,6" Margin="6,0,0,0"
+                            AutomationProperties.AutomationId="SelectHighImpactStartup"
+                            Command="{Binding SelectHighImpactCommand}"
+                            IsEnabled="{Binding CanInteract}"
+                            ToolTip="사용 중이면서 영향도가 '높음'인 항목만 선택합니다." />
+                    <Button Content="{Binding DisableSelectedText}" Style="{StaticResource PrimaryButton}"
+                            FontSize="12" Padding="14,7" Margin="8,0,0,0"
+                            AutomationProperties.AutomationId="BulkDisableStartup"
+                            Command="{Binding DisableSelectedCommand}"
+                            IsEnabled="{Binding CanDisableSelected}"
+                            ToolTip="체크한 항목 중 사용 중인 항목만 한 번에 끕니다." />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 검색 · 영향도 필터 -->
+        <Grid Margin="0,0,0,8">
+            <Grid Width="220" HorizontalAlignment="Left">
+                <TextBox Style="{StaticResource SearchBox}" Padding="10,6,26,6"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Text="이름·경로 검색" FontSize="11.5" Margin="11,0,0,0"
+                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasSearch}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Button Content="✕" Command="{Binding ClearSearchCommand}" FontSize="10"
+                        Width="20" Height="20" Padding="0" HorizontalAlignment="Right"
+                        VerticalAlignment="Center" Margin="0,0,4,0">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                                            <ContentPresenter HorizontalAlignment="Center"
+                                                              VerticalAlignment="Center" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasSearch}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="{Binding ImpactChipAllText}" Command="{Binding SetImpactFilterCommand}"
+                        CommandParameter="All" AutomationProperties.AutomationId="ImpactFilterAll">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ImpactFilter}" Value="All">
+                                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="{Binding ImpactChipHighText}" Command="{Binding SetImpactFilterCommand}"
+                        CommandParameter="High" AutomationProperties.AutomationId="ImpactFilterHigh"
+                        ToolTip="영향도 '높음' 항목만 보기">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ImpactFilter}" Value="High">
+                                    <Setter Property="Background" Value="{StaticResource ChipDangerBg}" />
+                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="{Binding ImpactChipMediumText}" Command="{Binding SetImpactFilterCommand}"
+                        CommandParameter="Medium" AutomationProperties.AutomationId="ImpactFilterMedium"
+                        ToolTip="영향도 '보통' 항목만 보기">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ImpactFilter}" Value="Medium">
+                                    <Setter Property="Background" Value="{StaticResource ChipWarningBg}" />
+                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="{Binding ImpactChipLowText}" Command="{Binding SetImpactFilterCommand}"
+                        CommandParameter="Low" AutomationProperties.AutomationId="ImpactFilterLow"
+                        ToolTip="영향도 '낮음' 항목만 보기">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ImpactFilter}" Value="Low">
+                                    <Setter Property="Background" Value="{StaticResource ChipAppliedBg}" />
+                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="{Binding ImpactChipUnknownText}" Command="{Binding SetImpactFilterCommand}"
+                        CommandParameter="Unknown" AutomationProperties.AutomationId="ImpactFilterUnknown"
+                        ToolTip="실행 파일을 찾지 못해 판단하지 못한 항목만 보기">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ImpactFilter}" Value="Unknown">
+                                    <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}" />
+                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <TextBlock Text="{Binding VisibleCountText}" Style="{StaticResource Muted}"
+                           Margin="10,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 표 머리글 -->
+        <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource BorderBrush}" Padding="12,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="30" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="74" />
+                    <ColumnDefinition Width="84" />
+                    <ColumnDefinition Width="64" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="1" Text="프로그램" FontSize="10.5" Margin="38,0,0,0"
+                           Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Grid.Column="2" Text="영향도" FontSize="10.5"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           ToolTip="Windows 부팅 진단 기록의 측정값 또는 실행 파일 기준 추정값입니다." />
+                <TextBlock Grid.Column="3" Text="상태" FontSize="10.5"
+                           Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Grid.Column="4" Text="동작" FontSize="10.5"
+                           Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding ItemsView}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource BorderBrush}"
+                            Padding="12,8"
+                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource HoverBrush}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+
+                        <Border.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="파일 위치 열기"
+                                          Command="{Binding PlacementTarget.Tag.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding}" />
+                            </ContextMenu>
+                        </Border.ContextMenu>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="74" />
+                                <ColumnDefinition Width="84" />
+                                <ColumnDefinition Width="64" />
+                            </Grid.ColumnDefinitions>
+
+                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center"
+                                      ToolTip="일괄 끄기에 포함할 항목 선택" />
+
+                            <!-- 앱 아이콘 + 이름 -->
+                            <Grid Grid.Column="1" Margin="0,0,12,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Grid Grid.Column="0" Width="28" Height="28" Margin="0,0,10,0"
+                                      VerticalAlignment="Center">
+                                    <Border CornerRadius="7" Background="{StaticResource SurfaceAltBrush}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasIcon}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Initial}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <Image Source="{Binding Icon}" Stretch="Uniform"
+                                           RenderOptions.BitmapScalingMode="HighQuality" />
+                                </Grid>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center"
+                                            ToolTip="{Binding ToolTipText}">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Body}"
+                                               FontWeight="SemiBold" FontSize="12.5"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding InfoText}" FontSize="10.5"
+                                               TextTrimming="CharacterEllipsis" Margin="0,1,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasInfo}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Grid.Column="2" Text="{Binding ImpactLabel}"
+                                       ToolTip="{Binding ImpactToolTip}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ImpactText}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                                <Setter Property="Opacity" Value="0.55" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <TextBlock Grid.Column="3" Text="{Binding StateText}"
+                                       Style="{StaticResource StateText}" />
+
+                            <Button Grid.Column="4"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    ToolTip="사용/사용 안 함 전환">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ImpactSwitch}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RequiresAdmin}" Value="True">
+                                                <Setter Property="ToolTip"
+                                                        Value="모든 사용자 항목입니다. 관리자 권한이 필요합니다." />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="항목은 삭제되지 않으며, 사용 안 함 상태는 Windows 작업 관리자와 동일하게 기록됩니다. 항목을 우클릭하면 파일 위치를 열 수 있습니다."
+                   Style="{StaticResource Muted}" Margin="2,12,0,0" />
+    </StackPanel>
+</UserControl>

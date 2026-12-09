@@ -1,0 +1,797 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Windows.Data;
+using System.Windows.Input;
+using Optimizer.Core.Cleanup;
+using Optimizer.Core.Infrastructure;
+using Optimizer.Core.Tweaks;
+using Optimizer.Infrastructure;
+
+namespace Optimizer.ViewModels;
+
+public sealed class CleanupViewModel : ObservableObject
+{
+    private readonly CleanupEngine _engine = new();
+    private bool _isBusy;
+    private string _statusMessage = "‘정크 파일 스캔’을 눌러 정리 가능한 용량을 확인하세요.";
+    private string _lastResult = string.Empty;
+    private double _driveUsedPercent;
+    private string _driveFreeText = "-";
+    private string _driveTotalText = "-";
+    private string _driveName = "C:";
+    private double _progressPercent;
+    private string _progressText = string.Empty;
+    private string _scanButtonText = "정크 파일 스캔";
+    private string _failureText = string.Empty;
+    private string _skipDetail = string.Empty;
+    private bool _showAvailableOnly = true;
+    private CancellationTokenSource? _scanCts;
+    private CancellationTokenSource? _cleanCts;
+    private bool _isScanning;
+    private bool _isCleaning;
+    private string? _selectedPreset;
+    private bool _applyingPreset;
+
+    public CleanupViewModel()
+    {
+        var targets = CleanupCatalog.CreateAll();
+        Items = new ObservableCollection<CleanupItemViewModel>(
+            targets.Select(t => new CleanupItemViewModel(t)));
+
+        foreach (var item in Items)
+        {
+            item.PropertyChanged += OnItemPropertyChanged;
+        }
+
+        _ = Task.WhenAll(Items.Select(item => item.LoadIconAsync()));
+
+        ItemsView = CollectionViewSource.GetDefaultView(Items);
+        ItemsView.Filter = o => o is CleanupItemViewModel item && Matches(item);
+
+        ScanCommand = new AsyncRelayCommand(ScanAsync, () => !IsBusy);
+        CancelScanCommand = new RelayCommand(CancelScan, () => IsCancellable);
+        CleanCommand = new AsyncRelayCommand(CleanAsync, () => !IsBusy && CleanableCount > 0);
+        SelectPresetCommand = new RelayCommand<string>(SelectPreset, _ => !IsBusy);
+        ToggleAvailableCommand = new RelayCommand(ToggleAvailableOnly, () => !IsBusy);
+        OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
+
+        UpdateAdminAvailability();
+        RefreshDriveInfo();
+    }
+
+    public ObservableCollection<CleanupItemViewModel> Items { get; }
+
+    public ICollectionView ItemsView { get; }
+
+    /// <summary>이 PC에 실제 경로가 있는 항목만 표시.</summary>
+    public bool ShowAvailableOnly => _showAvailableOnly;
+
+    public string VisibleCountText => $"{Items.Count(Matches)} / {Items.Count}개 표시";
+
+    /// <summary>모든 고정·이동식 드라이브 사용량 (시스템 드라이브 우선).</summary>
+    public ObservableCollection<DriveUsageItem> Drives { get; } = new();
+
+    public bool HasMultipleDrives => Drives.Count > 1;
+
+    public bool IsElevated => AdminGuard.IsElevated;
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (!SetProperty(ref _isBusy, value))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(CanInteract));
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public bool CanInteract => !IsBusy;
+
+    /// <summary>스캔·정리 진행률 (0~100).</summary>
+    public double ProgressPercent
+    {
+        get => _progressPercent;
+        private set => SetProperty(ref _progressPercent, value);
+    }
+
+    /// <summary>예: "7 / 20".</summary>
+    public string ProgressText
+    {
+        get => _progressText;
+        private set => SetProperty(ref _progressText, value);
+    }
+
+    /// <summary>스캔 중에는 "스캔 중…"으로 바뀐다.</summary>
+    public string ScanButtonText
+    {
+        get => _scanButtonText;
+        private set => SetProperty(ref _scanButtonText, value);
+    }
+
+    /// <summary>스캔 진행 중에만 true (취소 버튼 표시용).</summary>
+    public bool IsScanning
+    {
+        get => _isScanning;
+        private set
+        {
+            if (SetProperty(ref _isScanning, value))
+            {
+                OnPropertyChanged(nameof(IsCancellable));
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+    }
+
+    /// <summary>정리 실행 중에만 true.</summary>
+    public bool IsCleaning
+    {
+        get => _isCleaning;
+        private set
+        {
+            if (SetProperty(ref _isCleaning, value))
+            {
+                OnPropertyChanged(nameof(IsCancellable));
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+    }
+
+    /// <summary>스캔 또는 정리를 취소할 수 있는 상태.</summary>
+    public bool IsCancellable => _isScanning || _isCleaning;
+
+    /// <summary>마지막으로 누른 프리셋 (Safe / Standard / Max). 직접 선택을 바꾸면 null.</summary>
+    public string? SelectedPreset
+    {
+        get => _selectedPreset;
+        private set => SetProperty(ref _selectedPreset, value);
+    }
+
+    /// <summary>정리 실패 항목 요약 (없으면 빈 문자열).</summary>
+    public string FailureText
+    {
+        get => _failureText;
+        private set
+        {
+            if (SetProperty(ref _failureText, value))
+            {
+                OnPropertyChanged(nameof(HasFailures));
+            }
+        }
+    }
+
+    public bool HasFailures => !string.IsNullOrWhiteSpace(_failureText);
+
+    /// <summary>건너뛴 개수·용량·사유 요약. 건너뛴 파일이 없으면 빈 문자열.</summary>
+    public string SkipDetail
+    {
+        get => _skipDetail;
+        private set
+        {
+            if (SetProperty(ref _skipDetail, value))
+            {
+                OnPropertyChanged(nameof(HasSkipDetail));
+            }
+        }
+    }
+
+    public bool HasSkipDetail => !string.IsNullOrWhiteSpace(_skipDetail);
+
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        private set => SetProperty(ref _statusMessage, value);
+    }
+
+    public string LastResult
+    {
+        get => _lastResult;
+        private set
+        {
+            if (SetProperty(ref _lastResult, value))
+            {
+                OnPropertyChanged(nameof(HasLastResult));
+            }
+        }
+    }
+
+    public bool HasLastResult => !string.IsNullOrWhiteSpace(_lastResult);
+
+    public double DriveUsedPercent
+    {
+        get => _driveUsedPercent;
+        private set => SetProperty(ref _driveUsedPercent, value);
+    }
+
+    public string DriveFreeText
+    {
+        get => _driveFreeText;
+        private set => SetProperty(ref _driveFreeText, value);
+    }
+
+    public string DriveTotalText
+    {
+        get => _driveTotalText;
+        private set => SetProperty(ref _driveTotalText, value);
+    }
+
+    public string DriveName
+    {
+        get => _driveName;
+        private set => SetProperty(ref _driveName, value);
+    }
+
+    public int SelectedCount => Items.Count(i => i.IsSelected && i.IsAvailable);
+
+    /// <summary>실제로 정리할 수 있는 항목 = 선택 + 경로 있음 + 이번 스캔에서 확인됨.</summary>
+    public int CleanableCount => Items.Count(i => i.IsSelected && i.IsAvailable && i.IsScanned);
+
+    /// <summary>선택했지만 스캔에서 확인하지 못한 항목(정리 제외).</summary>
+    public int UnscannedSelectedCount => Items.Count(i => i.IsSelected && i.IsAvailable && !i.IsScanned);
+
+    public long SelectedBytes => Items
+        .Where(i => i.IsSelected && i.IsAvailable && i.IsScanned)
+        .Sum(i => i.Bytes);
+
+    public string SelectedSizeText => Format.Bytes(SelectedBytes);
+
+    public string SelectedCountText => UnscannedSelectedCount == 0
+        ? $"{SelectedCount}개 항목 선택"
+        : $"{SelectedCount}개 항목 선택 · 미확인 {UnscannedSelectedCount}개 제외";
+
+    public int ScannedCount => Items.Count(i => i.IsAvailable && i.IsScanned);
+
+    public int AvailableCount => Items.Count(i => i.IsAvailable);
+
+    /// <summary>일부만 확인된 상태(스캔 중 취소 등)인지.</summary>
+    public bool HasPartialScan => ScannedCount > 0 && ScannedCount < AvailableCount;
+
+    public string ScanScopeText => HasPartialScan
+        ? $"확인된 {ScannedCount} / {AvailableCount}개 항목 기준"
+        : string.Empty;
+
+    public string ScannedSizeText => Format.Bytes(Items.Sum(i => i.Bytes));
+
+    public ICommand ScanCommand { get; }
+    public ICommand CancelScanCommand { get; }
+    public ICommand CleanCommand { get; }
+    public ICommand SelectPresetCommand { get; }
+    public ICommand ToggleAvailableCommand { get; }
+    public ICommand OpenLogFolderCommand { get; }
+
+    /// <summary>로그 폴더 경로 (실패 사유 확인용).</summary>
+    public string LogFolder => AppPaths.Logs;
+
+    /// <summary>개발/검증용: 스캔을 즉시 실행하고 완료를 기다린다.</summary>
+    public Task ScanNowAsync() => ScanAsync();
+
+    private async Task ScanAsync()
+    {
+        IsBusy = true;
+        IsScanning = true;
+        LastResult = string.Empty;
+        FailureText = string.Empty;
+        SkipDetail = string.Empty;
+        ScanButtonText = "스캔 중…";
+        ProgressPercent = 0;
+        ProgressText = string.Empty;
+
+        using var cts = new CancellationTokenSource();
+        _scanCts = cts;
+
+        try
+        {
+            // 이전 스캔 수치는 지우고, 이번 스캔에서 실제로 확인한 항목만 '확인됨'으로 남긴다.
+            // 중간에 취소하면 아직 확인하지 못한 항목은 '미확인'으로 남고 정리 대상에서 빠진다.
+            foreach (var item in Items)
+            {
+                item.ResetScan();
+            }
+
+            RefreshSelectionSummary();
+
+            // 앱을 켠 뒤에 생긴 경로(새로 설치·실행한 프로그램의 캐시 등)도 이번 스캔에서 잡는다.
+            RefreshAvailability();
+
+            var total = Items.Count;
+            var processed = 0;
+
+            foreach (var item in Items)
+            {
+                cts.Token.ThrowIfCancellationRequested();
+
+                processed++;
+                ProgressPercent = total == 0 ? 0 : processed * 100.0 / total;
+                ProgressText = $"{processed} / {total}";
+                StatusMessage = $"스캔 중… {item.Name}";
+
+                if (!item.Target.IsAvailable)
+                {
+                    item.ResetScan();
+                    item.Report("이 PC에 해당 경로가 없습니다.");
+                    continue;
+                }
+
+                item.SetBusy(true);
+                item.Report("스캔 중…");
+
+                var result = await _engine.ScanAsync(item.Target, cts.Token);
+                item.SetScanResult(result.TotalBytes, result.FileCount);
+                item.SetBusy(false);
+                item.Report(null);
+            }
+
+            RefreshSelectionSummary();
+            RefreshDriveInfo();
+
+            ProgressPercent = 100;
+            ProgressText = $"{total} / {total}";
+            StatusMessage = $"스캔 완료 · 정리 가능 {ScannedSizeText}";
+        }
+        catch (OperationCanceledException)
+        {
+            Log.Info("정리 스캔 취소됨");
+            RefreshSelectionSummary();
+            StatusMessage = ScannedCount == 0
+                ? "스캔을 취소했습니다. 확인된 항목이 없습니다."
+                : $"스캔을 취소했습니다. 확인된 {ScannedCount}개 항목만 정리할 수 있습니다.";
+        }
+        catch (Exception ex)
+        {
+            Log.Error("정리 스캔 실패", ex);
+            StatusMessage = $"스캔 중 오류: {ex.Message}";
+        }
+        finally
+        {
+            foreach (var item in Items)
+            {
+                if (item.IsBusy)
+                {
+                    item.SetBusy(false);
+                    item.Report(null);
+                }
+            }
+
+            _scanCts = null;
+            IsScanning = false;
+            IsBusy = false;
+            ScanButtonText = "정크 파일 스캔";
+        }
+    }
+
+    private void CancelScan()
+    {
+        var scanning = _scanCts is { IsCancellationRequested: false };
+        var cleaning = _cleanCts is { IsCancellationRequested: false };
+
+        if (!scanning && !cleaning)
+        {
+            return;
+        }
+
+        _scanCts?.Cancel();
+        _cleanCts?.Cancel();
+        StatusMessage = cleaning ? "정리를 취소하는 중…" : "스캔을 취소하는 중…";
+    }
+
+    private async Task CleanAsync()
+    {
+        var targets = Items.Where(i => i.IsSelected && i.IsAvailable && i.IsScanned).ToList();
+        if (targets.Count == 0)
+        {
+            StatusMessage = "스캔에서 확인된 선택 항목이 없습니다. 먼저 스캔하세요.";
+            return;
+        }
+
+        var blocked = targets.Where(i => i.RequiresAdmin && !IsElevated).ToList();
+        if (blocked.Count > 0)
+        {
+            var names = string.Join(", ", blocked.Select(b => b.Name));
+            var proceed = MessageBoxSafe(
+                $"관리자 권한이 필요한 항목이 포함되어 있습니다:\n{names}\n\n해당 항목은 건너뛰고 나머지만 정리할까요?",
+                "관리자 권한 필요");
+            if (!proceed)
+            {
+                return;
+            }
+        }
+
+        var unscanned = Items.Count(i => i.IsSelected && i.IsAvailable && !i.IsScanned);
+        var unscannedNote = unscanned == 0 ? string.Empty : $"\n미확인 {unscanned}개 항목은 제외됩니다.";
+
+        var confirm = MessageBoxSafe(
+            $"{targets.Count}개 항목, 약 {Format.Bytes(targets.Sum(t => t.Bytes))}를 삭제합니다.\n삭제한 파일은 복구할 수 없습니다.{unscannedNote}\n\n계속할까요?",
+            "정리 확인");
+        if (!confirm)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        LastResult = string.Empty;
+        FailureText = string.Empty;
+        SkipDetail = string.Empty;
+        ScanButtonText = "정리 중…";
+        ProgressPercent = 0;
+        ProgressText = string.Empty;
+
+        using var cleanCts = new CancellationTokenSource();
+        _cleanCts = cleanCts;
+        IsCleaning = true;
+
+        long freed = 0;
+        long skippedBytes = 0;
+        var deleted = 0;
+        var skipped = 0;
+        var skippedInUse = 0;
+        var skippedDenied = 0;
+        var failures = new List<string>();
+
+        try
+        {
+            var index = 0;
+            foreach (var item in targets)
+            {
+                index++;
+                ProgressPercent = index * 100.0 / targets.Count;
+                ProgressText = $"{index} / {targets.Count}";
+                StatusMessage = $"정리 중… {item.Name}";
+
+                if (item.RequiresAdmin && !IsElevated)
+                {
+                    item.Report("관리자 권한이 없어 건너뛰었습니다.");
+                    skipped += item.FileCount;
+                    skippedBytes += item.Bytes;
+                    skippedDenied += item.FileCount;
+                    continue;
+                }
+
+                item.SetBusy(true);
+                item.Report("정리 중…");
+
+                var result = await _engine.ExecuteAsync(item.Target, null, cleanCts.Token);
+                freed += result.FreedBytes;
+                deleted += result.DeletedFiles;
+                skipped += result.SkippedFiles;
+                skippedBytes += result.SkippedBytes;
+                skippedInUse += result.InUseFiles;
+                skippedDenied += result.DeniedFiles;
+
+                if (result.Errors.Count > 0)
+                {
+                    foreach (var error in result.Errors.Take(3))
+                    {
+                        failures.Add($"{item.Name}: {error}");
+                    }
+                }
+
+                var rescan = await _engine.ScanAsync(item.Target, cleanCts.Token);
+                item.SetScanResult(rescan.TotalBytes, rescan.FileCount);
+                item.SetBusy(false);
+                item.Report(result.DeletedFiles > 0
+                    ? $"{Format.Bytes(result.FreedBytes)} 정리됨"
+                    : "삭제할 파일이 없습니다.");
+            }
+
+            RefreshSelectionSummary();
+            RefreshDriveInfo();
+
+            LastResult = $"{Format.Bytes(freed)} 확보 · 파일 {deleted:N0}개 삭제 · 건너뜀 {skipped:N0}개";
+            SkipDetail = BuildSkipDetail(skipped, skippedBytes, skippedInUse, skippedDenied);
+            FailureText = FormatFailures(failures);
+            StatusMessage = failures.Count == 0
+                ? "정리 완료"
+                : $"정리 완료 (일부 실패 {failures.Count}건). 아래 실패 목록과 로그를 확인하세요.";
+
+            foreach (var failure in failures)
+            {
+                Log.Warn($"정리 실패 → {failure}");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Log.Info("정리 취소됨");
+
+            RefreshSelectionSummary();
+            RefreshDriveInfo();
+
+            LastResult = $"{Format.Bytes(freed)} 확보 · 파일 {deleted:N0}개 삭제 (취소됨)";
+            SkipDetail = BuildSkipDetail(skipped, skippedBytes, skippedInUse, skippedDenied);
+            FailureText = FormatFailures(failures);
+            StatusMessage = "정리를 취소했습니다. 이미 삭제된 파일은 복구되지 않습니다.";
+        }
+        catch (Exception ex)
+        {
+            Log.Error("정리 실행 실패", ex);
+            StatusMessage = $"정리 중 오류: {ex.Message}";
+        }
+        finally
+        {
+            foreach (var item in Items)
+            {
+                item.SetBusy(false);
+            }
+
+            _cleanCts = null;
+            IsCleaning = false;
+            IsBusy = false;
+            ScanButtonText = "정크 파일 스캔";
+        }
+    }
+
+    private static string BuildSkipDetail(int skipped, long bytes, int inUse, int denied)
+    {
+        if (skipped == 0)
+        {
+            return string.Empty;
+        }
+
+        var head = bytes > 0
+            ? $"건너뜀 {skipped:N0}개 · 약 {Format.Bytes(bytes)}"
+            : $"건너뜀 {skipped:N0}개";
+
+        var reasons = new List<string>();
+        if (inUse > 0)
+        {
+            reasons.Add($"사용 중 {inUse:N0}");
+        }
+
+        if (denied > 0)
+        {
+            reasons.Add($"권한 없음 {denied:N0}");
+        }
+
+        var reasonText = reasons.Count == 0 ? string.Empty : $" ({string.Join(" · ", reasons)})";
+
+        var advice = inUse > 0
+            ? "사용 중인 파일은 해당 프로그램을 닫은 뒤 다시 정리하면 더 확보됩니다."
+            : denied > 0
+                ? "권한이 없어 건너뛴 파일은 관리자 권한으로 다시 시도하세요."
+                : string.Empty;
+
+        return advice.Length == 0
+            ? head + reasonText
+            : head + reasonText + Environment.NewLine + advice;
+    }
+
+    private static string FormatFailures(IReadOnlyList<string> failures)
+    {
+        if (failures.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        const int limit = 5;
+        var lines = failures.Take(limit).ToList();
+        if (failures.Count > limit)
+        {
+            lines.Add($"… 외 {failures.Count - limit}건 (로그 참조)");
+        }
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private void OpenLogFolder()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = AppPaths.Logs,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("로그 폴더 열기 실패", ex);
+            StatusMessage = $"로그 폴더를 열지 못했습니다: {AppPaths.Logs}";
+        }
+    }
+
+    private bool Matches(CleanupItemViewModel item) =>
+        !_showAvailableOnly || item.IsAvailable;
+
+    private void ToggleAvailableOnly()
+    {
+        _showAvailableOnly = !_showAvailableOnly;
+
+        if (_showAvailableOnly)
+        {
+            // 필터를 켤 때 경로를 다시 확인해, 그 사이 생긴 항목도 보이게 한다.
+            RefreshAvailability();
+        }
+
+        OnPropertyChanged(nameof(ShowAvailableOnly));
+        OnPropertyChanged(nameof(VisibleCountText));
+        ItemsView.Refresh();
+    }
+
+    /// <summary>모든 항목의 경로 존재 여부를 다시 확인하고 필터 표시를 갱신한다.</summary>
+    private void RefreshAvailability()
+    {
+        var changed = false;
+
+        foreach (var item in Items)
+        {
+            changed |= item.RefreshAvailability();
+        }
+
+        if (!changed)
+        {
+            return;
+        }
+
+        ItemsView.Refresh();
+        OnPropertyChanged(nameof(VisibleCountText));
+        RefreshSelectionSummary();
+    }
+
+    private void SelectPreset(string key)
+    {
+        _applyingPreset = true;
+
+        try
+        {
+            foreach (var item in Items)
+            {
+                var selected = key switch
+                {
+                    "Safe" => item.Target.DefaultEnabled && item.Risk == RiskLevel.Low,
+                    "Max" => true,
+                    _ => item.Target.DefaultEnabled
+                };
+
+                item.IsSelected = selected && item.CanSelect && item.IsAvailable;
+            }
+        }
+        finally
+        {
+            _applyingPreset = false;
+        }
+
+        SelectedPreset = key;
+        RefreshSelectionSummary();
+        StatusMessage = key switch
+        {
+            "Safe" => $"안전 프리셋 · {SelectedCount}개 항목 선택",
+            "Max" => $"최대 프리셋 · {SelectedCount}개 항목 선택",
+            _ => $"표준 프리셋 · {SelectedCount}개 항목 선택"
+        };
+    }
+
+    private void UpdateAdminAvailability()
+    {
+        foreach (var item in Items)
+        {
+            item.CanSelect = IsElevated || !item.RequiresAdmin;
+        }
+    }
+
+    private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(CleanupItemViewModel.IsSelected)
+            or nameof(CleanupItemViewModel.Bytes)
+            or nameof(CleanupItemViewModel.IsScanned))
+        {
+            // 사용자가 항목을 직접 바꾸면 프리셋 강조를 해제한다.
+            if (!_applyingPreset && e.PropertyName == nameof(CleanupItemViewModel.IsSelected))
+            {
+                SelectedPreset = null;
+            }
+
+            RefreshSelectionSummary();
+        }
+    }
+
+    private void RefreshSelectionSummary()
+    {
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(CleanableCount));
+        OnPropertyChanged(nameof(UnscannedSelectedCount));
+        OnPropertyChanged(nameof(SelectedBytes));
+        OnPropertyChanged(nameof(SelectedSizeText));
+        OnPropertyChanged(nameof(SelectedCountText));
+        OnPropertyChanged(nameof(ScannedCount));
+        OnPropertyChanged(nameof(AvailableCount));
+        OnPropertyChanged(nameof(HasPartialScan));
+        OnPropertyChanged(nameof(ScanScopeText));
+        OnPropertyChanged(nameof(ScannedSizeText));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void RefreshDriveInfo()
+    {
+        try
+        {
+            var root = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+            var drive = new DriveInfo(root);
+
+            if (!drive.IsReady)
+            {
+                return;
+            }
+
+            DriveName = drive.Name.TrimEnd('\\');
+            DriveUsedPercent = drive.TotalSize == 0
+                ? 0
+                : (drive.TotalSize - drive.TotalFreeSpace) * 100.0 / drive.TotalSize;
+            DriveFreeText = $"{Format.Bytes(drive.TotalFreeSpace)} 여유";
+            DriveTotalText = $"전체 {Format.Bytes(drive.TotalSize)}";
+
+            RebuildDriveList(root);
+            _ = RefreshRecycleUsageAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"드라이브 정보 조회 실패: {ex.Message}");
+        }
+    }
+
+    private void RebuildDriveList(string systemRoot)
+    {
+        try
+        {
+            Drives.Clear();
+
+            var drives = DriveInfo.GetDrives()
+                .Where(d => d.IsReady && d.DriveType is DriveType.Fixed or DriveType.Removable)
+                .OrderByDescending(d => string.Equals(d.RootDirectory.FullName, systemRoot, StringComparison.OrdinalIgnoreCase))
+                .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase);
+
+            foreach (var drive in drives)
+            {
+                var used = drive.TotalSize == 0
+                    ? 0
+                    : (drive.TotalSize - drive.TotalFreeSpace) * 100.0 / drive.TotalSize;
+
+                Drives.Add(new DriveUsageItem(
+                    drive.Name.TrimEnd('\\'),
+                    string.Equals(drive.RootDirectory.FullName, systemRoot, StringComparison.OrdinalIgnoreCase),
+                    used,
+                    drive.TotalFreeSpace,
+                    drive.TotalSize));
+            }
+
+            OnPropertyChanged(nameof(HasMultipleDrives));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"드라이브 목록 조회 실패: {ex.Message}");
+        }
+    }
+
+    private async Task RefreshRecycleUsageAsync()
+    {
+        try
+        {
+            var usage = await Task.Run(() => CleanupEngine.MeasureRecycleBins());
+
+            foreach (var item in Drives)
+            {
+                var match = usage.FirstOrDefault(u =>
+                    string.Equals(u.Root.TrimEnd(Path.DirectorySeparatorChar), item.Name,
+                        StringComparison.OrdinalIgnoreCase));
+
+                item.RecycleText = match is null
+                    ? "휴지통 없음"
+                    : match.Files == 0
+                        ? "휴지통 비어 있음"
+                        : $"휴지통 {Format.Bytes(match.Bytes)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"휴지통 사용량 조회 실패: {ex.Message}");
+        }
+    }
+
+    private static bool MessageBoxSafe(string message, string title) =>
+        System.Windows.MessageBox.Show(message, title,
+            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) ==
+        System.Windows.MessageBoxResult.Yes;
+}

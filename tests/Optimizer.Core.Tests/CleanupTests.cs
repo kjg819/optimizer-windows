@@ -1,0 +1,209 @@
+using Optimizer.Core.Cleanup;
+using Optimizer.Core.Tweaks;
+
+namespace Optimizer.Core.Tests;
+
+public sealed class CleanupTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "optimizer-cleanup-tests", Guid.NewGuid().ToString("N"));
+
+    public CleanupTests()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "nested"));
+        File.WriteAllText(Path.Combine(_root, "a.tmp"), new string('x', 1024));
+        File.WriteAllText(Path.Combine(_root, "b.tmp"), new string('y', 2048));
+        File.WriteAllText(Path.Combine(_root, "nested", "c.tmp"), new string('z', 4096));
+        File.WriteAllText(Path.Combine(_root, "keep.txt"), "keep");
+    }
+
+    [Fact]
+    public void Catalog_Has32Targets_WithUniqueIds()
+    {
+        var targets = CleanupCatalog.CreateAll();
+
+        Assert.Equal(32, targets.Count);
+        Assert.Equal(targets.Count, targets.Select(t => t.Id).Distinct().Count());
+        Assert.All(targets, t => Assert.False(string.IsNullOrWhiteSpace(t.Name)));
+        Assert.Contains(targets, t => t.Kind == CleanupKind.RecycleBin);
+    }
+
+    [Fact]
+    public void Catalog_NewTargets_HaveExpectedDefaults()
+    {
+        var targets = CleanupCatalog.CreateAll().ToDictionary(t => t.Id);
+
+        Assert.True(targets["dump.livekernel"].DefaultEnabled);
+        Assert.True(targets["dump.livekernel"].RequiresAdmin);
+
+        Assert.True(targets["cache.webview2"].DefaultEnabled);
+        Assert.False(targets["cache.webview2"].RequiresAdmin);
+
+        Assert.False(targets["cache.npm"].DefaultEnabled);
+        Assert.False(targets["cache.pip"].DefaultEnabled);
+
+        Assert.False(targets["cache.nvidia"].DefaultEnabled);
+        Assert.True(targets["cache.nvidia"].RequiresAdmin);
+
+        Assert.True(targets["cache.roblox"].DefaultEnabled);
+        Assert.False(targets["cache.roblox"].RequiresAdmin);
+
+        Assert.False(targets["cache.roblox.assets"].DefaultEnabled);
+        Assert.False(targets["cache.roblox.assets"].RequiresAdmin);
+    }
+
+    [Fact]
+    public async Task Scan_CountsOnlyMatchingFiles()
+    {
+        var engine = new CleanupEngine();
+        var result = await engine.ScanAsync(CreateTarget());
+
+        Assert.Equal(3, result.FileCount);
+        Assert.Equal(1024 + 2048 + 4096, result.TotalBytes);
+        Assert.Equal(TestId, result.TargetId);
+    }
+
+    [Fact]
+    public async Task Execute_DeletesMatchingFiles_AndKeepsOthers()
+    {
+        var engine = new CleanupEngine();
+        var result = await engine.ExecuteAsync(CreateTarget());
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(3, result.DeletedFiles);
+        Assert.Equal(7168, result.FreedBytes);
+        Assert.False(File.Exists(Path.Combine(_root, "a.tmp")));
+        Assert.False(File.Exists(Path.Combine(_root, "nested", "c.tmp")));
+        Assert.True(File.Exists(Path.Combine(_root, "keep.txt")));
+    }
+
+    [Fact]
+    public async Task Execute_WithCanceledToken_Throws()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            new CleanupEngine().ExecuteAsync(CreateTarget(), null, cts.Token));
+    }
+
+    [Fact]
+    public async Task Execute_ReportsSkippedBytes_ForLockedFile()
+    {
+        var target = CreateTarget();
+        var locked = Path.Combine(_root, "a.tmp");
+
+        // 다른 프로그램이 잡고 있는 파일을 흉내 낸다.
+        using var holder = new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var result = await new CleanupEngine().ExecuteAsync(target);
+
+        Assert.Equal(2, result.DeletedFiles);
+        Assert.Equal(1024 + 2048 + 4096 - 1024, result.FreedBytes);
+        Assert.Equal(1, result.SkippedFiles);
+        Assert.Equal(1024, result.SkippedBytes);
+        Assert.Equal(1, result.InUseFiles);
+        Assert.Equal(0, result.DeniedFiles);
+        Assert.True(result.HasSkips);
+        Assert.True(File.Exists(locked));
+    }
+
+    [Fact]
+    public void PathGuard_ProtectsDownloadsFolder()
+    {
+        const string shellFolders = @"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders";
+        const string downloadsGuid = "{374DE290-123F-4565-9164-39C4925E467B}";
+
+        string? raw = null;
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(shellFolders);
+            raw = key?.GetValue(downloadsGuid) as string;
+        }
+        catch
+        {
+            // 레지스트리를 읽지 못하면 기본 경로로 확인한다.
+        }
+
+        var downloads = string.IsNullOrWhiteSpace(raw)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+            : Environment.ExpandEnvironmentVariables(raw);
+
+        Assert.True(PathGuard.IsProtected(Path.Combine(downloads, "optimizer-guard-test.tmp")),
+            $"다운로드 폴더가 보호되지 않는다: {downloads}");
+    }
+
+    [Fact]
+    public void PathGuard_RejectsPathsOutsideRoot()
+    {
+        var outside = Path.Combine(Path.GetTempPath(), "outside-" + Guid.NewGuid().ToString("N") + ".tmp");
+        File.WriteAllText(outside, "x");
+
+        try
+        {
+            Assert.False(PathGuard.IsWithin(_root, outside));
+            Assert.False(PathGuard.IsSafeToDelete(_root, outside));
+            Assert.True(PathGuard.IsSafeToDelete(_root, Path.Combine(_root, "a.tmp")));
+        }
+        finally
+        {
+            File.Delete(outside);
+        }
+    }
+
+    [Fact]
+    public void PathGuard_ProtectsUserFolders()
+    {
+        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var sample = Path.Combine(desktop, "some-file.txt");
+
+        Assert.True(PathGuard.IsProtected(sample));
+        Assert.False(PathGuard.IsProtected(Path.Combine(_root, "a.tmp")));
+    }
+
+    [Fact]
+    public void MeasureRecycleBins_IncludesSystemDrive()
+    {
+        var usage = CleanupEngine.MeasureRecycleBins();
+
+        Assert.NotEmpty(usage);
+
+        var systemRoot = Path.GetPathRoot(Environment.SystemDirectory)!;
+        Assert.Contains(usage, u => string.Equals(u.Root, systemRoot, StringComparison.OrdinalIgnoreCase));
+        Assert.All(usage, u => Assert.True(u.Bytes >= 0 && u.Files >= 0));
+    }
+
+    [Fact]
+    public async Task ScanAsync_WithCancelledToken_Throws()
+    {
+        var engine = new CleanupEngine();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            engine.ScanAsync(CreateTarget(), cts.Token));
+    }
+
+    private const string TestId = "test.cleanup";
+
+    private CleanupTarget CreateTarget() => new(
+        TestId, "테스트 대상", "테스트용 임시 폴더",
+        CleanupKind.DirectoryFiles, RiskLevel.Low,
+        requiresAdmin: false, defaultEnabled: true,
+        () => new[] { _root },
+        pattern: "*.tmp");
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_root))
+            {
+                Directory.Delete(_root, recursive: true);
+            }
+        }
+        catch
+        {
+            // 무시
+        }
+    }
+}

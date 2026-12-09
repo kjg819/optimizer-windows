@@ -1,0 +1,48 @@
+using Optimizer.Core.Journal;
+
+namespace Optimizer.Core.Tweaks;
+
+public sealed class TweakContext
+{
+    public TweakContext(JournalStore journal)
+    {
+        Journal = journal;
+    }
+
+    public JournalStore Journal { get; }
+}
+
+/// <summary>
+/// 최적화 항목 하나. Check는 항상 실제 시스템을 읽어 판정한다.
+/// </summary>
+public interface ITweak
+{
+    string Id { get; }
+
+    string Title { get; }
+
+    string Description { get; }
+
+    TweakCategory Category { get; }
+
+    RiskLevel Risk { get; }
+
+    bool RequiresAdmin { get; }
+
+    bool RequiresReboot { get; }
+
+    /// <summary>실제 동작에 반영되는 시점 (없음/로그오프/재부팅).</summary>
+    TweakRestart Restart { get; }
+
+    /// <summary>효과 근거가 약한 항목에 대한 정직성 라벨.</summary>
+    string? EffectNote { get; }
+
+    Task<TweakState> CheckAsync(CancellationToken ct = default);
+
+    /// <summary>적용 전 변경 내용 미리보기. 적용할 것이 없으면 빈 목록.</summary>
+    Task<IReadOnlyList<TweakChange>> PreviewAsync(CancellationToken ct = default);
+
+    Task<TweakResult> ApplyAsync(TweakContext context, CancellationToken ct = default);
+
+    Task<TweakResult> RevertAsync(TweakContext context, CancellationToken ct = default);
+}

@@ -1,0 +1,265 @@
+# 다음 업데이트 후보 (v7+)
+
+외부 자료 3건을 현재 코드베이스(트윅 63 · 검사 57 · 정리 32 · Windows 설정 18)와 대조해 정리한 목록.
+작성 기준: 2026-12, 앱 v6 (v7-C 반영 후 갱신).
+
+참고 자료
+
+| # | 자료 | 읽은 범위 |
+|---|---|---|
+| 1 | [Lutimize 공지사항](https://lutimize.com/notices/) | 1.4.0 ~ 1.8.6 (17건 중 업데이트 10건) |
+| 2 | [나무위키 최적화 프로그램 3.1](https://namu.wiki/w/최적화%20프로그램#s-3.1) | Windows 자동 유지 관리 절 |
+| 3 | [무지개블로 티스토리](https://rebil85.tistory.com/108) | 무료 배포 앱 기능 소개 |
+
+> 대원칙: **"효과가 확인되지 않은 항목은 넣지 않거나, 넣더라도 근거를 낮게 표시하고 기본 OFF"**. 세 자료가 공통으로 지적하는 것은 "최적화 앱이 오히려 시스템을 망가뜨린다"는 점이다.
+
+---
+
+## 우선순위 요약
+
+| 순위 | 묶음 | 내용 | 난이도 | 위험 |
+|---|---|---|---|---|
+| 1 | v7-A | 자동 유지 관리 카드 · 검사 3종 · TRIM 켜기 (완료: v7) | 낮음 | 없음 |
+| 2 | v7-B | 파일 정리 5종 · 건너뛴 항목 용량 표시 (완료: v7-B) | 낮음 | 낮음 |
+| 3 | v7-C | 최적화 2종 + Roblox 캐시 (완료: v7-C) · 창 모드 최적화는 보류 | 낮음 | 중간 |
+| 4 | v7-D | Ultimate 전원 · 네트워크 공유 진단 · 유틸 링크 | 중간 | 중간 |
+| — | 보류 | 미사용 드라이버 패키지 삭제 | 높음 | 높음 |
+| — | 제외 | 레지 클리너 · RAM 클리너 · BitLocker 해제 · Defender 조작 · 타이머 조정 | — | 높음 |
+
+---
+
+## v7-A — 안전 · 즉시 체감 ✅ 완료(v7)
+
+> 구현 결과: `CheckFix`(검사 카드의 실행 동작) 공통 구조를 만들고 아래 3가지를 얹었다.
+> `자동 유지 관리`는 **실행 버튼 대신 켜기/되돌리기**로 구현했다 — 이 빌드(26H2)에는 `\Microsoft\Windows\TaskScheduler\` 폴더가 비어 있어 `Idle Maintenance` 작업을 찾을 수 없었다. 대시보드 카드는 v7-B에서 완료했다.
+
+### A-1. Windows 자동 유지 관리 카드
+
+나무위키 3.1의 결론은 "자동 유지 관리를 끄라는 정보는 잘못됐다"이다. 우리 앱은 이 기능을 건드리지 않으므로 안전하지만, 아예 다루지 않아 빈틈으로 남아 있다.
+
+- **읽기**: `Get-ScheduledTaskInfo -TaskPath "\Microsoft\Windows\TaskScheduler\" -TaskName "Idle Maintenance"` → `LastRunTime`, `LastTaskResult`
+  - ⚠️ Windows 11 26H2(26300.9974) 실측: 해당 폴더에 작업이 없어 `Get-ScheduledTask -TaskPath`가 실패한다. 작업 이름은 언어별로 번역되므로 **경로·이름 하드코딩 금지**
+- **끔 여부**: `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance` → `MaintenanceDisabled` (DWORD, 정상은 0 또는 값 없음) ← **이 값으로 구현**
+- **실행**: `schtasks /Run /TN "\Microsoft\Windows\TaskScheduler\Idle Maintenance"` (관리자)
+- **문구**: "이 기능은 끄지 마세요. Windows가 직접 접근할 수 없는 시스템 데이터를 정리합니다." 를 카드 안에 고정 표시
+- **위치**: 대시보드 카드 1개 + 시스템 검사 항목 1개(`os.maintenance`) — ✅ 둘 다 구현 (카드는 v7-B)
+- **주의**: 실행 중에는 CPU·디스크 사용률이 올라간다. "작업 중에는 실행하지 마세요" 안내 필요
+
+### A-2. 검사 3종 추가
+
+| ID | 항목 | 구현 | 근거 |
+|---|---|---|---|
+| `perf.memory.channel` | 램 싱글 채널 | `Win32_PhysicalMemory` 개수 vs `Win32_PhysicalMemoryArray.MemoryDevices`(슬롯 수) 비교. `InterleavePosition`으로 보조 판정 | 소프트웨어 설정보다 게임 성능 영향이 큼 (루티미제 1.8.1) |
+| `perf.filterkeys` | 필터 키 | `SystemParametersInfo(SPI_GETFILTERKEYS)` + `FILTERKEYS` 구조체 `dwFlags` | "키보드가 늦게 먹는다"의 실제 원인 (루티미제 1.8.1) |
+| `sec.memory.integrity` **보강** | 메모리 무결성 재부팅 대기 | 기존 검사에 `Enabled=1` vs `Win32_DeviceGuard.SecurityServicesRunning`에 2(HVCI) 포함 여부 비교 추가 | "켰는데 왜 아직 꺼져 있나" 문의 차단 |
+
+- 필터 키는 레지스트리 `Flags` 값을 직접 해석하지 말고 `SystemParametersInfo` API를 쓴다. `Flags` 비트 해석이 빌드마다 달라 오판이 잦다.
+- 램 슬롯 수는 `Win32_PhysicalMemoryArray`에서 읽는다. WMI가 막힌 환경에서는 `확인 불가`로 떨어뜨린다.
+
+### A-3. SSD TRIM 켜기 액션
+
+현재 `storage.trim` 검사는 있으나 고치는 동작이 없다.
+
+- **읽기**: `fsutil behavior query DisableDeleteNotify` → `NTFS DisableDeleteNotify = 0`이면 정상
+- **켜기**: `fsutil behavior set DisableDeleteNotify 0` (관리자)
+- **UI**: 검사 결과 카드에 `TRIM 켜기` 버튼. `권장`·`문제` 상태일 때만 노출
+- **복원**: 이전 값(0/1)을 저널에 기록. `DisableDeleteNotify`는 ReFS·NTFS 두 줄이 나오므로 **NTFS 줄만** 파싱한다
+- **전제**: SSD일 때만 버튼 노출 — ✅ 구현. `storage.disk.type`이 HDD로 확인되면 버튼을 숨긴다
+
+---
+
+## v7-B — 파일 정리 확장 ✅ 완료(v7-B)
+
+> 구현 결과: 아래 5종을 넣었다. 실측 결과
+> npm 83 MB · pip 3.7 GB · NVIDIA Downloader 773 MB · WebView2 4개 앱 167 MB 였다.
+> Roblox는 v7-C에서 설치를 확인해 경로를 실측하고 두 항목으로 추가했다.
+> `건너뜀 용량`도 함께 구현했고, TRIM 버튼 SSD 게이팅과 대시보드 자동 유지 관리 카드도 끝냈다.
+
+경로 화이트리스트(`PathGuard`) 기반이라 위험이 낮다.
+
+| ID | 항목 | 경로 | 기본 | 비고 |
+|---|---|---|---|---|
+| `dump.livekernel` | 커널 라이브 덤프 | `%WINDIR%\LiveKernelReports` | ON | 그래픽 드라이버 멈춤 기록 · 관리자 |
+| `cache.webview2` | WebView2 앱 캐시 | `%LOCALAPPDATA%\*\EBWebView\*\Cache` | ON | 프로필 루트(쿠키·로그인)는 건드리지 않고 Cache/Code Cache/GPUCache만 |
+| `cache.nvidia` | NVIDIA 설치 캐시 | `%ProgramData%\NVIDIA Corporation\Downloader` | OFF | `config` 폴더는 남긴다 · 관리자 |
+| `cache.npm` | npm 캐시 | `%LOCALAPPDATA%\npm-cache` | OFF | 개발자만 해당 |
+| `cache.pip` | pip 캐시 | `%LOCALAPPDATA%\pip\Cache` | OFF | 동일 |
+| `cache.roblox` | Roblox 설치·로그 캐시 | `%LOCALAPPDATA%\Roblox\Downloads`, `logs`, `OTAPatchBackups` | ON | ✅ v7-C 확정 · `Versions`는 제외 |
+| `cache.roblox.assets` | Roblox 에셋 캐시 | `%LOCALAPPDATA%\Roblox\rbx-storage` | OFF | ✅ v7-C 추가 · 재다운로드 비용 큼 |
+
+### B-1. "건너뛴 항목" 용량 표시 ✅
+
+현재 정리 결과는 실패 목록만 보여준다. 루티미제 1.8.1은 "사용 중이라 건너뛴 용량"을 알려줘 신뢰를 얻었다.
+
+- 결과 요약에 `건너뜀 N개 · 약 X GB` 추가
+- 실패 사유를 `사용 중` / `권한 없음` / `경로 없음`으로 구분
+  - 구현: `CleanupExecuteResult.SkippedBytes` + `InUseFiles`/`DeniedFiles`. `경로 없음`은 대상이 목록에서 빠지므로 별도 집계하지 않는다
+- "해당 프로그램을 닫고 다시 실행하면 그만큼 더 확보됩니다" 안내 문구
+
+### B-2. v7-A 잔여 (함께 완료) ✅
+
+- TRIM 버튼을 **SSD일 때만** 노출 — `storage.disk.type`이 HDD면 카드에서 버튼을 숨긴다
+- 대시보드에 **Windows 자동 유지 관리** 카드 추가 — 켜짐/꺼짐/확인 불가 + "끄지 마세요" 고정 안내
+
+### B-4. 스캔 취소 시 부분 결과 처리 ✅
+
+스캔을 취소하면 `_isScanned`가 갱신되지 않아 이전 스캔 값이 남은 채로 `정리` 버튼이 활성화됐다.
+(표시 용량과 실제 삭제 확인 창 숫자가 어긋날 수 있었음)
+
+- 스캔 시작 시 모든 항목의 스캔 결과를 비운다 → 이전 값이 섞이지 않는다
+- 취소되면 확인한 항목만 결과를 남기고, 나머지는 **`미확인`** 으로 표시
+- 정리 대상 = `선택 + 경로 있음 + 이번 스캔에서 확인됨`
+- 오른쪽 패널에 `N개 선택 · 미확인 M개 제외`, 부분 스캔이면 `확인된 N / M개 항목 기준`
+- 정리 확인 창에도 `미확인 N개 항목은 제외됩니다`를 덧붙인다
+
+### B-3. 경로 존재 여부 고정 버그 (배포 후 제보 → 수정 완료) ✅
+
+`CleanupItemViewModel.IsAvailable`을 **생성 시점 값으로 고정**해 두어서, 그때 경로가 잡히지 않으면
+그 세션 내내 `이 PC에 있는 항목만` 필터에서 빠졌다. (WebView2 캐시가 실제로 있는데도 목록에 안 보임)
+
+- 스캔 시작 시 모든 항목의 경로 존재 여부를 다시 확인하고, 바뀐 항목이 있으면 필터 뷰와 `N / 32개 표시`를 갱신
+- `이 PC에 있는 항목만` 필터를 켤 때도 재확인
+- `WebView2Caches()`에서 앱 폴더 하나가 잠겨 있어도 나머지 앱 캐시는 계속 찾도록 try/catch 분리
+
+---
+
+## v8 — 프로젝트 점검 ✅ 완료
+
+정적 분석(`AnalysisMode=All`) + 코드 리뷰 + 재현 실험으로 찾은 항목.
+
+### 고친 것
+
+| 등급 | 문제 | 수정 |
+|---|---|---|
+| P1 | PowerShell 한글이 `????`로 깨짐 | `ProcessRunner.RunPowerShell` 추가 — 모든 스크립트에 `[Console]::OutputEncoding=UTF8` 접두사. 검사·부팅 영향도·복원 지점·휴지통 통합 |
+| P1 | `timeout`이 동작하지 않음 | stdout/stderr **동시 비동기 읽기** + `WaitForExit(timeout)` + 초과 시 트리 종료 |
+| P1 | 파이프 교착 가능 | 두 스트림 동시 읽기 (`Collect`) |
+| P1 | 정리 취소 불가 | 엔진에 `ct` 전달, 정리용 CTS + `취소` 버튼을 스캔·정리 공통으로 |
+| P2 | 저널 손상이 조용히 넘어감 | `JournalStore.LoadFailed` + 대시보드 경고 배너, `.corrupt` 보존 |
+| P2 | Downloads 보호가 하드코딩 | `User Shell Folders`의 Downloads GUID를 읽어 OneDrive 리디렉션까지 보호 |
+| P2 | 설정 파일 비원자적 저장 | 임시 파일 → `File.Move` 교체 |
+| P2 | 배포 스크립트가 실행 중 앱에서 실패 | 시작 시 감지해 안내 후 종료, `-StopRunningApp` 옵션 |
+| P2 | UI 스레드 400ms/80ms 대기 | `await Task.Delay(400)`, 모니터 프라임 대기 제거 |
+| P2 | 검사 57개 완전 순차 | 최대 4개 동시 실행 (`SemaphoreSlim`) + 진행률 유지 |
+| P3 | 죽은 private 필드 2개 | 제거 |
+| P3 | P/Invoke DLL 검색 경로 미지정 | 전부 `DefaultDllImportSearchPaths(System32)` 추가 |
+| P3 | 중괄호 스타일 불일치 3곳 | 정리 |
+| P2 | 우클릭 메뉴가 이미 있던 키를 덮어쓰면 복원 안 됨 | 값 전체를 JSON 스냅샷으로 저장하고, 복원 시 원래 값·종류를 그대로 재작성 |
+| P3 | 테스트가 실제 앱 로그에 ERROR를 남김 | `Log.DirectoryOverride` 추가 — 손상 저널 테스트는 임시 로그 폴더 사용 |
+| P2 | 성능/설정 페이지가 같은 값을 중복 관리 (3건) | 화면에서만 숨김(카탈로그 유지). 숨긴 항목도 `전체 복원`에 포함해 기존 저널 복원 보장 |
+| P2 | `win32priority`가 근거 낮음인데 표준 프리셋에 포함 | 표준 프리셋에서 제외, 카드에 `표준 프리셋 제외` 표시 |
+
+실측: timeout 800ms 지정 시 **4.25초 → 0.85초** 반환. 한글 출력 회귀 테스트 추가. 검사 57개 동시 실행으로 전체 검사 시간 단축. 테스트 실행 전후 앱 로그 ERROR 증가 **0건**.
+
+### 추후
+
+- 창 모드 게임 최적화(v7-C 보류) — 문자열 병합·부분 복원 설계 필요
+- Home 에디션 VM 검증 — 다중 버전 ISO 준비 후 `docs\VM-TESTING.md` 절차로 진행
+
+---
+
+## v7-C — 최적화 항목 + Roblox 캐시 ✅ 완료(v7-C)
+
+> 구현 결과: 창 모드 게임 최적화는 **문자열 병합·부분 복원 검증 비용** 때문에 다음으로 미뤘다.
+> 타임라인은 Windows 11에서 UI 자체가 제거돼 **넣지 않기로 확정**했다.
+> Roblox는 `%LOCALAPPDATA%\Roblox` 실측으로 경로를 확정했고, 2 GB짜리 에셋 캐시를 별도 항목(기본 OFF)으로 넣었다.
+
+| 항목 | 레지스트리 | 근거 | 결과 |
+|---|---|---|---|
+| ~~창 모드 게임 최적화~~ | `DirectXUserGlobalSettings` → `SwapEffectUpgradeEnable=1` | 보통 | **다음 묶음으로 보류** — 게임이 문자열을 다시 쓰면 부분 복원이 어긋날 수 있어 별도 설계 필요 |
+| 키보드 지연 | `HKCU\Control Panel\Keyboard` → `KeyboardDelay=0` | 낮음 | ✅ `reg.keyboard.delay` (키 반복에만 적용, 툴팁 명시) |
+| 사전 설치 앱 재설치 차단 | `ContentDeliveryManager` → 3개 값 | 보통 | ✅ `reg.preinstalled.apps` (로그오프 후 적용) |
+| ~~타임라인 끄기~~ | `ExplorerAdvanced` → `EnableActivityFeed=0` | — | ❌ **넣지 않음** — Windows 11에서 타임라인 UI 제거. `reg.activity`가 이미 활동 기록 전송을 끈다 |
+
+**DLSS 프레임 생성 주의**: 우리 앱은 HAGS를 켜는 방향이라 FG 요구 조건과 충돌하지 않는다. `SwapEffectUpgradeEnable`을 **끄는 항목은 만들지 않는다**. 루티미제 1.8.2가 이 문제로 긴급 패치를 낸 사례가 있다.
+
+### C-1. Roblox 캐시 (실측 확정) ✅
+
+이 PC(`%LOCALAPPDATA%\Roblox`) 실측:
+
+| 경로 | 크기 | 판단 |
+|---|---|---|
+| `rbx-storage` | **2,049 MB / 22,603개** | 에셋 캐시 → 별도 항목, **기본 OFF** (재다운로드 비용 큼) |
+| `Versions` | 781 MB / 2개 버전 | 설치본 → **제외** (지우면 실행 불가) |
+| `Downloads` | 241 MB / 21개 | 설치 파일 → 기본 ON |
+| `OTAPatchBackups` | 34 MB | 패치 백업 → 기본 ON |
+| `logs` | 1.7 MB | 로그 → 기본 ON |
+| `LocalStorage` | 0.2 MB | 게임별 로컬 설정 → **제외** |
+| `%TEMP%\Roblox` | 14.7 MB | 이미 `temp.user`(사용자 임시 파일)에 포함 → **중복 집계 방지 위해 제외** |
+| `rbx-storage.db` | 94 MB | 루트에 있어 대상 밖. 캐시 eviction을 전제로 설계돼 있어 비워도 동작한다 |
+
+---
+
+## v7-D — 선택
+
+### D-1. Ultimate 전원 옵션
+
+- `powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61` 로 옵션 생성 후 활성화
+- **적용 전 현재 활성 GUID를 저널에 저장**해야 복원 가능. GUID는 PC마다 새로 생성된다
+- 데스크탑 전용. 노트북은 배터리 소모 문제로 제외
+
+### D-2. 네트워크 공유 진단
+
+티스토리 앱의 "프린터 공유가 안 될 때" 대응. **진단만 먼저** 제공하고, 켜기는 위험 표시 후 개별 실행.
+
+- 확인 항목: `LanmanServer` 서비스 상태, SMB 손님 로그온(`AllowInsecureGuestAuth`), RPC 서비스, 스풀러
+- 진단 결과에 원인 한 줄 + 조치 링크(설정 앱 경로)
+- 자동으로 켜지 않는다. 켜기는 `경고` 등급 트윅으로 승격
+
+### D-3. 유틸리티 공식 링크
+
+- 7-Zip, VLC, CrystalDiskInfo, HWiNFO 등 공식 다운로드 링크만 나열
+- **직접 다운로드·설치 대행 금지**. 브라우저로 공식 페이지만 연다
+- 자동 업데이트 대상 아님. 링크는 앱 내 하드코딩
+
+### D-4. 위험도별 일괄 켜기
+
+- 이미 프리셋이 있으나, "안전만 켜기" 같은 명시 버튼은 없다
+- 루티미제 1.6.2의 위험도 배지 + 위험도별 버튼 패턴
+
+---
+
+## 보류 — 위험 대비 효과가 낮음
+
+### 미사용 드라이버 패키지 삭제
+
+- `pnputil /enum-drivers` + `/delete-driver /uninstall`
+- **복구 불가**. 잘못 지우면 장치가 죽는다
+- 대안: 기존 `os.dism` 검사에 `Dism /StartComponentCleanup` 안내로 충분
+
+---
+
+## 제외 — 만들지 않는다
+
+| 기능 | 이유 |
+|---|---|
+| 레지스트리 클리너 | Microsoft 공식 비권장. 나무위키도 CCleaner 사례로 경고 |
+| RAM 정리 (대기 메모리 비우기) | 체감 효과 없음, 오히려 파일 캐시 손실 |
+| BitLocker 해제 | 데이터 손실·복구 키 분실 위험. **상태 검사만 유지** |
+| Defender 끄기 / 검사 대행 | 기존 정책대로 전부 제외 |
+| 자동 유지 관리 끄기 | 나무위키가 명시적으로 "잘못된 정보"라고 지목 |
+| 타이머 해상도 조정 | 루티미제 1.6.1이 FPS 하락으로 **되돌린** 항목 |
+| 프리패치 기본 선택 | 이미 기본 OFF. 유지 |
+
+---
+
+## 기존 항목 재점검 메모
+
+- `reg.netthrottling`, `net.nagle`은 `근거 낮음/보통`으로 표시되어 있으나 기본 프리셋에 포함되어 있다. 루티미제 1.8.1의 "효과 없는 네트워크 설정 정리"와 같은 방향으로 **프리셋에서 빼는 것**을 검토.
+  - ✅ **완료**: `표준 적용`에서 제외했다. 카드에는 `표준 프리셋 제외`로 표시되고, `전체 적용`과 개별 토글로는 켤 수 있다.
+- 적용 여부 표시가 실제 시스템 값 재조회로 판정되는지 점검. (값 캐시가 아니라 레지스트리 재읽기)
+  - ✅ 확인: `RegistryTweak.CheckAsync`가 매번 레지스트리를 읽는다. 자가 점검(`--self-test`)이 이 경로를 왕복 검증한다.
+- 정리 대상 기본 선택 기준을 README에 문장으로 명시: "지워도 불편이 없는 항목만 기본 선택".
+  - ✅ README 파일 정리 절에 명시되어 있다.
+
+---
+
+## 참고: 루티미제 공지에서 확인한 사실
+
+| 버전 | 우리에게 의미 있는 내용 |
+|---|---|
+| 1.6.1 | 타이머 설정으로 FPS 하락 → 기본값 복원. **타이머 항목을 넣지 않는 근거** |
+| 1.6.2 | 창 모드 게임 최적화, 키보드 지연, 사전 설치 앱 차단, 타임라인. 위험도 배지 + 위험도별 켜기 |
+| 1.8.1 | 정리 7종 추가, "건너뛴 용량" 표시, 검사 3종(램 싱글 채널·필터 키·HVCI 대기), 효과 없는 네트워크 설정 정리 |
+| 1.8.2 | DLSS FG 설정 자동 복구 패치. **FSE 계열 항목의 위험 사례** |
+| 1.8.6 | 다국어(한/영/일/중) + 로고. 우리 앱은 한국어 단일 유지 |

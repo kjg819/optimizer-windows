@@ -1,0 +1,21 @@
+# Build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Local publish output (exe, screenshots)
+artifacts/
+publish/
+
+# OS
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+*.DotSettings.user
+
+# Editor settings
+.zed/

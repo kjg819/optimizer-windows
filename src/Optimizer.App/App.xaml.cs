@@ -1,0 +1,351 @@
+﻿using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Optimizer.Core.Diagnostics;
+using Optimizer.Core.Tweaks;
+using Optimizer.Views;
+
+namespace Optimizer;
+
+public partial class App : Application
+{
+    private const string MutexName = "Optimizer.SingleInstance";
+    private const string PreviewSwitch = "--render-preview=";
+    private const string DialogSwitch = "--render-dialog=";
+    private const string SelfTestSwitch = "--self-test";
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("kernel32.dll")]
+    private static extern bool AttachConsole(int dwProcessId);
+
+    private const int AttachParentProcess = -1;
+
+    private Mutex? _mutex;
+    private bool _ownsMutex;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        // 미리보기 렌더링과 자가 점검은 창을 띄우지 않으므로 단일 인스턴스 잠금을 잡지 않는다.
+        // (앱을 켜 둔 상태에서도 화면 검증을 할 수 있어야 한다.)
+        var isPreview = !string.IsNullOrWhiteSpace(GetArgument(e.Args, PreviewSwitch));
+        var selfTestTarget = GetArgument(e.Args, SelfTestSwitch + "=");
+        var isSelfTest = selfTestTarget is not null || HasFlag(e.Args, SelfTestSwitch);
+
+        if (!isPreview && !isSelfTest)
+        {
+            _mutex = new Mutex(true, MutexName, out var createdNew);
+            _ownsMutex = createdNew;
+
+            if (!createdNew)
+            {
+                MessageBox.Show("Optimizer가 이미 실행 중입니다.", "Optimizer",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                Shutdown();
+                return;
+            }
+        }
+
+        Core.Infrastructure.AppPaths.EnsureCreated();
+        Core.Infrastructure.Log.CleanupOldLogs();
+        Core.Infrastructure.Log.Info($"앱 시작 (관리자 권한: {Core.Infrastructure.AdminGuard.IsElevated})");
+
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Core.Infrastructure.Log.Error("처리되지 않은 예외", args.ExceptionObject as Exception);
+
+        base.OnStartup(e);
+
+        if (isSelfTest)
+        {
+            RunSelfTest(selfTestTarget);
+            return;
+        }
+
+        var previewPath = GetArgument(e.Args, PreviewSwitch);
+        var dialogKind = GetArgument(e.Args, DialogSwitch);
+
+        if (!string.IsNullOrWhiteSpace(dialogKind) && !string.IsNullOrWhiteSpace(previewPath))
+        {
+            RenderDialogPreview(dialogKind, previewPath);
+            return;
+        }
+
+        var window = new MainWindow();
+        MainWindow = window;
+
+        if (!string.IsNullOrWhiteSpace(previewPath))
+        {
+            window.SuppressSettingsSave = true;
+
+            var page = GetArgument(e.Args, "--page=");
+            if (page is not null)
+            {
+                window.SelectPage(page);
+            }
+
+            var autoScan = HasFlag(e.Args, "--auto-scan");
+            RenderPreview(window, previewPath, autoScan);
+            return;
+        }
+
+        window.Show();
+    }
+
+    private static bool HasFlag(string[] args, string flag) =>
+        args.Any(a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// 자가 점검: 안전한 사용자 범위 항목을 적용 → 확인 → 복원하고 결과를 남긴다.
+    /// 창을 띄우지 않으며 종료 코드로 성공(0)/실패(1)를 돌려준다.
+    /// </summary>
+    private void RunSelfTest(string? targetPath)
+    {
+        var text = "자가 점검을 시작하지 못했습니다.";
+        var exitCode = 1;
+
+        try
+        {
+            // 앱이 실행 중이면 같은 저널 파일을 동시에 건드릴 수 있으므로 막는다.
+            if (Mutex.TryOpenExisting(MutexName, out var running))
+            {
+                running.Dispose();
+                text = "Optimizer가 실행 중입니다. 앱을 종료한 뒤 다시 실행하세요.";
+                exitCode = 2;
+            }
+            else
+            {
+                Core.Infrastructure.Log.Info("자가 점검 시작");
+                var report = SelfTestRunner.RunAsync().GetAwaiter().GetResult();
+                text = report.ToText();
+                exitCode = report.Success ? 0 : 1;
+
+                Core.Infrastructure.Log.Info(
+                    $"자가 점검 완료: {report.PassedCount} 통과 / {report.FailedCount} 실패, 저널 {report.JournalCountBefore}→{report.JournalCountAfter}");
+            }
+        }
+        catch (Exception ex)
+        {
+            text = $"자가 점검 중 예외: {ex}";
+            Core.Infrastructure.Log.Error("자가 점검 실패", ex);
+        }
+
+        var reportPath = string.IsNullOrWhiteSpace(targetPath)
+            ? Path.Combine(Core.Infrastructure.AppPaths.Logs,
+                $"self-test-{DateTime.Now:yyyyMMdd-HHmmss}.log")
+            : Path.GetFullPath(targetPath);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(reportPath) ?? Core.Infrastructure.AppPaths.Logs);
+            File.WriteAllText(reportPath, text + Environment.NewLine, new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            Core.Infrastructure.Log.Error($"자가 점검 결과 저장 실패: {reportPath}", ex);
+        }
+
+        WriteToConsole(text);
+        WriteToConsole($"리포트: {reportPath}");
+
+        Shutdown(exitCode);
+    }
+
+    /// <summary>WinExe에서도 터미널에 결과가 보이도록 부모 콘솔에 붙는다.</summary>
+    private static void WriteToConsole(string text)
+    {
+        try
+        {
+            if (AttachConsole(AttachParentProcess))
+            {
+                var stdout = Console.OpenStandardOutput();
+                var writer = new StreamWriter(stdout, new UTF8Encoding(false)) { AutoFlush = true };
+                Console.SetOut(writer);
+            }
+        }
+        catch
+        {
+            // 콘솔이 없으면 무시하고 파일 기록만 남긴다.
+        }
+
+        try
+        {
+            Console.WriteLine(text);
+        }
+        catch
+        {
+            // 무시
+        }
+    }
+
+    private static string? GetArgument(string[] args, string prefix) =>
+        args.FirstOrDefault(a => a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))?
+            .Substring(prefix.Length);
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Core.Infrastructure.Log.Error("UI 예외", e.Exception);
+        MessageBox.Show(
+            $"예기치 않은 오류가 발생했습니다.\n\n{e.Exception.Message}\n\n로그: {Core.Infrastructure.AppPaths.Logs}",
+            "Optimizer", MessageBoxButton.OK, MessageBoxImage.Error);
+        e.Handled = true;
+    }
+
+    /// <summary>개발용: 창을 화면에 띄우지 않고 PNG로 렌더링한 뒤 종료한다.</summary>
+    private async void RenderPreview(Window window, string path, bool autoScan)
+    {
+        window.Width = 1240;
+        window.Height = 780;
+
+        var heightArg = GetArgument(Environment.GetCommandLineArgs(), "--height=");
+        if (int.TryParse(heightArg, out var customHeight) && customHeight > 400 && customHeight <= 4000)
+        {
+            window.Height = customHeight;
+        }
+
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = -32000;
+        window.Top = -32000;
+
+        window.Show();
+
+        if (autoScan && window is MainWindow main)
+        {
+            var scan = main.ScanCurrentViewAsync();
+            if (scan is not null)
+            {
+                try
+                {
+                    await scan;
+                }
+                catch (Exception ex)
+                {
+                    Core.Infrastructure.Log.Error("미리보기 스캔 실패", ex);
+                }
+            }
+        }
+
+        var scrollArg = GetArgument(Environment.GetCommandLineArgs(), "--scroll=");
+        if (window is MainWindow scrollWindow &&
+            double.TryParse(scrollArg, out var offset) && offset > 0)
+        {
+            scrollWindow.ScrollPage(offset);
+        }
+
+        var delayArg = GetArgument(Environment.GetCommandLineArgs(), "--delay=");
+        var captureDelay = int.TryParse(delayArg, out var customDelay) && customDelay > 0 && customDelay <= 15000
+            ? customDelay
+            : 400;
+
+        CaptureWindow(window, path, captureDelay);
+    }
+
+    private void RenderDialogPreview(string kind, string path)
+    {
+        Window dialog;
+
+        if (string.Equals(kind, "apply-preview", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new ApplyPreviewDialog(new List<TweakChange>
+            {
+                new(@"HKLM\SYSTEM\CurrentControlSet\Services\SysMain\Start", "자동", "사용 안 함"),
+                new(@"HKLM\SYSTEM\CurrentControlSet\Services\DiagTrack\Start", "자동", "사용 안 함"),
+                new(@"HKCU\Control Panel\Desktop\MenuShowDelay", "400", "0"),
+                new("활성 전원 관리 옵션", "균형 조정", "고성능")
+            });
+        }
+        else
+        {
+            return;
+        }
+
+        dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+        dialog.Left = -32000;
+        dialog.Top = -32000;
+        dialog.ShowInTaskbar = false;
+
+        CaptureWindow(dialog, path, 600);
+    }
+
+    private void CaptureWindow(Window window, string path, int delayMs)
+    {
+        window.Show();
+
+        var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle)
+        {
+            Interval = TimeSpan.FromMilliseconds(delayMs)
+        };
+
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            Capture();
+        };
+
+        timer.Start();
+
+        void Capture()
+        {
+            try
+            {
+                var width = (int)Math.Max(1, window.ActualWidth);
+                var height = (int)Math.Max(1, window.ActualHeight);
+                var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(window);
+
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+                var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                using (var stream = File.Create(path))
+                {
+                    encoder.Save(stream);
+                }
+
+                Core.Infrastructure.Log.Info($"미리보기 저장: {path}");
+            }
+            catch (Exception ex)
+            {
+                Core.Infrastructure.Log.Error("미리보기 렌더링 실패", ex);
+            }
+            finally
+            {
+                window.Close();
+                Shutdown();
+            }
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Core.Infrastructure.Log.Info("앱 종료");
+
+        if (_mutex is not null)
+        {
+            if (_ownsMutex)
+            {
+                try
+                {
+                    _mutex.ReleaseMutex();
+                }
+                catch
+                {
+                    // 무시
+                }
+            }
+
+            _mutex.Dispose();
+        }
+
+        base.OnExit(e);
+    }
+}

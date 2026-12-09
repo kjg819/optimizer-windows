@@ -1,0 +1,185 @@
+using System.Windows.Media;
+using Optimizer.Core.Cleanup;
+using Optimizer.Core.Tweaks;
+using Optimizer.Infrastructure;
+
+namespace Optimizer.ViewModels;
+
+public sealed class CleanupItemViewModel : ObservableObject
+{
+    private bool _isSelected;
+    private bool _isBusy;
+    private bool _isAvailable;
+    private long _bytes;
+    private int _files;
+    private bool _isScanned;
+    private string? _message;
+    private bool _canSelect = true;
+    private ImageSource? _icon;
+
+    public CleanupItemViewModel(CleanupTarget target)
+    {
+        Target = target;
+        _isSelected = target.DefaultEnabled;
+        _isAvailable = target.IsAvailable;
+    }
+
+    public CleanupTarget Target { get; }
+
+    /// <summary>
+    /// 경로 존재 여부. 스캔할 때마다 다시 확인한다.
+    /// (앱을 켠 뒤 설치·실행된 프로그램의 캐시도 이번 스캔에서 목록에 나타나도록)
+    /// </summary>
+    public bool IsAvailable
+    {
+        get => _isAvailable;
+        private set
+        {
+            if (SetProperty(ref _isAvailable, value))
+            {
+                OnPropertyChanged(nameof(SizeText));
+            }
+        }
+    }
+
+    /// <summary>경로 존재 여부를 다시 확인한다. 값이 바뀌면 true.</summary>
+    public bool RefreshAvailability()
+    {
+        var next = Target.IsAvailable;
+        if (next == _isAvailable)
+        {
+            return false;
+        }
+
+        IsAvailable = next;
+        return true;
+    }
+
+    public string Name => Target.Name;
+
+    public string Initial => string.IsNullOrEmpty(Name) ? "?" : Name[..1];
+
+    public ImageSource? Icon => _icon;
+
+    public bool HasIcon => _icon is not null;
+
+    /// <summary>앱/폴더 아이콘을 백그라운드에서 읽는다.</summary>
+    public async Task LoadIconAsync()
+    {
+        ImageSource? icon;
+
+        switch (Target.Id)
+        {
+            case "recycle.bin":
+                icon = await Task.Run(ShellIcons.LoadRecycleBin);
+                break;
+            case "wu.download":
+            case "deliveryopt.cache":
+                icon = GlyphIcons.CreateWindowsUpdate();
+                break;
+            case "temp.windows":
+            case "logs.cbs":
+            case "windows.old":
+            case "upgrade.leftovers":
+                icon = GlyphIcons.CreateWindowsLogo();
+                break;
+            default:
+                var path = CleanupIcons.Resolve(Target);
+                icon = path is null ? null : await Task.Run(() => ShellIcons.Load(path));
+                break;
+        }
+
+        if (icon is null)
+        {
+            var domain = CleanupIcons.Domain(Target.Id);
+            if (domain is not null)
+            {
+                icon = await IconFetcher.LoadAsync(domain);
+            }
+        }
+
+        if (icon is null)
+        {
+            return;
+        }
+
+        _icon = icon;
+        OnPropertyChanged(nameof(Icon));
+        OnPropertyChanged(nameof(HasIcon));
+    }
+
+    public string Description => Target.Description;
+
+    public string RiskLabel => TweakLabels.Risk(Target.Risk);
+
+    public RiskLevel Risk => Target.Risk;
+
+    public bool RequiresAdmin => Target.RequiresAdmin;
+
+    public string? EffectNote => Target.EffectNote;
+
+    public bool HasEffectNote => !string.IsNullOrWhiteSpace(Target.EffectNote);
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+
+    public bool CanSelect
+    {
+        get => _canSelect;
+        set => SetProperty(ref _canSelect, value);
+    }
+
+    public bool IsBusy => _isBusy;
+
+    public bool IsScanned => _isScanned;
+
+    public long Bytes => _bytes;
+
+    public int FileCount => _files;
+
+    /// <summary>스캔 전·취소로 확인하지 못한 항목은 '미확인'으로 표시한다.</summary>
+    public string SizeText => _isScanned
+        ? Format.Bytes(_bytes)
+        : IsAvailable ? "미확인" : "—";
+
+    public string FileCountText => _isScanned ? $"{_files:N0}개" : string.Empty;
+
+    public string? Message
+    {
+        get => _message;
+        private set => SetProperty(ref _message, value);
+    }
+
+    public void SetScanResult(long bytes, int files)
+    {
+        _bytes = bytes;
+        _files = files;
+        _isScanned = true;
+
+        OnPropertyChanged(nameof(Bytes));
+        OnPropertyChanged(nameof(FileCount));
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(FileCountText));
+        OnPropertyChanged(nameof(IsScanned));
+    }
+
+    public void ResetScan()
+    {
+        _bytes = 0;
+        _files = 0;
+        _isScanned = false;
+
+        OnPropertyChanged(nameof(Bytes));
+        OnPropertyChanged(nameof(FileCount));
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(FileCountText));
+        OnPropertyChanged(nameof(IsScanned));
+    }
+
+    public void SetBusy(bool busy) => SetProperty(ref _isBusy, busy, nameof(IsBusy));
+
+    public void Report(string? message) => Message = message;
+}

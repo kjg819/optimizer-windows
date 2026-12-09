@@ -1,0 +1,549 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Text;
+using System.Windows.Input;
+using Optimizer.Core.Checks;
+using Optimizer.Core.Infrastructure;
+using Optimizer.Core.Journal;
+using Optimizer.Infrastructure;
+
+namespace Optimizer.ViewModels;
+
+public sealed class ChecksViewModel : ObservableObject
+{
+    private readonly List<CheckItemViewModel> _items;
+    private readonly JournalStore _journal = new(AppPaths.Journal);
+    private readonly Dictionary<string, CheckFixContext> _fixContexts = new(StringComparer.Ordinal);
+    private bool _isBusy;
+    private bool _hasRun;
+    private bool _isScanning;
+    private int _completed;
+    private string _filter = "All";
+    private string _statusMessage = "‘검사 시작’을 눌러 시스템 상태를 점검하세요. 고칠 수 있는 항목은 카드의 버튼으로 바로 실행합니다.";
+    private CancellationTokenSource? _scanCts;
+
+    public ChecksViewModel()
+    {
+        _items = SystemCheckCatalog.CreateAll()
+            .Select(c => new CheckItemViewModel(c))
+            .ToList();
+
+        foreach (var item in _items)
+        {
+            _fixContexts[item.Check.Id] = new CheckFixContext(item.Check.Id, _journal);
+        }
+
+        Groups = new ObservableCollection<CheckGroupViewModel>(
+            _items
+                .GroupBy(i => i.Check.Category)
+                .Select(g => new CheckGroupViewModel(g.Key, g)));
+
+        RunAllCommand = new AsyncRelayCommand(RunAllAsync, () => !IsBusy);
+        CancelScanCommand = new RelayCommand(CancelScan, () => IsScanning);
+        FilterCommand = new RelayCommand<string>(SetFilter);
+        CopyReportCommand = new RelayCommand(CopyReport);
+        SaveReportCommand = new RelayCommand(SaveReport);
+        RunFixCommand = new AsyncRelayCommand<CheckItemViewModel>(RunFixAsync, item => item.CanFix);
+        RevertFixCommand = new AsyncRelayCommand<CheckItemViewModel>(RevertFixAsync, item => item.CanRevert);
+        ElevateCommand = new RelayCommand(RestartElevated);
+
+        RefreshRevertStates();
+    }
+
+    public ObservableCollection<CheckGroupViewModel> Groups { get; }
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (!SetProperty(ref _isBusy, value))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(CanRun));
+            OnPropertyChanged(nameof(ButtonText));
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public bool CanRun => !IsBusy;
+
+    /// <summary>검사 진행 중에만 true (취소 버튼 표시용).</summary>
+    public bool IsScanning
+    {
+        get => _isScanning;
+        private set
+        {
+            if (SetProperty(ref _isScanning, value))
+            {
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+    }
+
+    public string ButtonText => IsBusy ? "검사 중…" : _hasRun ? "다시 검사" : "검사 시작";
+
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        private set => SetProperty(ref _statusMessage, value);
+    }
+
+    public double ProgressPercent => _items.Count == 0 ? 0 : _completed * 100.0 / _items.Count;
+
+    public string ProgressText => _completed == 0
+        ? $"{_items.Count}개 항목"
+        : $"{_completed} / {_items.Count}";
+
+    public int PassCount => _items.Count(i => i.Status == CheckStatus.Pass);
+
+    public int WarnCount => _items.Count(i => i.Status == CheckStatus.Warn);
+
+    public int FailCount => _items.Count(i => i.Status == CheckStatus.Fail);
+
+    public int InfoCount => _items.Count(i => i.Status == CheckStatus.Info);
+
+    public int UnavailableCount => _items.Count(i => i.Status == CheckStatus.Unavailable);
+
+    public string SummaryText
+    {
+        get
+        {
+            if (_items.All(i => !i.IsChecked))
+            {
+                return "아직 검사하지 않았습니다.";
+            }
+
+            if (FailCount > 0)
+            {
+                return $"문제 {FailCount}개를 먼저 해결하세요.";
+            }
+
+            if (WarnCount > 0)
+            {
+                return FixableCount > 0
+                    ? $"개선 권장 {WarnCount}개 · 바로 고칠 수 있는 항목 {FixableCount}개"
+                    : $"개선 권장 {WarnCount}개가 있습니다.";
+            }
+
+            return "확인한 항목에서 문제를 찾지 못했습니다.";
+        }
+    }
+
+    public ICommand RunAllCommand { get; }
+
+    public ICommand CancelScanCommand { get; }
+
+    /// <summary>All / Issues.</summary>
+    public string Filter => _filter;
+
+    public string IssuesFilterText => $"문제·권장 {WarnCount + FailCount}";
+
+    public ICommand FilterCommand { get; }
+
+    public ICommand CopyReportCommand { get; }
+
+    public ICommand SaveReportCommand { get; }
+
+    /// <summary>검사 카드의 고치기 버튼.</summary>
+    public ICommand RunFixCommand { get; }
+
+    /// <summary>저널에 기록된 원래 값으로 되돌리기.</summary>
+    public ICommand RevertFixCommand { get; }
+
+    public ICommand ElevateCommand { get; }
+
+    public bool IsElevated => AdminGuard.IsElevated;
+
+    public bool NeedsElevation => !IsElevated;
+
+    /// <summary>지금 바로 고칠 수 있는 항목 수.</summary>
+    public int FixableCount => _items.Count(i => i.IsFixAvailable);
+
+    public bool HasFixable => FixableCount > 0;
+
+    public string FixableText => $"바로 고칠 수 있음 {FixableCount}";
+
+    private void SetFilter(string key)
+    {
+        var next = key == "Issues" ? "Issues" : "All";
+        if (_filter == next)
+        {
+            return;
+        }
+
+        _filter = next;
+        RebuildGroups();
+
+        OnPropertyChanged(nameof(Filter));
+        OnPropertyChanged(nameof(IssuesFilterText));
+    }
+
+    private void RebuildGroups()
+    {
+        Groups.Clear();
+        foreach (var group in _items.Where(MatchesFilter).GroupBy(i => i.Check.Category))
+        {
+            Groups.Add(new CheckGroupViewModel(group.Key, group));
+        }
+    }
+
+    private bool MatchesFilter(CheckItemViewModel item) =>
+        _filter == "All" || item.Status is CheckStatus.Warn or CheckStatus.Fail;
+
+    private void CopyReport()
+    {
+        if (!_hasRun)
+        {
+            StatusMessage = "먼저 검사를 실행하세요.";
+            return;
+        }
+
+        try
+        {
+            System.Windows.Clipboard.SetText(BuildReport());
+            StatusMessage = "검사 결과를 클립보드에 복사했습니다.";
+        }
+        catch (Exception ex)
+        {
+            Log.Error("검사 결과 복사 실패", ex);
+            StatusMessage = $"결과를 복사하지 못했습니다: {ex.Message}";
+        }
+    }
+
+    private void SaveReport()
+    {
+        if (!_hasRun)
+        {
+            StatusMessage = "먼저 검사를 실행하세요.";
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "검사 결과 저장",
+            Filter = "텍스트 파일 (*.txt)|*.txt|모든 파일 (*.*)|*.*",
+            DefaultExt = ".txt",
+            FileName = $"Optimizer-검사-{DateTime.Now:yyyyMMdd-HHmm}.txt"
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, BuildReport(), new UTF8Encoding(true));
+            StatusMessage = $"검사 결과를 저장했습니다: {dialog.FileName}";
+        }
+        catch (Exception ex)
+        {
+            Log.Error("검사 결과 저장 실패", ex);
+            StatusMessage = $"결과를 저장하지 못했습니다: {ex.Message}";
+        }
+    }
+
+    private string BuildReport()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"Optimizer · 시스템 검사 {DateTime.Now:yyyy-MM-dd HH:mm}");
+        sb.AppendLine($"정상 {PassCount} · 권장 {WarnCount} · 문제 {FailCount} · 참고 {InfoCount} · 확인 불가 {UnavailableCount}");
+        sb.AppendLine();
+
+        foreach (var group in _items.GroupBy(i => i.Check.Category))
+        {
+            sb.AppendLine($"[{CheckLabels.Category(group.Key)}]");
+            foreach (var item in group)
+            {
+                var status = item.Status is null ? "미확인" : CheckLabels.Status(item.Status.Value);
+                sb.AppendLine($"· [{status}] {item.Title}");
+                if (item.HasEvidence)
+                {
+                    sb.AppendLine($"    현재: {item.Evidence}");
+                }
+
+                if (item.HasAdvice)
+                {
+                    sb.AppendLine($"    조치: {item.Advice}");
+                }
+
+                if (item.IsFixAvailable)
+                {
+                    sb.AppendLine($"    고치기: {item.FixLabel} (앱에서 바로 실행 가능)");
+                }
+            }
+
+            sb.AppendLine();
+        }
+
+        return sb.ToString();
+    }
+
+    public async Task ActivateAsync()
+    {
+        if (!_hasRun && !IsBusy)
+        {
+            await RunAllAsync();
+        }
+    }
+
+    private async Task RunAllAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        IsScanning = true;
+        _hasRun = true;
+        _completed = 0;
+
+        foreach (var item in _items)
+        {
+            item.Reset();
+        }
+
+        RaiseProgress();
+
+        using var cts = new CancellationTokenSource();
+        _scanCts = cts;
+
+        try
+        {
+            StatusMessage = "검사 중…";
+
+            // 서로 독립적인 검사는 최대 4개까지 동시에 실행한다.
+            // (순차 실행 시 DISM·PowerShell 검사 하나가 오래 걸리면 전체가 멈춘 것처럼 보였다)
+            using var gate = new SemaphoreSlim(4);
+
+            var tasks = _items.Select(async item =>
+            {
+                await gate.WaitAsync(cts.Token);
+
+                try
+                {
+                    item.SetBusy(true);
+                    var result = await Task.Run(() => item.Check.RunAsync(cts.Token), cts.Token);
+                    item.Apply(result);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    Log.Error($"{item.Title} 검사 실패", ex);
+                    item.ReportFailure($"검사 중 오류: {ex.Message}");
+                }
+                finally
+                {
+                    item.SetBusy(false);
+                    Interlocked.Increment(ref _completed);
+                    RaiseProgress();
+                    gate.Release();
+                }
+            }).ToList();
+
+            await Task.WhenAll(tasks);
+
+            StatusMessage = SummaryText;
+
+            if (_filter != "All")
+            {
+                RebuildGroups();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Log.Info($"시스템 검사 취소됨 ({_completed}/{_items.Count})");
+            StatusMessage = $"검사를 취소했습니다. {_completed} / {_items.Count} 항목까지 확인했습니다.";
+        }
+        finally
+        {
+            foreach (var item in _items)
+            {
+                item.SetBusy(false);
+            }
+
+            _scanCts = null;
+            IsScanning = false;
+            IsBusy = false;
+            ApplyStorageGate();
+            RefreshRevertStates();
+            RaiseCounts();
+        }
+    }
+
+    /// <summary>검사 카드의 고치기 버튼. 성공하면 해당 항목만 다시 검사한다.</summary>
+    private async Task RunFixAsync(CheckItemViewModel item)
+    {
+        if (item.Check.Fix is null || !_fixContexts.TryGetValue(item.Check.Id, out var context))
+        {
+            return;
+        }
+
+        var fix = item.Check.Fix;
+        item.SetFixing(true);
+        item.SetFixNotice(null, false);
+        StatusMessage = $"{item.Title} · {fix.Label} 실행 중…";
+
+        try
+        {
+            var result = await fix.ApplyAsync(context);
+
+            item.SetFixNotice(result.Message, !result.Success);
+            StatusMessage = result.Success ? result.Message : $"실패: {result.Message}";
+            Log.Info($"검사 수정 {(result.Success ? "완료" : "실패")}: {item.Check.Id} · {fix.Label} · {result.Message}");
+
+            await RecheckAsync(item);
+            item.SetHasRevert(context.FindAll().Count > 0);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"{item.Title} 수정 실행 실패", ex);
+            item.SetFixNotice($"실행 중 오류: {ex.Message}", true);
+            StatusMessage = "수정 동작을 실행하지 못했습니다.";
+        }
+        finally
+        {
+            item.SetFixing(false);
+        }
+    }
+
+    private async Task RevertFixAsync(CheckItemViewModel item)
+    {
+        if (item.Check.Fix is null || !_fixContexts.TryGetValue(item.Check.Id, out var context))
+        {
+            return;
+        }
+
+        item.SetFixing(true);
+        item.SetFixNotice(null, false);
+        StatusMessage = $"{item.Title} · 되돌리는 중…";
+
+        try
+        {
+            var result = await item.Check.Fix.RevertAsync(context);
+
+            item.SetFixNotice(result.Message, !result.Success);
+            StatusMessage = result.Success ? result.Message : $"실패: {result.Message}";
+            Log.Info($"검사 수정 되돌리기 {(result.Success ? "완료" : "실패")}: {item.Check.Id} · {result.Message}");
+
+            await RecheckAsync(item);
+            item.SetHasRevert(context.FindAll().Count > 0);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"{item.Title} 되돌리기 실패", ex);
+            item.SetFixNotice($"실행 중 오류: {ex.Message}", true);
+            StatusMessage = "되돌리기를 실행하지 못했습니다.";
+        }
+        finally
+        {
+            item.SetFixing(false);
+        }
+    }
+
+    private async Task RecheckAsync(CheckItemViewModel item)
+    {
+        item.SetBusy(true);
+
+        try
+        {
+            item.Apply(await Task.Run(() => item.Check.RunAsync()));
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"{item.Title} 재검사 실패", ex);
+            item.ReportFailure($"재검사 중 오류: {ex.Message}");
+        }
+        finally
+        {
+            item.SetBusy(false);
+        }
+
+        ApplyStorageGate();
+        RaiseProgress();
+    }
+
+    /// <summary>
+    /// TRIM은 SSD에서만 의미가 있다. 시스템 디스크가 HDD로 확인되면 버튼을 숨긴다.
+    /// 확인하지 못했을 때는 그대로 둔다(검사 결과만으로 판단).
+    /// </summary>
+    private void ApplyStorageGate()
+    {
+        var diskType = _items.FirstOrDefault(i => i.Check.Id == "storage.disk.type");
+        var trim = _items.FirstOrDefault(i => i.Check.Id == "storage.trim");
+
+        if (diskType is null || trim is null)
+        {
+            return;
+        }
+
+        var isHdd = diskType.Status == CheckStatus.Warn &&
+                    diskType.Evidence.Contains("HDD", StringComparison.OrdinalIgnoreCase);
+
+        trim.SetFixSupported(!isHdd);
+    }
+
+    private void RefreshRevertStates()
+    {
+        foreach (var item in _items)
+        {
+            if (_fixContexts.TryGetValue(item.Check.Id, out var context))
+            {
+                item.SetHasRevert(context.FindAll().Count > 0);
+            }
+        }
+    }
+
+    private void RestartElevated()
+    {
+        if (Elevation.TryRestartElevated())
+        {
+            System.Windows.Application.Current.Shutdown();
+        }
+    }
+
+    private void CancelScan()
+    {
+        if (_scanCts is null || _scanCts.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _scanCts.Cancel();
+        StatusMessage = "검사를 취소하는 중…";
+    }
+
+    private void RaiseProgress()
+    {
+        OnPropertyChanged(nameof(ProgressPercent));
+        OnPropertyChanged(nameof(ProgressText));
+        OnPropertyChanged(nameof(PassCount));
+        OnPropertyChanged(nameof(WarnCount));
+        OnPropertyChanged(nameof(FailCount));
+        OnPropertyChanged(nameof(InfoCount));
+        OnPropertyChanged(nameof(UnavailableCount));
+        OnPropertyChanged(nameof(SummaryText));
+        OnPropertyChanged(nameof(IssuesFilterText));
+        OnPropertyChanged(nameof(FixableCount));
+        OnPropertyChanged(nameof(HasFixable));
+        OnPropertyChanged(nameof(FixableText));
+
+        foreach (var group in Groups)
+        {
+            group.RaiseCounts();
+        }
+    }
+
+    private void RaiseCounts()
+    {
+        RaiseProgress();
+        OnPropertyChanged(nameof(ButtonText));
+    }
+}

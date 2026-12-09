@@ -1,0 +1,97 @@
+using System.Reflection;
+using System.Windows.Input;
+using Optimizer.Core.Infrastructure;
+using Optimizer.Infrastructure;
+using Optimizer.Views;
+
+namespace Optimizer.ViewModels;
+
+public sealed class MainViewModel : ObservableObject
+{
+    private readonly Dictionary<string, object> _viewCache = new();
+    private NavItem _selectedNav;
+    private object? _currentView;
+
+    public MainViewModel()
+    {
+        NavItems = new List<NavItem>
+        {
+            new("dashboard", "대시보드", () => new DashboardView(new DashboardViewModel())),
+            new("optimize", "성능 최적화", () => new OptimizeView()),
+            new("cleanup", "파일 정리", () => new CleanupView()),
+            new("startup", "시작프로그램", () => new StartupView()),
+            new("personalize", "Windows 설정", () => new PersonalizeView()),
+            new("checks", "시스템 검사", () => new ChecksView()),
+            new("restore", "복원 지점", () => new RestorePointView())
+        };
+
+        _selectedNav = NavItems[0];
+        _currentView = Resolve(_selectedNav);
+
+        RecheckCommand = new RelayCommand(() =>
+        {
+            OnPropertyChanged(nameof(IsElevated));
+            OnPropertyChanged(nameof(AdminBadge));
+            OnPropertyChanged(nameof(StatusNote));
+        });
+    }
+
+    public IReadOnlyList<NavItem> NavItems { get; }
+
+    public NavItem SelectedNav
+    {
+        get => _selectedNav;
+        set
+        {
+            if (value is null || !SetProperty(ref _selectedNav, value))
+            {
+                return;
+            }
+
+            CurrentView = Resolve(value);
+        }
+    }
+
+    public object? CurrentView
+    {
+        get => _currentView;
+        private set => SetProperty(ref _currentView, value);
+    }
+
+    public bool IsElevated => AdminGuard.IsElevated;
+
+    public string AdminBadge => IsElevated ? "관리자 권한" : "읽기 전용 모드";
+
+    public string StatusNote => IsElevated
+        ? "모든 최적화 항목을 적용할 수 있습니다."
+        : "관리자 권한 없이 실행 중입니다. 시스템 변경은 관리자 권한으로 재실행한 뒤 가능합니다.";
+
+    public string VersionText => "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0");
+
+    public ICommand RecheckCommand { get; }
+
+    /// <summary>개발/검증용: 키로 페이지를 선택한다.</summary>
+    public bool SelectByKey(string key)
+    {
+        var item = NavItems.FirstOrDefault(n => string.Equals(n.Key, key, StringComparison.OrdinalIgnoreCase));
+        if (item is null)
+        {
+            return false;
+        }
+
+        SelectedNav = item;
+        return true;
+    }
+
+    private object Resolve(NavItem item)
+    {
+        if (_viewCache.TryGetValue(item.Key, out var cached))
+        {
+            return cached;
+        }
+
+        var view = item.ViewFactory();
+        _viewCache[item.Key] = view;
+        return view;
+    }
+}
