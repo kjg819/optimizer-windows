@@ -7,7 +7,7 @@ Windows 10/11 게이밍 PC를 위한 최적화 데스크톱 앱입니다.
 
 ## 다운로드
 
-[**Releases**](https://github.com/kjg819/optimizer-windows/releases/latest)에서 `Optimizer.exe`를 내려받아 실행합니다.
+[**Releases**](https://github.com/kjg819/optimizer-windows/releases/latest)에서 `Optimizer-v<버전>.exe`를 내려받아 실행합니다.
 
 - 설치 필요 없음 (단일 실행 파일, 약 69 MB)
 - Windows 10 (1903+) / Windows 11, 64bit
