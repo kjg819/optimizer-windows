@@ -114,6 +114,8 @@ public sealed class CleanupItemViewModel : ObservableObject
 
     public RiskLevel Risk => Target.Risk;
 
+    public CleanupCategory Category => Target.Category;
+
     public bool RequiresAdmin => Target.RequiresAdmin;
 
     public string? EffectNote => Target.EffectNote;

@@ -28,6 +28,23 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void Catalog_Categories_AreAssignedToAllTargets()
+    {
+        var targets = CleanupCatalog.CreateAll();
+
+        Assert.Equal(CleanupCategory.Temp, targets.Single(t => t.Id == "temp.user").Category);
+        Assert.Equal(CleanupCategory.Temp, targets.Single(t => t.Id == "dump.livekernel").Category);
+        Assert.Equal(CleanupCategory.Cache, targets.Single(t => t.Id == "chrome.cache").Category);
+        Assert.Equal(CleanupCategory.Cache, targets.Single(t => t.Id == "cache.roblox.assets").Category);
+        Assert.Equal(CleanupCategory.RecycleBin, targets.Single(t => t.Id == "recycle.bin").Category);
+
+        Assert.All(targets, t => Assert.True(Enum.IsDefined(t.Category)));
+
+        // 새 정리 대상을 추가하면서 분류를 빠뜨리면 여기서 실패한다.
+        Assert.All(targets, t => Assert.True(CleanupCategories.IsKnown(t.Id), $"분류 미지정: {t.Id}"));
+    }
+
+    [Fact]
     public void Catalog_NewTargets_HaveExpectedDefaults()
     {
         var targets = CleanupCatalog.CreateAll().ToDictionary(t => t.Id);

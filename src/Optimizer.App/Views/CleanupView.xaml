@@ -141,6 +141,66 @@
                        HorizontalAlignment="Right" VerticalAlignment="Center" />
         </Grid>
 
+        <!-- 분류 태그 -->
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Content="{Binding AllChipText}" Command="{Binding CategoryCommand}" CommandParameter="All"
+                    AutomationProperties.AutomationId="CleanupCategoryAll">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CategoryFilter}" Value="All">
+                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button Content="{Binding TempChipText}" Command="{Binding CategoryCommand}" CommandParameter="Temp"
+                    Margin="6,0,0,0" AutomationProperties.AutomationId="CleanupCategoryTemp">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CategoryFilter}" Value="Temp">
+                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button Content="{Binding CacheChipText}" Command="{Binding CategoryCommand}" CommandParameter="Cache"
+                    Margin="6,0,0,0" AutomationProperties.AutomationId="CleanupCategoryCache">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CategoryFilter}" Value="Cache">
+                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button Content="{Binding RecycleChipText}" Command="{Binding CategoryCommand}" CommandParameter="Recycle"
+                    Margin="6,0,0,0" AutomationProperties.AutomationId="CleanupCategoryRecycle">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding CategoryFilter}" Value="Recycle">
+                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </StackPanel>
+
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

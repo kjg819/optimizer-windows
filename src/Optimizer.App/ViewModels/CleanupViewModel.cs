@@ -30,6 +30,7 @@ public sealed class CleanupViewModel : ObservableObject
     private CancellationTokenSource? _cleanCts;
     private bool _isScanning;
     private bool _isCleaning;
+    private string _categoryFilter = "All";
     private string? _selectedPreset;
     private bool _applyingPreset;
 
@@ -53,6 +54,7 @@ public sealed class CleanupViewModel : ObservableObject
         CancelScanCommand = new RelayCommand(CancelScan, () => IsCancellable);
         CleanCommand = new AsyncRelayCommand(CleanAsync, () => !IsBusy && CleanableCount > 0);
         SelectPresetCommand = new RelayCommand<string>(SelectPreset, _ => !IsBusy);
+        CategoryCommand = new RelayCommand<string>(SetCategory, _ => !IsBusy);
         ToggleAvailableCommand = new RelayCommand(ToggleAvailableOnly, () => !IsBusy);
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
 
@@ -66,6 +68,17 @@ public sealed class CleanupViewModel : ObservableObject
 
     /// <summary>이 PC에 실제 경로가 있는 항목만 표시.</summary>
     public bool ShowAvailableOnly => _showAvailableOnly;
+
+    /// <summary>분류 필터 (All / Temp / Cache / Recycle).</summary>
+    public string CategoryFilter => _categoryFilter;
+
+    public string AllChipText => $"전체 {CountCategory(null)}";
+
+    public string TempChipText => $"임시 파일 {CountCategory(CleanupCategory.Temp)}";
+
+    public string CacheChipText => $"캐시 {CountCategory(CleanupCategory.Cache)}";
+
+    public string RecycleChipText => $"휴지통 {CountCategory(CleanupCategory.RecycleBin)}";
 
     public string VisibleCountText => $"{Items.Count(Matches)} / {Items.Count}개 표시";
 
@@ -261,6 +274,7 @@ public sealed class CleanupViewModel : ObservableObject
     public ICommand CancelScanCommand { get; }
     public ICommand CleanCommand { get; }
     public ICommand SelectPresetCommand { get; }
+    public ICommand CategoryCommand { get; }
     public ICommand ToggleAvailableCommand { get; }
     public ICommand OpenLogFolderCommand { get; }
 
@@ -594,7 +608,43 @@ public sealed class CleanupViewModel : ObservableObject
     }
 
     private bool Matches(CleanupItemViewModel item) =>
+        MatchesAvailability(item) && MatchesCategory(item);
+
+    private bool MatchesAvailability(CleanupItemViewModel item) =>
         !_showAvailableOnly || item.IsAvailable;
+
+    private bool MatchesCategory(CleanupItemViewModel item) => _categoryFilter switch
+    {
+        "Temp" => item.Category == CleanupCategory.Temp,
+        "Cache" => item.Category == CleanupCategory.Cache,
+        "Recycle" => item.Category == CleanupCategory.RecycleBin,
+        _ => true
+    };
+
+    private int CountCategory(CleanupCategory? category) =>
+        Items.Count(i => MatchesAvailability(i) && (category is null || i.Category == category));
+
+    private void RaiseCategoryCounts()
+    {
+        OnPropertyChanged(nameof(AllChipText));
+        OnPropertyChanged(nameof(TempChipText));
+        OnPropertyChanged(nameof(CacheChipText));
+        OnPropertyChanged(nameof(RecycleChipText));
+    }
+
+    private void SetCategory(string key)
+    {
+        if (string.Equals(_categoryFilter, key, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _categoryFilter = key;
+        OnPropertyChanged(nameof(CategoryFilter));
+        OnPropertyChanged(nameof(VisibleCountText));
+        ItemsView.Refresh();
+        RaiseCategoryCounts();
+    }
 
     private void ToggleAvailableOnly()
     {
@@ -609,6 +659,7 @@ public sealed class CleanupViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowAvailableOnly));
         OnPropertyChanged(nameof(VisibleCountText));
         ItemsView.Refresh();
+        RaiseCategoryCounts();
     }
 
     /// <summary>모든 항목의 경로 존재 여부를 다시 확인하고 필터 표시를 갱신한다.</summary>
@@ -701,6 +752,7 @@ public sealed class CleanupViewModel : ObservableObject
         OnPropertyChanged(nameof(HasPartialScan));
         OnPropertyChanged(nameof(ScanScopeText));
         OnPropertyChanged(nameof(ScannedSizeText));
+        RaiseCategoryCounts();
         CommandManager.InvalidateRequerySuggested();
     }
 

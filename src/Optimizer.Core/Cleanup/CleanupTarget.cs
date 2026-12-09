@@ -11,6 +11,86 @@ public enum CleanupKind
     RecycleBin
 }
 
+/// <summary>파일 정리 화면에서 묶어서 보여줄 분류.</summary>
+public enum CleanupCategory
+{
+    /// <summary>임시 파일·로그·덤프·업그레이드 잔여물.</summary>
+    Temp,
+
+    /// <summary>브라우저·앱·셰이더·업데이트 캐시.</summary>
+    Cache,
+
+    /// <summary>휴지통.</summary>
+    RecycleBin
+}
+
+/// <summary>정리 대상 ID → 분류 매핑.</summary>
+public static class CleanupCategories
+{
+    private static readonly HashSet<string> TempIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "temp.user",
+        "temp.windows",
+        "crash.dumps",
+        "wer.reports",
+        "logs.cbs",
+        "minidump",
+        "dump.livekernel",
+        "windows.old",
+        "upgrade.leftovers"
+    };
+
+    private static readonly HashSet<string> CacheIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "prefetch",
+        "thumbcache",
+        "inetcache",
+        "chrome.cache",
+        "edge.cache",
+        "firefox.cache",
+        "browser.other",
+        "shader.d3d",
+        "shader.nvidia",
+        "shader.amd",
+        "discord.cache",
+        "steam.appcache",
+        "steam.shadercache",
+        "chat.cache",
+        "cache.webview2",
+        "cache.npm",
+        "cache.pip",
+        "cache.nvidia",
+        "cache.roblox",
+        "cache.roblox.assets",
+        "wu.download",
+        "deliveryopt.cache"
+    };
+
+    public static CleanupCategory Of(string id)
+    {
+        if (string.Equals(id, "recycle.bin", StringComparison.OrdinalIgnoreCase))
+        {
+            return CleanupCategory.RecycleBin;
+        }
+
+        return TempIds.Contains(id) ? CleanupCategory.Temp : CleanupCategory.Cache;
+    }
+
+    /// <summary>카탈로그에 정의된 ID인지. 새 대상을 추가할 때 분류 누락을 테스트로 잡는다.</summary>
+    public static bool IsKnown(string id) =>
+        string.Equals(id, "recycle.bin", StringComparison.OrdinalIgnoreCase) ||
+        TempIds.Contains(id) ||
+        CacheIds.Contains(id);
+
+    public static string Label(CleanupCategory category) => category switch
+    {
+        CleanupCategory.Temp => "임시 파일",
+        CleanupCategory.Cache => "캐시",
+        CleanupCategory.RecycleBin => "휴지통",
+        _ => category.ToString()
+    };
+}
+
 /// <summary>정리 대상 하나.</summary>
 public sealed class CleanupTarget
 {
@@ -31,6 +111,7 @@ public sealed class CleanupTarget
         Name = name;
         Description = description;
         Kind = kind;
+        Category = CleanupCategories.Of(id);
         Risk = risk;
         RequiresAdmin = requiresAdmin;
         DefaultEnabled = defaultEnabled;
@@ -44,6 +125,7 @@ public sealed class CleanupTarget
     public string Name { get; }
     public string Description { get; }
     public CleanupKind Kind { get; }
+    public CleanupCategory Category { get; }
     public RiskLevel Risk { get; }
     public bool RequiresAdmin { get; }
     public bool DefaultEnabled { get; }
