@@ -7,6 +7,18 @@ Windows 10/11 게이밍 PC 최적화 데스크톱 앱.
 
 ---
 
+## 다운로드
+
+[Releases](https://github.com/kjg819/optimizer-windows/releases/latest)에서 `Optimizer.exe`를 내려받아 바로 실행한다.
+
+- 설치 필요 없음 (self-contained 단일 파일, 약 69 MB)
+- Windows 10 (1903+) / Windows 11, 64bit
+- 서비스·Windows 폴더 정리·일부 검사는 **관리자 권한**이 필요하다
+- 서명되지 않은 실행 파일이라 SmartScreen 경고가 뜰 수 있다 → **추가 정보 → 실행**
+- 릴리스 노트의 **SHA256**으로 내려받은 파일의 무결성을 확인할 수 있다
+
+---
+
 ## 요구 사항
 
 | 항목 | 버전 |
@@ -362,3 +374,14 @@ $env:OPTIMIZER_INTEGRATION='1'; dotnet test Optimizer.sln
 - 정리 대상 경로는 하드코딩된 화이트리스트만 허용한다.
 - 관리자 권한이 없으면 읽기 전용 모드로 동작한다.
 - 시작프로그램은 삭제하지 않고 `StartupApproved` 값만 바꾼다.
+
+## 주의
+
+- 이 앱은 Windows 설정을 **실제로 변경**한다. 앱의 `복원` 기능으로 되돌릴 수 있지만, 적용 전 **복원 지점 생성**을 권장한다.
+- 정리 기능으로 삭제한 파일은 복구할 수 없다.
+- 서명되지 않은 배포본이므로 SmartScreen·백신에서 경고가 표시될 수 있다.
+- 이 도구의 사용으로 발생한 문제에 대한 책임은 사용자에게 있다.
+
+## 라이선스
+
+MIT License — Copyright (c) 2026 kjg819. 자세한 내용은 [`LICENSE`](LICENSE)를 참고한다.
