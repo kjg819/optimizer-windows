@@ -68,6 +68,9 @@ public sealed class MainViewModel : ObservableObject
 
     public string VersionText => "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0");
 
+    /// <summary>창 제목·작업 표시줄에 표시할 이름. 버전이 바뀌면 자동으로 따라간다.</summary>
+    public string WindowTitle => "Optimizer " + VersionText;
+
     public ICommand RecheckCommand { get; }
 
     /// <summary>개발/검증용: 키로 페이지를 선택한다.</summary>
