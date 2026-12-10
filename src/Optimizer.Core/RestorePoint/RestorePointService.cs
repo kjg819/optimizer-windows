@@ -39,39 +39,84 @@ public static class RestorePointService
             }
 
             var safeDescription = description.Replace("'", "''");
+            var startedAt = DateTimeOffset.Now.AddMinutes(-2);
             var result = RunCheckpoint(safeDescription, ct);
 
-            // 커스텀 이미지·클린 설치에서 SDRSVC가 꺼져 있으면 Checkpoint-Computer가 바로 실패한다.
-            // 한 번만 서비스를 켜고 재시도한다.
-            if (!result.IsSuccess && ContainsDisabled(result.Output))
-            {
-                Log.Info("복원 서비스가 꺼져 있어 자동 시작을 시도합니다.");
-                var repair = ProcessRunner.RunPowerShell(ServiceAndProtectionScript(), 60_000, ct);
-
-                if (repair.IsSuccess)
-                {
-                    result = RunCheckpoint(safeDescription, ct);
-                    if (result.IsSuccess)
-                    {
-                        Log.Info("복원 서비스를 켠 뒤 복원 지점을 생성했습니다.");
-                        return (true, "시스템 복원 서비스를 켜고 복원 지점을 생성했습니다.");
-                    }
-                }
-                else
-                {
-                    Log.Warn($"복원 서비스 자동 시작 실패: {repair.Output}");
-                }
-            }
-
-            if (result.IsSuccess)
+            // Checkpoint-Computer는 보호/서비스가 꺼져 있어도 0을 반환할 수 있다.
+            // 목록을 다시 읽어 "이번 시도 이후" 지점이 생겼는지 확인한다.
+            if (WaitForPointSince(startedAt, ct))
             {
                 Log.Info("시스템 복원 지점을 생성했습니다.");
                 return (true, "시스템 복원 지점을 생성했습니다.");
             }
 
-            Log.Warn($"복원 지점 생성 실패: {result.Output}");
-            return (false, DescribeCreateFailure(result.Output));
+            Log.Warn($"복원 지점 생성 확인 실패(exit={result.ExitCode}): {result.Output}");
+
+            var repair = ProcessRunner.RunPowerShell(ServiceAndProtectionScript(), 60_000, ct);
+            if (repair.IsSuccess)
+            {
+                result = RunCheckpoint(safeDescription, ct);
+                if (WaitForPointSince(startedAt, ct))
+                {
+                    Log.Info("복원 서비스를 켠 뒤 복원 지점을 생성했습니다.");
+                    return (true, "시스템 복원 서비스를 켜고 복원 지점을 생성했습니다.");
+                }
+            }
+            else
+            {
+                Log.Warn($"복원 서비스 자동 시작 실패: {repair.Output}");
+            }
+
+            if (HasRecentPoint(ct))
+            {
+                return (false, "24시간 안에 이미 복원 지점을 만들었습니다. Windows 제한이라 잠시 후 다시 시도하세요.");
+            }
+
+            return (false, "복원 지점을 만들지 못했습니다. 시스템 복원 서비스(SDRSVC)와 시스템 보호 상태를 확인하세요.");
         }, ct);
+    }
+
+    /// <summary>지정 시각 이후에 생성된 복원 지점이 목록에 나타날 때까지 잠시 기다린다.</summary>
+    private static bool WaitForPointSince(DateTimeOffset since, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            try
+            {
+                var list = ListAsync(ct).GetAwaiter().GetResult();
+                if (list.Points.Any(p => p.CreatedAt is { } created && created >= since))
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+                // 목록을 아직 읽지 못하면 다음 시도에서 다시 확인한다.
+            }
+
+            if (attempt < 4)
+            {
+                Thread.Sleep(1000);
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasRecentPoint(CancellationToken ct)
+    {
+        try
+        {
+            var list = ListAsync(ct).GetAwaiter().GetResult();
+            return list.Points.Any(p =>
+                p.CreatedAt is { } created && created >= DateTimeOffset.Now.AddHours(-24));
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static ProcessOutput RunCheckpoint(string safeDescription, CancellationToken ct) =>
@@ -88,22 +133,6 @@ public static class RestorePointService
             "Set-Service -Name SDRSVC -StartupType Automatic -ErrorAction Stop; " +
             "Start-Service -Name SDRSVC -ErrorAction Stop; " +
             $"Enable-ComputerRestore -Drive '{drive}\\' -ErrorAction Stop";
-    }
-
-    private static string DescribeCreateFailure(string output)
-    {
-        if (ContainsDisabled(output))
-        {
-            return "시스템 복원 서비스(SDRSVC) 또는 시스템 보호가 꺼져 있어 복원 지점을 만들지 못했습니다. '시스템 보호 켜기'를 눌러 주세요.";
-        }
-
-        if (output.Contains("24", StringComparison.Ordinal) ||
-            output.Contains("한 번", StringComparison.Ordinal))
-        {
-            return "24시간 안에 이미 복원 지점을 만들었습니다. Windows 제한이라 잠시 후 다시 시도하세요.";
-        }
-
-        return "복원 지점을 만들지 못했습니다(24시간 내 1회 제한 또는 시스템 보호 꺼짐).";
     }
 
     public static Task<RestorePointListResult> ListAsync(CancellationToken ct = default)
