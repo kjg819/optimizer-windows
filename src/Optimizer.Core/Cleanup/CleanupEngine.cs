@@ -11,6 +11,25 @@ public sealed record CleanupScanResult(
     int ErrorCount,
     bool Scanned = true);
 
+/// <summary>정리하지 못한 파일의 이유.</summary>
+public enum CleanupFailureReason
+{
+    /// <summary>다른 프로그램이 파일을 잡고 있음.</summary>
+    InUse,
+
+    /// <summary>권한이 없어 접근할 수 없음.</summary>
+    AccessDenied,
+
+    /// <summary>Windows 보호 영역이라 안전을 위해 건너뜀.</summary>
+    Protected,
+
+    /// <summary>그 밖의 이유.</summary>
+    Other
+}
+
+/// <summary>정리하지 못한 파일 하나와 그 이유.</summary>
+public sealed record CleanupFailure(string Path, CleanupFailureReason Reason);
+
 public sealed record CleanupExecuteResult(
     string TargetId,
     long FreedBytes,
@@ -19,12 +38,17 @@ public sealed record CleanupExecuteResult(
     IReadOnlyList<string> Errors,
     long SkippedBytes = 0,
     int InUseFiles = 0,
-    int DeniedFiles = 0)
+    int DeniedFiles = 0,
+    IReadOnlyList<CleanupFailure>? FailureDetails = null,
+    bool FailureDetailsTruncated = false)
 {
     public bool IsSuccess => Errors.Count == 0;
 
     /// <summary>지우지 못한 파일이 있는지.</summary>
     public bool HasSkips => SkippedFiles > 0;
+
+    /// <summary>파일별 실패 상세 (엔진이 수집한 범위).</summary>
+    public IReadOnlyList<CleanupFailure> FailedFiles => FailureDetails ?? Array.Empty<CleanupFailure>();
 }
 
 /// <summary>드라이브별 휴지통 사용량.</summary>
@@ -207,6 +231,22 @@ public sealed class CleanupEngine
         var inUseFiles = 0;
         var deniedFiles = 0;
         var errors = new List<string>();
+        var failureDetails = new List<CleanupFailure>();
+        var failureDetailsTruncated = false;
+
+        const int failureDetailLimit = 300;
+
+        void AddFailure(string path, CleanupFailureReason reason)
+        {
+            if (failureDetails.Count < failureDetailLimit)
+            {
+                failureDetails.Add(new CleanupFailure(path, reason));
+            }
+            else
+            {
+                failureDetailsTruncated = true;
+            }
+        }
 
         foreach (var root in target.ExistingPaths)
         {
@@ -221,6 +261,7 @@ public sealed class CleanupEngine
             {
                 Log.Warn($"삭제 대상 열거 실패({target.Id}): {ex.Message}");
                 errors.Add($"{root}: {ex.Message}");
+                AddFailure(root, CleanupFailureReason.Other);
                 continue;
             }
 
@@ -242,6 +283,7 @@ public sealed class CleanupEngine
                 {
                     skippedFiles++;
                     skippedBytes += length;
+                    AddFailure(file, CleanupFailureReason.Protected);
                     continue;
                 }
 
@@ -277,11 +319,17 @@ public sealed class CleanupEngine
                     if (ex is UnauthorizedAccessException)
                     {
                         deniedFiles++;
+                        AddFailure(file, CleanupFailureReason.AccessDenied);
                     }
                     else if (ex is IOException)
                     {
                         // 다른 프로그램이 잡고 있는 파일이 대부분이다.
                         inUseFiles++;
+                        AddFailure(file, CleanupFailureReason.InUse);
+                    }
+                    else
+                    {
+                        AddFailure(file, CleanupFailureReason.Other);
                     }
 
                     if (errors.Count < 5)
@@ -297,7 +345,8 @@ public sealed class CleanupEngine
             $"건너뜀 {skippedFiles}개({skippedBytes} bytes, 사용 중 {inUseFiles} · 권한 없음 {deniedFiles})");
 
         return new CleanupExecuteResult(
-            target.Id, freedBytes, deletedFiles, skippedFiles, errors, skippedBytes, inUseFiles, deniedFiles);
+            target.Id, freedBytes, deletedFiles, skippedFiles, errors, skippedBytes,
+            inUseFiles, deniedFiles, failureDetails, failureDetailsTruncated);
     }
 
     /// <summary>모든 고정/이동식 드라이브의 휴지통 사용량을 드라이브별로 조회한다.</summary>

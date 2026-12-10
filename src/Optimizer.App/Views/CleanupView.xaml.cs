@@ -52,7 +52,7 @@ public partial class CleanupView : UserControl
             return;
         }
 
-        var dialog = new CleanupFileListDialog(item.Target)
+        var dialog = new CleanupFileListDialog(item)
         {
             Owner = Window.GetWindow(this)
         };

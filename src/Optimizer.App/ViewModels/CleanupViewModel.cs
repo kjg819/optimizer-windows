@@ -492,6 +492,7 @@ public sealed class CleanupViewModel : ObservableObject
 
                 if (item.RequiresAdmin && !IsElevated)
                 {
+                    item.ClearFailureDetails();
                     item.Report("관리자 권한이 없어 건너뛰었습니다.");
                     skipped += item.FileCount;
                     skippedBytes += item.Bytes;
@@ -503,6 +504,7 @@ public sealed class CleanupViewModel : ObservableObject
                 item.Report("정리 중…");
 
                 var result = await _engine.ExecuteAsync(item.Target, null, cleanCts.Token);
+                item.SetCleanupResult(result);
                 freed += result.FreedBytes;
                 deleted += result.DeletedFiles;
                 skipped += result.SkippedFiles;

@@ -9,6 +9,7 @@ using System.Windows.Threading;
 using Optimizer.Core.Cleanup;
 using Optimizer.Core.Diagnostics;
 using Optimizer.Core.Tweaks;
+using Optimizer.ViewModels;
 using Optimizer.Views;
 
 namespace Optimizer;
@@ -300,7 +301,24 @@ public partial class App : Application
                 () => new[] { directory },
                 pattern: "*.tmp");
 
-            dialog = new CleanupFileListDialog(target);
+            var item = new CleanupItemViewModel(target);
+            item.SetCleanupResult(new CleanupExecuteResult(
+                target.Id,
+                FreedBytes: 0,
+                DeletedFiles: 9,
+                SkippedFiles: 3,
+                Errors: Array.Empty<string>(),
+                SkippedBytes: 3 * 20 * 1024,
+                InUseFiles: 1,
+                DeniedFiles: 1,
+                FailureDetails: new[]
+                {
+                    new CleanupFailure(Path.Combine(directory, "sample_04.tmp"), CleanupFailureReason.InUse),
+                    new CleanupFailure(Path.Combine(directory, "sample_08.tmp"), CleanupFailureReason.AccessDenied),
+                    new CleanupFailure(Path.Combine(directory, "sample_12.tmp"), CleanupFailureReason.Protected)
+                }));
+
+            dialog = new CleanupFileListDialog(item);
         }
         else if (string.Equals(kind, "large-files", StringComparison.OrdinalIgnoreCase))
         {

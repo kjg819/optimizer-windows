@@ -116,8 +116,9 @@ public sealed class CleanupItemViewModel : ObservableObject
 
     public CleanupCategory Category => Target.Category;
 
-    /// <summary>휴지통은 파일 목록 대신 안내를 표시하므로 세부 정보 버튼을 숨긴다.</summary>
-    public bool CanShowDetails => Target.Kind != CleanupKind.RecycleBin;
+    /// <summary>휴지통은 파일 목록 대신 안내를 표시하므로 세부 정보 버튼을 숨긴다.
+    /// 정리 실패 상세가 있으면 이유를 보여줘야 하므로 표시한다.</summary>
+    public bool CanShowDetails => Target.Kind != CleanupKind.RecycleBin || HasFailureDetails;
 
     public bool RequiresAdmin => Target.RequiresAdmin;
 
@@ -158,6 +159,68 @@ public sealed class CleanupItemViewModel : ObservableObject
         private set => SetProperty(ref _message, value);
     }
 
+    private IReadOnlyList<CleanupFailure> _failures = Array.Empty<CleanupFailure>();
+    private int _failureTotal;
+    private int _inUseCount;
+    private int _deniedCount;
+    private bool _failureDetailsTruncated;
+
+    /// <summary>마지막 정리에서 지우지 못한 파일 목록 (엔진이 수집한 범위).</summary>
+    public IReadOnlyList<CleanupFailure> Failures => _failures;
+
+    /// <summary>마지막 정리에서 건너뛴 전체 파일 수.</summary>
+    public int FailureTotal => _failureTotal;
+
+    public int InUseCount => _inUseCount;
+
+    public int DeniedCount => _deniedCount;
+
+    /// <summary>Windows 보호 등 나머지 이유로 건너뛴 수.</summary>
+    public int ProtectedCount => Math.Max(0, _failureTotal - _inUseCount - _deniedCount);
+
+    public bool HasFailureDetails => _failureTotal > 0;
+
+    public bool FailureDetailsTruncated => _failureDetailsTruncated;
+
+    /// <summary>마지막 정리 결과의 실패 상세를 저장한다.</summary>
+    public void SetCleanupResult(CleanupExecuteResult result)
+    {
+        _failures = result.FailedFiles;
+        _failureTotal = result.SkippedFiles;
+        _inUseCount = result.InUseFiles;
+        _deniedCount = result.DeniedFiles;
+        _failureDetailsTruncated = result.FailureDetailsTruncated;
+        NotifyFailureState();
+    }
+
+    /// <summary>새 스캔을 시작할 때 이전 정리 실패 상세를 지운다.</summary>
+    public void ClearFailureDetails()
+    {
+        if (_failureTotal == 0 && _failures.Count == 0)
+        {
+            return;
+        }
+
+        _failures = Array.Empty<CleanupFailure>();
+        _failureTotal = 0;
+        _inUseCount = 0;
+        _deniedCount = 0;
+        _failureDetailsTruncated = false;
+        NotifyFailureState();
+    }
+
+    private void NotifyFailureState()
+    {
+        OnPropertyChanged(nameof(Failures));
+        OnPropertyChanged(nameof(FailureTotal));
+        OnPropertyChanged(nameof(InUseCount));
+        OnPropertyChanged(nameof(DeniedCount));
+        OnPropertyChanged(nameof(ProtectedCount));
+        OnPropertyChanged(nameof(HasFailureDetails));
+        OnPropertyChanged(nameof(FailureDetailsTruncated));
+        OnPropertyChanged(nameof(CanShowDetails));
+    }
+
     public void SetScanResult(long bytes, int files)
     {
         _bytes = bytes;
@@ -176,6 +239,7 @@ public sealed class CleanupItemViewModel : ObservableObject
         _bytes = 0;
         _files = 0;
         _isScanned = false;
+        ClearFailureDetails();
 
         OnPropertyChanged(nameof(Bytes));
         OnPropertyChanged(nameof(FileCount));

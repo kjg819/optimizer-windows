@@ -88,6 +88,8 @@ public sealed class CleanupTests : IDisposable
         Assert.True(result.IsSuccess);
         Assert.Equal(3, result.DeletedFiles);
         Assert.Equal(7168, result.FreedBytes);
+        Assert.Empty(result.FailedFiles);
+        Assert.False(result.FailureDetailsTruncated);
         Assert.False(File.Exists(Path.Combine(_root, "a.tmp")));
         Assert.False(File.Exists(Path.Combine(_root, "nested", "c.tmp")));
         Assert.True(File.Exists(Path.Combine(_root, "keep.txt")));
@@ -187,6 +189,10 @@ public sealed class CleanupTests : IDisposable
         Assert.Equal(0, result.DeniedFiles);
         Assert.True(result.HasSkips);
         Assert.True(File.Exists(locked));
+
+        var failure = Assert.Single(result.FailedFiles);
+        Assert.Equal(locked, failure.Path);
+        Assert.Equal(CleanupFailureReason.InUse, failure.Reason);
     }
 
     [Fact]
