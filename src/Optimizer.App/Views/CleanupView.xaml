@@ -516,21 +516,19 @@
                         </Border.Style>
 
                         <StackPanel>
-                            <TextBlock Text="정리하지 못한 파일" FontSize="{DynamicResource FontSize11_5}" FontWeight="SemiBold"
-                                       Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                            <TextBlock Text="{Binding SkipDetail}" Style="{StaticResource Muted}"
-                                       FontSize="{DynamicResource FontSize11}" TextWrapping="Wrap" LineHeight="18"
-                                       Margin="0,5,0,0" />
+                                <TextBlock Grid.Column="0" Text="정리하지 못한 파일"
+                                           FontSize="{DynamicResource FontSize11_5}" FontWeight="SemiBold"
+                                           Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" Margin="0,0,8,0" />
 
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                                <Button Content="세부 정보" Style="{StaticResource LinkButton}"
-                                        FontSize="{DynamicResource FontSize11}" Padding="2"
-                                        Click="OnShowFailureDetailsClick"
-                                        AutomationProperties.AutomationId="CleanupFailureDetailsButton"
-                                        ToolTip="정리하지 못한 파일의 이름·이유·위치를 확인합니다." />
-                                <Button Content="다시 시도"
-                                        Margin="12,0,0,0"
+                                <Button Grid.Column="1" Content="다시 시도"
+                                        VerticalAlignment="Top"
                                         Command="{Binding RetryFailedCommand}"
                                         AutomationProperties.AutomationId="RetryFailedButton"
                                         ToolTip="건너뛴 파일을 다시 정리합니다.">
@@ -549,7 +547,18 @@
                                         </Style>
                                     </Button.Style>
                                 </Button>
-                            </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="{Binding SkipDetail}" Style="{StaticResource Muted}"
+                                       FontSize="{DynamicResource FontSize11}" TextWrapping="Wrap" LineHeight="18"
+                                       Margin="0,5,0,0" />
+
+                            <Button Content="세부 정보" Style="{StaticResource LinkButton}"
+                                    HorizontalAlignment="Right" Margin="0,9,0,0"
+                                    FontSize="{DynamicResource FontSize11}" Padding="2"
+                                    Click="OnShowFailureDetailsClick"
+                                    AutomationProperties.AutomationId="CleanupFailureDetailsButton"
+                                    ToolTip="정리하지 못한 파일의 이름·이유·위치를 확인합니다." />
                         </StackPanel>
                     </Border>
                 </StackPanel>
