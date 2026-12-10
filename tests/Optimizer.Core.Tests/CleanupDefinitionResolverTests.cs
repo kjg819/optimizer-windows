@@ -19,10 +19,16 @@ public sealed class CleanupDefinitionResolverTests : IDisposable
     {
         var target = Single(Definition("test.paths", "paths", "%TEMP%"));
 
+        // CI 러너는 %TEMP%가 8.3 짧은 이름(RUNNER~1)으로 확장될 수 있다.
+        // Path.GetTempPath()의 긴 이름과 직접 비교하면 환경에 따라 실패하므로,
+        // 실제 확장 결과와 비교한다.
+        var expected = Environment.ExpandEnvironmentVariables("%TEMP%")
+            .TrimEnd(Path.DirectorySeparatorChar);
+
         Assert.Contains(target.ExistingPaths,
             path => string.Equals(
                 path.TrimEnd(Path.DirectorySeparatorChar),
-                Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar),
+                expected,
                 StringComparison.OrdinalIgnoreCase));
     }
 

@@ -106,7 +106,11 @@ public sealed class CleanupDefinitionsTests
     public void Catalog_ExpandsEnvironmentVariables()
     {
         var target = CleanupCatalog.CreateAll().Single(t => t.Id == "temp.user");
-        var expected = Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar);
+
+        // CI 러너는 %TEMP%가 8.3 짧은 이름(RUNNER~1)으로 확장될 수 있다.
+        // Path.GetTempPath()의 긴 이름과 직접 비교하지 않고 확장 결과와 비교한다.
+        var expected = Environment.ExpandEnvironmentVariables("%TEMP%")
+            .TrimEnd(Path.DirectorySeparatorChar);
 
         Assert.Contains(target.ExistingPaths,
             path => string.Equals(path.TrimEnd(Path.DirectorySeparatorChar), expected, StringComparison.OrdinalIgnoreCase));
