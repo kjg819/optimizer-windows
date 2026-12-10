@@ -108,6 +108,45 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void ListFiles_ReturnsLargestFirst_AndCountsTotal()
+    {
+        var result = new CleanupEngine().ListFiles(CreateTarget());
+
+        Assert.Equal(3, result.TotalCount);
+        Assert.Equal(7168, result.TotalBytes);
+        Assert.Equal(3, result.Files.Count);
+        Assert.Equal(4096, result.Files[0].Length);
+        Assert.Equal(2048, result.Files[1].Length);
+        Assert.Equal(1024, result.Files[2].Length);
+    }
+
+    [Fact]
+    public void ListFiles_Limit_KeepsTotalCount()
+    {
+        var result = new CleanupEngine().ListFiles(CreateTarget(), maxFiles: 2);
+
+        Assert.Equal(2, result.Files.Count);
+        Assert.Equal(3, result.TotalCount);
+        Assert.Equal(7168, result.TotalBytes);
+        Assert.Equal(4096, result.Files[0].Length);
+    }
+
+    [Fact]
+    public void ListFiles_RecycleBin_IsEmpty()
+    {
+        var target = new CleanupTarget(
+            "recycle.bin", "휴지통", "테스트",
+            CleanupKind.RecycleBin, RiskLevel.Low,
+            requiresAdmin: false, defaultEnabled: true,
+            () => Array.Empty<string>());
+
+        var result = new CleanupEngine().ListFiles(target);
+
+        Assert.Empty(result.Files);
+        Assert.Equal(0, result.TotalCount);
+    }
+
+    [Fact]
     public async Task Execute_WithCanceledToken_Throws()
     {
         using var cts = new CancellationTokenSource();

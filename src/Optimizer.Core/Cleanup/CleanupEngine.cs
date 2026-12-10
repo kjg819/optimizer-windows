@@ -29,6 +29,17 @@ public sealed record CleanupExecuteResult(
 /// <summary>드라이브별 휴지통 사용량.</summary>
 public sealed record DriveRecycleUsage(string Root, long Bytes, int Files);
 
+/// <summary>정리 대상에 포함된 파일 하나.</summary>
+public sealed record CleanupFileEntry(string Path, long Length);
+
+/// <summary>정리 대상 파일 목록 (읽기 전용 미리보기).</summary>
+public sealed record CleanupFileList(
+    IReadOnlyList<CleanupFileEntry> Files,
+    int TotalCount,
+    long TotalBytes,
+    int ErrorCount,
+    bool ScanTruncated);
+
 /// <summary>정리 대상 스캔/삭제. 삭제 전 PathGuard로 경로를 검증한다.</summary>
 public sealed class CleanupEngine
 {
@@ -48,6 +59,86 @@ public sealed class CleanupEngine
         IProgress<(long Bytes, int Files)>? progress = null,
         CancellationToken ct = default) =>
         Task.Run(() => Execute(target, progress, ct), ct);
+
+    /// <summary>
+    /// 정리 대상에 포함된 파일 경로를 읽기 전용으로 나열한다.
+    /// 큰 대상(수만 개)에서 UI가 멈추지 않도록 최대 maxFiles개만 크기순으로 반환한다.
+    /// </summary>
+    public Task<CleanupFileList> ListFilesAsync(
+        CleanupTarget target,
+        int maxFiles = 1000,
+        CancellationToken ct = default) =>
+        Task.Run(() => ListFiles(target, maxFiles, ct), ct);
+
+    public CleanupFileList ListFiles(
+        CleanupTarget target,
+        int maxFiles = 1000,
+        CancellationToken ct = default)
+    {
+        if (target.Kind == CleanupKind.RecycleBin)
+        {
+            return new CleanupFileList(Array.Empty<CleanupFileEntry>(), 0, 0, 0, false);
+        }
+
+        const int scanLimit = 100_000;
+
+        var entries = new List<CleanupFileEntry>();
+        long totalBytes = 0;
+        var errors = 0;
+        var truncated = false;
+
+        foreach (var root in target.ExistingPaths)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(root, target.Pattern, Options(target.Recursive)))
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    try
+                    {
+                        var length = new FileInfo(file).Length;
+                        entries.Add(new CleanupFileEntry(file, length));
+                        totalBytes += length;
+                    }
+                    catch
+                    {
+                        errors++;
+                    }
+
+                    if (entries.Count >= scanLimit)
+                    {
+                        truncated = true;
+                        break;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"파일 목록 조회 실패({target.Id}): {ex.Message}");
+                errors++;
+            }
+
+            if (truncated)
+            {
+                break;
+            }
+        }
+
+        var files = entries
+            .OrderByDescending(e => e.Length)
+            .ThenBy(e => e.Path, StringComparer.OrdinalIgnoreCase)
+            .Take(Math.Max(0, maxFiles))
+            .ToList();
+
+        return new CleanupFileList(files, entries.Count, totalBytes, errors, truncated);
+    }
 
     public CleanupScanResult Scan(CleanupTarget target, CancellationToken ct = default)
     {

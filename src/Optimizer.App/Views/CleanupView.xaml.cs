@@ -36,4 +36,19 @@ public partial class CleanupView : UserControl
             current = VisualTreeHelper.GetParent(current);
         }
     }
+
+    private void OnShowDetailsClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: CleanupItemViewModel item })
+        {
+            return;
+        }
+
+        var dialog = new CleanupFileListDialog(item.Target)
+        {
+            Owner = Window.GetWindow(this)
+        };
+
+        dialog.ShowDialog();
+    }
 }

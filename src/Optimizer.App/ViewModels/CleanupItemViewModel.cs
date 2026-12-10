@@ -116,6 +116,9 @@ public sealed class CleanupItemViewModel : ObservableObject
 
     public CleanupCategory Category => Target.Category;
 
+    /// <summary>휴지통은 파일 목록 대신 안내를 표시하므로 세부 정보 버튼을 숨긴다.</summary>
+    public bool CanShowDetails => Target.Kind != CleanupKind.RecycleBin;
+
     public bool RequiresAdmin => Target.RequiresAdmin;
 
     public string? EffectNote => Target.EffectNote;

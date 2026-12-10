@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Optimizer.Core.Cleanup;
 using Optimizer.Core.Diagnostics;
 using Optimizer.Core.Tweaks;
 using Optimizer.Views;
@@ -27,6 +28,7 @@ public partial class App : Application
 
     private Mutex? _mutex;
     private bool _ownsMutex;
+    private bool _isAutomation;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -35,6 +37,9 @@ public partial class App : Application
         var isPreview = !string.IsNullOrWhiteSpace(GetArgument(e.Args, PreviewSwitch));
         var selfTestTarget = GetArgument(e.Args, SelfTestSwitch + "=");
         var isSelfTest = selfTestTarget is not null || HasFlag(e.Args, SelfTestSwitch);
+
+        // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
+        _isAutomation = isPreview || isSelfTest;
 
         if (!isPreview && !isSelfTest)
         {
@@ -189,6 +194,14 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Core.Infrastructure.Log.Error("UI 예외", e.Exception);
+
+        if (_isAutomation)
+        {
+            e.Handled = true;
+            Shutdown(1);
+            return;
+        }
+
         MessageBox.Show(
             $"예기치 않은 오류가 발생했습니다.\n\n{e.Exception.Message}\n\n로그: {Core.Infrastructure.AppPaths.Logs}",
             "Optimizer", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -263,6 +276,31 @@ public partial class App : Application
                 new(@"HKCU\Control Panel\Desktop\MenuShowDelay", "400", "0"),
                 new("활성 전원 관리 옵션", "균형 조정", "고성능")
             });
+        }
+        else if (string.Equals(kind, "cleanup-files", StringComparison.OrdinalIgnoreCase))
+        {
+            var directory = Path.Combine(Path.GetTempPath(), "optimizer-preview-files");
+            Directory.CreateDirectory(directory);
+
+            for (var i = 1; i <= 12; i++)
+            {
+                File.WriteAllBytes(
+                    Path.Combine(directory, $"sample_{i:00}.tmp"),
+                    new byte[i * 20 * 1024]);
+            }
+
+            var target = new CleanupTarget(
+                "preview.files",
+                "임시 파일 (예시)",
+                "세부 목록 미리보기",
+                CleanupKind.DirectoryFiles,
+                RiskLevel.Low,
+                requiresAdmin: false,
+                defaultEnabled: true,
+                () => new[] { directory },
+                pattern: "*.tmp");
+
+            dialog = new CleanupFileListDialog(target);
         }
         else
         {

@@ -273,6 +273,34 @@
                                         <TextBlock Text="{Binding Message}" Style="{StaticResource Muted}"
                                                    FontSize="11" Margin="8,0,0,0" />
                                     </StackPanel>
+
+                                    <Button Content="세부 정보" Tag="{Binding}" Click="OnShowDetailsClick"
+                                            HorizontalAlignment="Left" Margin="0,4,0,0" FontSize="11"
+                                            Cursor="Hand" ToolTip="이 항목에 포함된 파일 목록을 봅니다.">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Setter Property="BorderThickness" Value="0" />
+                                                <Setter Property="Padding" Value="0" />
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <ContentPresenter />
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding CanShowDetails}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
                                 </StackPanel>
 
                                 <Border Grid.Column="3" CornerRadius="6" Padding="7,2" VerticalAlignment="Center"
