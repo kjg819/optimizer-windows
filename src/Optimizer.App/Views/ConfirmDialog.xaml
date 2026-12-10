@@ -12,8 +12,7 @@
         Background="{StaticResource SurfaceBrush}"
         Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
-        TextOptions.TextFormattingMode="Ideal"
-        KeyDown="OnKeyDown">
+        TextOptions.TextFormattingMode="Ideal">
 
     <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10"
             Background="{StaticResource SurfaceBrush}">

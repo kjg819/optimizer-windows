@@ -70,11 +70,6 @@ public partial class ConfirmDialog : Window
         }
     }
 
-    private void OnKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape)
-        {
-            DialogResult = false;
-        }
-    }
+    // Esc는 '아니요' 버튼의 IsCancel이 처리한다. 여기서 DialogResult를 또 설정하면
+    // 닫히는 중에 두 번 설정되어 예외가 발생한다.
 }
