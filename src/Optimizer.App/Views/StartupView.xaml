@@ -113,13 +113,18 @@
 
     <StackPanel>
         <Grid Margin="0,0,0,14">
-            <StackPanel>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,16,0">
                 <TextBlock Text="시작프로그램" Style="{StaticResource H1}" />
                 <TextBlock Text="부팅 시 자동 실행되는 항목을 확인하고 켜고 끕니다. 항목은 삭제되지 않습니다."
-                           Style="{StaticResource Muted}" Margin="0,6,0,0" />
+                           Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
-            <Button Content="새로고침" Style="{StaticResource GhostButton}" Padding="14,8"
+            <Button Grid.Column="1" Content="새로고침" Style="{StaticResource GhostButton}" Padding="14,8"
                     HorizontalAlignment="Right" VerticalAlignment="Top"
                     Command="{Binding RefreshCommand}" IsEnabled="{Binding CanInteract}" />
         </Grid>

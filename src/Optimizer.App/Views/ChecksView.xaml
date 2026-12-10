@@ -8,13 +8,18 @@
 
     <StackPanel>
         <Grid Margin="0,0,0,18">
-            <StackPanel>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,16,0">
                 <TextBlock Text="시스템 검사" Style="{StaticResource H1}" />
                 <TextBlock Text="상태를 점검하고, 고칠 수 있는 항목은 카드의 버튼으로 바로 실행합니다."
-                           Style="{StaticResource Muted}" Margin="0,6,0,0" />
+                           Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Button Content="전체" Command="{Binding FilterCommand}" CommandParameter="All"
                         ToolTip="모든 검사 항목을 봅니다.">
                     <Button.Style>
@@ -88,13 +93,17 @@
                 </Style>
             </Border.Style>
             <Grid>
-                <StackPanel>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,16,0">
                     <TextBlock Text="관리자 권한 없이 실행 중" FontWeight="SemiBold"
                                Foreground="{StaticResource WarningBrush}" />
                     <TextBlock Text="TRIM·자동 유지 관리처럼 관리자 권한이 필요한 항목은 고치기 버튼이 비활성화됩니다."
                                Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
-                <Button Content="관리자 권한으로 재시작" HorizontalAlignment="Right" VerticalAlignment="Center"
+                <Button Grid.Column="1" Content="관리자 권한으로 재시작" HorizontalAlignment="Right" VerticalAlignment="Center"
                         Style="{StaticResource PrimaryButton}" Padding="14,8"
                         Command="{Binding ElevateCommand}" />
             </Grid>

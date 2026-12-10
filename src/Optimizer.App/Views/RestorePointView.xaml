@@ -7,13 +7,18 @@
 
     <StackPanel>
         <Grid Margin="0,0,0,18">
-            <StackPanel>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,16,0">
                 <TextBlock Text="복원 지점" Style="{StaticResource H1}" />
                 <TextBlock Text="Windows 시스템 복원 지점을 직접 만들고, 목록을 확인하고, 정리합니다."
-                           Style="{StaticResource Muted}" Margin="0,6,0,0" />
+                           Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Button Content="새로고침" Style="{StaticResource GhostButton}" Padding="14,8"
                         Command="{Binding RefreshCommand}" IsEnabled="{Binding CanInteract}"
                         AutomationProperties.AutomationId="RefreshRestorePointsButton" />

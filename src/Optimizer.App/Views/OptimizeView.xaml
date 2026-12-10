@@ -10,13 +10,18 @@
 
         <!-- 헤더 -->
         <Grid Margin="0,0,0,18">
-            <StackPanel>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,16,0">
                 <TextBlock Text="성능 최적화" Style="{StaticResource H1}" />
                 <TextBlock Text="레지스트리·서비스·전원·네트워크 설정을 항목별로 적용하고 되돌립니다."
-                           Style="{StaticResource Muted}" Margin="0,6,0,0" />
+                           Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
-            <Button Content="새로고침" HorizontalAlignment="Right" VerticalAlignment="Top"
+            <Button Grid.Column="1" Content="새로고침" HorizontalAlignment="Right" VerticalAlignment="Top"
                     Style="{StaticResource GhostButton}" Padding="14,8"
                     Command="{Binding RefreshCommand}" IsEnabled="{Binding CanInteract}" />
         </Grid>
@@ -25,7 +30,12 @@
         <Border Style="{StaticResource Card}" Padding="16,13" Margin="0,0,0,12">
             <StackPanel>
                 <Grid>
-                    <StackPanel Orientation="Horizontal">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal">
                         <Button Content="{Binding AllFilterText}" Command="{Binding FilterCommand}" CommandParameter="All">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
@@ -84,9 +94,9 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                    </StackPanel>
+                    </WrapPanel>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
                         <Grid Width="200" Margin="0,0,10,0">
                             <TextBox x:Name="SearchInput" Style="{StaticResource SearchBox}" Padding="10,6,26,6"
                                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
@@ -161,12 +171,16 @@
             </Border.Style>
 
             <Grid>
-                <StackPanel>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,16,0">
                     <TextBlock Text="읽기 전용 모드" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" />
                     <TextBlock Text="시스템 설정을 변경하려면 관리자 권한이 필요합니다."
                                Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
-                <Button Content="관리자 권한으로 재시작" HorizontalAlignment="Right" VerticalAlignment="Center"
+                <Button Grid.Column="1" Content="관리자 권한으로 재시작" HorizontalAlignment="Right" VerticalAlignment="Center"
                         Style="{StaticResource PrimaryButton}" Padding="14,8"
                         Command="{Binding ElevateCommand}" />
             </Grid>
@@ -176,14 +190,19 @@
         <Border Style="{StaticResource Card}" Margin="0,0,0,6">
             <StackPanel>
                 <Grid>
-                    <StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
                         <TextBlock Text="{Binding AppliedText}" Style="{StaticResource H2}" FontSize="18" />
                         <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Muted}"
-                                   Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="380"
+                                   Margin="0,6,0,0" TextWrapping="Wrap"
                                    HorizontalAlignment="Left" />
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                         <Button Content="권장만 적용" Style="{StaticResource GhostButton}" FontSize="12"
                                 Padding="12,6" Command="{Binding ApplyRecommendedCommand}"
                                 AutomationProperties.AutomationId="ApplyRecommendedButton"

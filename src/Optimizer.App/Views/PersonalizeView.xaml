@@ -7,13 +7,18 @@
 
     <StackPanel>
         <Grid Margin="0,0,0,18">
-            <StackPanel>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,16,0">
                 <TextBlock Text="Windows 설정" Style="{StaticResource H1}" />
                 <TextBlock Text="탐색기·작업 표시줄·우클릭 메뉴·마우스 동작을 개별적으로 켜고 되돌립니다."
-                           Style="{StaticResource Muted}" Margin="0,6,0,0" />
+                           Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Button Content="새로고침" Style="{StaticResource GhostButton}" Padding="14,8"
                         Command="{Binding RefreshCommand}" IsEnabled="{Binding CanInteract}" />
                 <Button Content="기본값으로 초기화" Style="{StaticResource GhostButton}" Padding="14,8" Margin="8,0,0,0"
