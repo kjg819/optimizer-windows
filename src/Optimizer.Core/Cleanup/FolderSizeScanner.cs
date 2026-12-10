@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace Optimizer.Core.Cleanup;
@@ -29,22 +30,26 @@ public sealed record FolderSizeScanResult(
 
 /// <summary>
 /// 선택한 폴더의 바로 아래 하위 폴더별 재귀 용량을 읽기 전용으로 계산한다.
-/// 삭제는 하지 않으며, 재분석 지점과 접근할 수 없는 폴더는 건너뛴다.
+/// 하위 폴더는 병렬로 스캔하며, 삭제는 하지 않고 재분석 지점·접근 불가 폴더는 건너뛴다.
 /// </summary>
 public sealed class FolderSizeScanner
 {
+    private const int DefaultParallelism = 4;
+
     public Task<FolderSizeScanResult> ScanAsync(
         string root,
         int maxResults = 200,
         IProgress<FolderSizeScanProgress>? progress = null,
-        CancellationToken ct = default) =>
-        Task.Run(() => Scan(root, maxResults, progress, ct), ct);
+        CancellationToken ct = default,
+        int maxDegreeOfParallelism = DefaultParallelism) =>
+        Task.Run(() => Scan(root, maxResults, progress, ct, maxDegreeOfParallelism), ct);
 
     private static FolderSizeScanResult Scan(
         string root,
         int maxResults,
         IProgress<FolderSizeScanProgress>? progress,
-        CancellationToken ct)
+        CancellationToken ct,
+        int maxDegreeOfParallelism)
     {
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
         {
@@ -52,32 +57,38 @@ public sealed class FolderSizeScanner
         }
 
         maxResults = Math.Clamp(maxResults, 1, 1000);
+        maxDegreeOfParallelism = Math.Clamp(
+            maxDegreeOfParallelism,
+            1,
+            Math.Min(8, Math.Max(1, Environment.ProcessorCount)));
+
         var stopwatch = Stopwatch.StartNew();
         var state = new ScanState(progress, ct);
-        var folders = new List<FolderSizeEntry>();
+        var rootInfo = new DirectoryInfo(root);
+        var folders = new ConcurrentBag<FolderSizeEntry>();
         long rootFileBytes = 0;
         long rootFileCount = 0;
 
-        state.DirectoriesScanned++;
+        state.AddDirectory();
 
         // 루트 바로 아래 파일은 폴더 목록에 포함되지 않으므로 따로 합산한다.
         try
         {
-            foreach (var file in Directory.EnumerateFiles(root))
+            foreach (var file in rootInfo.EnumerateFiles())
             {
                 ct.ThrowIfCancellationRequested();
-                state.FilesScanned++;
+                state.AddFile();
 
                 try
                 {
-                    var length = new FileInfo(file).Length;
+                    var length = file.Length;
                     rootFileBytes += length;
                     rootFileCount++;
-                    state.BytesScanned += length;
+                    state.AddBytes(length);
                 }
                 catch
                 {
-                    state.Errors++;
+                    state.AddError();
                 }
             }
         }
@@ -87,33 +98,68 @@ public sealed class FolderSizeScanner
         }
         catch
         {
-            state.Errors++;
+            state.AddError();
+        }
+
+        List<DirectoryInfo> directories;
+        try
+        {
+            directories = rootInfo.EnumerateDirectories().ToList();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            state.AddError();
+            directories = new List<DirectoryInfo>();
         }
 
         try
         {
-            foreach (var directory in Directory.EnumerateDirectories(root))
-            {
-                ct.ThrowIfCancellationRequested();
-
-                if (IsReparsePoint(directory, state))
+            Parallel.ForEach(
+                directories,
+                new ParallelOptions
                 {
-                    state.SkippedDirectories++;
-                    continue;
-                }
+                    MaxDegreeOfParallelism = maxDegreeOfParallelism,
+                    CancellationToken = ct
+                },
+                directory =>
+                {
+                    ct.ThrowIfCancellationRequested();
 
-                var (bytes, files, directories) = Measure(directory, state);
-                folders.Add(new FolderSizeEntry(directory, bytes, files, directories));
-                state.Report(directory);
-            }
+                    try
+                    {
+                        if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                        {
+                            state.AddSkippedDirectory();
+                            return;
+                        }
+                    }
+                    catch
+                    {
+                        state.AddError();
+                        return;
+                    }
+
+                    var (bytes, files, directoriesScanned) = Measure(directory, state);
+                    folders.Add(new FolderSizeEntry(
+                        directory.FullName,
+                        bytes,
+                        files,
+                        directoriesScanned));
+                    state.Report(directory.FullName);
+                });
         }
         catch (OperationCanceledException)
         {
             throw;
         }
-        catch
+        catch (AggregateException ex) when (ex.InnerExceptions.Any(
+            inner => inner is OperationCanceledException))
         {
-            state.Errors++;
+            throw new OperationCanceledException(ct);
         }
 
         stopwatch.Stop();
@@ -142,13 +188,13 @@ public sealed class FolderSizeScanner
     }
 
     private static (long Bytes, long Files, long Directories) Measure(
-        string root,
+        DirectoryInfo root,
         ScanState state)
     {
         long bytes = 0;
         long files = 0;
         long directories = 0;
-        var stack = new Stack<string>();
+        var stack = new Stack<DirectoryInfo>();
         stack.Push(root);
 
         while (stack.Count > 0)
@@ -156,35 +202,43 @@ public sealed class FolderSizeScanner
             state.Ct.ThrowIfCancellationRequested();
             var directory = stack.Pop();
             directories++;
-            state.DirectoriesScanned++;
+            state.AddDirectory();
 
             try
             {
-                foreach (var file in Directory.EnumerateFiles(directory))
+                foreach (var file in directory.EnumerateFiles())
                 {
                     state.Ct.ThrowIfCancellationRequested();
-                    state.FilesScanned++;
+                    state.AddFile();
 
                     try
                     {
-                        var length = new FileInfo(file).Length;
+                        var length = file.Length;
                         bytes += length;
                         files++;
-                        state.BytesScanned += length;
+                        state.AddBytes(length);
                     }
                     catch
                     {
-                        state.Errors++;
+                        state.AddError();
                     }
                 }
 
-                foreach (var child in Directory.EnumerateDirectories(directory))
+                foreach (var child in directory.EnumerateDirectories())
                 {
                     state.Ct.ThrowIfCancellationRequested();
 
-                    if (IsReparsePoint(child, state))
+                    try
                     {
-                        state.SkippedDirectories++;
+                        if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
+                        {
+                            state.AddSkippedDirectory();
+                            continue;
+                        }
+                    }
+                    catch
+                    {
+                        state.AddError();
                         continue;
                     }
 
@@ -197,32 +251,25 @@ public sealed class FolderSizeScanner
             }
             catch
             {
-                state.Errors++;
+                state.AddError();
             }
 
-            state.Report(directory);
+            state.Report(directory.FullName);
         }
 
         return (bytes, files, directories);
     }
 
-    private static bool IsReparsePoint(string path, ScanState state)
-    {
-        try
-        {
-            return File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint);
-        }
-        catch
-        {
-            state.Errors++;
-            return true;
-        }
-    }
-
     private sealed class ScanState
     {
         private readonly IProgress<FolderSizeScanProgress>? _progress;
-        private readonly Stopwatch _reportClock = Stopwatch.StartNew();
+        private readonly long _reportInterval = Stopwatch.Frequency / 4;
+        private long _filesScanned;
+        private long _bytesScanned;
+        private long _directoriesScanned;
+        private long _skippedDirectories;
+        private long _errors;
+        private long _lastReport;
 
         public ScanState(IProgress<FolderSizeScanProgress>? progress, CancellationToken ct)
         {
@@ -231,24 +278,48 @@ public sealed class FolderSizeScanner
         }
 
         public CancellationToken Ct { get; }
-        public long FilesScanned;
-        public long BytesScanned;
-        public long DirectoriesScanned;
-        public long SkippedDirectories;
-        public long Errors;
+        public long FilesScanned => Interlocked.Read(ref _filesScanned);
+        public long BytesScanned => Interlocked.Read(ref _bytesScanned);
+        public long DirectoriesScanned => Interlocked.Read(ref _directoriesScanned);
+        public long SkippedDirectories => Interlocked.Read(ref _skippedDirectories);
+        public long Errors => Interlocked.Read(ref _errors);
+
+        public void AddFile() => Interlocked.Increment(ref _filesScanned);
+        public void AddBytes(long bytes) => Interlocked.Add(ref _bytesScanned, bytes);
+        public void AddDirectory() => Interlocked.Increment(ref _directoriesScanned);
+        public void AddSkippedDirectory() => Interlocked.Increment(ref _skippedDirectories);
+        public void AddError() => Interlocked.Increment(ref _errors);
 
         public void Report(string currentDirectory, bool force = false)
         {
-            if (!force && _reportClock.ElapsedMilliseconds < 250)
+            if (_progress is null)
             {
                 return;
             }
 
-            _progress?.Report(new FolderSizeScanProgress(
+            var now = Stopwatch.GetTimestamp();
+            if (!force)
+            {
+                var last = Interlocked.Read(ref _lastReport);
+                if (now - last < _reportInterval)
+                {
+                    return;
+                }
+
+                if (Interlocked.CompareExchange(ref _lastReport, now, last) != last)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                Interlocked.Exchange(ref _lastReport, now);
+            }
+
+            _progress.Report(new FolderSizeScanProgress(
                 FilesScanned,
                 BytesScanned,
                 currentDirectory));
-            _reportClock.Restart();
         }
     }
 }

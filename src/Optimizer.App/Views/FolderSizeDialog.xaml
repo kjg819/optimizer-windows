@@ -65,6 +65,7 @@
                                 AutomationProperties.AutomationId="FolderSizeCancelButton" />
                         <Button x:Name="ScanButton" Content="스캔" Style="{StaticResource PrimaryButton}"
                                 Padding="18,7" Margin="8,0,0,0" Click="Scan_Click"
+                                ToolTip="하위 폴더를 병렬로 스캔합니다."
                                 AutomationProperties.AutomationId="FolderSizeScanButton" />
                     </StackPanel>
                 </Grid>
