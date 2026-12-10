@@ -196,6 +196,31 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public async Task Execute_RetryAfterUnlock_DeletesFile()
+    {
+        var target = CreateTarget();
+        var locked = Path.Combine(_root, "a.tmp");
+        var engine = new CleanupEngine();
+
+        using (var holder = new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var first = await engine.ExecuteAsync(target);
+
+            Assert.Equal(1, first.SkippedFiles);
+            var failure = Assert.Single(first.FailedFiles);
+            Assert.Equal(locked, failure.Path);
+            Assert.Equal(CleanupFailureReason.InUse, failure.Reason);
+        }
+
+        var second = await new CleanupEngine().ExecuteAsync(target);
+
+        Assert.Equal(1, second.DeletedFiles);
+        Assert.Equal(1024, second.FreedBytes);
+        Assert.False(File.Exists(locked));
+        Assert.Empty(second.FailedFiles);
+    }
+
+    [Fact]
     public void PathGuard_ProtectsDownloadsFolder()
     {
         const string shellFolders = @"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders";

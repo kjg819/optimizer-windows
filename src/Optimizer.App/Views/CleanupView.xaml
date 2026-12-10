@@ -524,11 +524,29 @@
 
                                 <TextBlock Grid.Column="0" Text="정리하지 못한 파일" FontSize="{DynamicResource FontSize11_5}" FontWeight="SemiBold"
                                            Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Content="세부 정보" FontSize="{DynamicResource FontSize11}" Padding="10,3"
-                                        Style="{StaticResource GhostButton}"
-                                        Click="OnShowFailureDetailsClick"
-                                        AutomationProperties.AutomationId="CleanupFailureDetailsButton"
-                                        ToolTip="정리하지 못한 파일의 이름·이유·위치를 확인합니다." />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Content="다시 시도" FontSize="{DynamicResource FontSize11}" Padding="10,3"
+                                            Command="{Binding RetryFailedCommand}"
+                                            AutomationProperties.AutomationId="RetryFailedButton"
+                                            ToolTip="건너뛴 파일을 다시 정리합니다.">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasRetryTargets}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Content="세부 정보" FontSize="{DynamicResource FontSize11}" Padding="10,3"
+                                            Margin="6,0,0,0"
+                                            Style="{StaticResource GhostButton}"
+                                            Click="OnShowFailureDetailsClick"
+                                            AutomationProperties.AutomationId="CleanupFailureDetailsButton"
+                                            ToolTip="정리하지 못한 파일의 이름·이유·위치를 확인합니다." />
+                                </StackPanel>
                             </Grid>
                             <TextBlock Text="{Binding SkipDetail}" Style="{StaticResource Muted}"
                                        FontSize="{DynamicResource FontSize11}" TextWrapping="Wrap" LineHeight="18"

@@ -163,6 +163,8 @@ public sealed class CleanupItemViewModel : ObservableObject
     private int _failureTotal;
     private int _inUseCount;
     private int _deniedCount;
+    private long _skippedBytes;
+    private int _errorCount;
     private bool _failureDetailsTruncated;
 
     /// <summary>마지막 정리에서 지우지 못한 파일 목록 (엔진이 수집한 범위).</summary>
@@ -174,6 +176,12 @@ public sealed class CleanupItemViewModel : ObservableObject
     public int InUseCount => _inUseCount;
 
     public int DeniedCount => _deniedCount;
+
+    /// <summary>건너뛴 파일의 총 용량.</summary>
+    public long SkippedBytes => _skippedBytes;
+
+    /// <summary>정리 중 발생한 오류 수.</summary>
+    public int ErrorCount => _errorCount;
 
     /// <summary>Windows 보호 등 나머지 이유로 건너뛴 수.</summary>
     public int ProtectedCount => Math.Max(0, _failureTotal - _inUseCount - _deniedCount);
@@ -189,8 +197,24 @@ public sealed class CleanupItemViewModel : ObservableObject
         _failureTotal = result.SkippedFiles;
         _inUseCount = result.InUseFiles;
         _deniedCount = result.DeniedFiles;
+        _skippedBytes = result.SkippedBytes;
+        _errorCount = result.Errors.Count;
         _failureDetailsTruncated = result.FailureDetailsTruncated;
         NotifyFailureState();
+    }
+
+    /// <summary>관리자 권한이 없어 대상 전체를 건너뛴 상태를 기록한다.</summary>
+    public void SetAdminSkipped()
+    {
+        SetCleanupResult(new CleanupExecuteResult(
+            Target.Id,
+            FreedBytes: 0,
+            DeletedFiles: 0,
+            SkippedFiles: FileCount,
+            Errors: Array.Empty<string>(),
+            SkippedBytes: Bytes,
+            InUseFiles: 0,
+            DeniedFiles: FileCount));
     }
 
     /// <summary>새 스캔을 시작할 때 이전 정리 실패 상세를 지운다.</summary>
@@ -205,6 +229,8 @@ public sealed class CleanupItemViewModel : ObservableObject
         _failureTotal = 0;
         _inUseCount = 0;
         _deniedCount = 0;
+        _skippedBytes = 0;
+        _errorCount = 0;
         _failureDetailsTruncated = false;
         NotifyFailureState();
     }
@@ -215,6 +241,8 @@ public sealed class CleanupItemViewModel : ObservableObject
         OnPropertyChanged(nameof(FailureTotal));
         OnPropertyChanged(nameof(InUseCount));
         OnPropertyChanged(nameof(DeniedCount));
+        OnPropertyChanged(nameof(SkippedBytes));
+        OnPropertyChanged(nameof(ErrorCount));
         OnPropertyChanged(nameof(ProtectedCount));
         OnPropertyChanged(nameof(HasFailureDetails));
         OnPropertyChanged(nameof(FailureDetailsTruncated));

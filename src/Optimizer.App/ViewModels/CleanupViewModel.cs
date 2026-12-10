@@ -16,6 +16,7 @@ public sealed class CleanupViewModel : ObservableObject
 {
     private readonly CleanupEngine _engine = new();
     private readonly LoadedCleanupDefinitions _definitions = CleanupDefinitions.Current;
+    private readonly HashSet<string> _failedTargetIds = new(StringComparer.OrdinalIgnoreCase);
     private bool _isBusy;
     private string _statusMessage = "‘정크 파일 스캔’을 눌러 정리 가능한 용량을 확인하세요.";
     private string _lastResult = string.Empty;
@@ -55,6 +56,7 @@ public sealed class CleanupViewModel : ObservableObject
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => !IsBusy);
         CancelScanCommand = new RelayCommand(CancelScan, () => IsCancellable);
         CleanCommand = new AsyncRelayCommand(CleanAsync, () => !IsBusy && CleanableCount > 0);
+        RetryFailedCommand = new AsyncRelayCommand(RetryFailedAsync, () => !IsBusy && HasRetryTargets);
         SelectPresetCommand = new RelayCommand<string>(SelectPreset, _ => !IsBusy);
         CategoryCommand = new RelayCommand<string>(SetCategory, _ => !IsBusy);
         ToggleAvailableCommand = new RelayCommand(ToggleAvailableOnly, () => !IsBusy);
@@ -189,6 +191,9 @@ public sealed class CleanupViewModel : ObservableObject
 
     public bool HasSkipDetail => !string.IsNullOrWhiteSpace(_skipDetail);
 
+    /// <summary>다시 시도할 수 있는 실패 항목이 있는지.</summary>
+    public bool HasRetryTargets => _failedTargetIds.Count > 0;
+
     public string StatusMessage
     {
         get => _statusMessage;
@@ -289,6 +294,7 @@ public sealed class CleanupViewModel : ObservableObject
     public ICommand ScanCommand { get; }
     public ICommand CancelScanCommand { get; }
     public ICommand CleanCommand { get; }
+    public ICommand RetryFailedCommand { get; }
     public ICommand SelectPresetCommand { get; }
     public ICommand CategoryCommand { get; }
     public ICommand ToggleAvailableCommand { get; }
@@ -313,6 +319,8 @@ public sealed class CleanupViewModel : ObservableObject
         IsScanning = true;
         LastResult = string.Empty;
         SkipDetail = string.Empty;
+        _failedTargetIds.Clear();
+        OnPropertyChanged(nameof(HasRetryTargets));
         ScanButtonText = "스캔 중…";
         ProgressPercent = 0;
         ProgressText = string.Empty;
@@ -415,6 +423,208 @@ public sealed class CleanupViewModel : ObservableObject
         StatusMessage = cleaning ? "정리를 취소하는 중…" : "스캔을 취소하는 중…";
     }
 
+    private async Task RetryFailedAsync()
+    {
+        var targets = Items
+            .Where(item => _failedTargetIds.Contains(item.Target.Id) && item.IsAvailable)
+            .ToList();
+
+        if (targets.Count == 0)
+        {
+            StatusMessage = "다시 시도할 항목이 없습니다.";
+            RefreshFailureSummary();
+            return;
+        }
+
+        var names = string.Join(", ", targets.Select(item => item.Name).Take(5));
+        var more = targets.Count > 5 ? $" 외 {targets.Count - 5}개" : string.Empty;
+        var adminNote = targets.Any(item => item.RequiresAdmin) && !IsElevated
+            ? Environment.NewLine + "관리자 권한이 필요한 항목은 앱을 관리자 권한으로 다시 실행한 뒤 시도하세요."
+            : string.Empty;
+
+        var confirm = ConfirmSafe(
+            "다시 시도",
+            $"{targets.Count}개 항목의 건너뛴 파일을 다시 정리합니다.\n\n" +
+            "사용 중인 프로그램을 닫은 뒤 시도하세요.",
+            $"대상: {names}{more}{adminNote}",
+            danger: true,
+            yesText: "다시 시도");
+
+        if (!confirm)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        LastResult = string.Empty;
+        ScanButtonText = "다시 시도 중…";
+        ProgressPercent = 0;
+        ProgressText = string.Empty;
+
+        using var cleanCts = new CancellationTokenSource();
+        _cleanCts = cleanCts;
+        IsCleaning = true;
+
+        var totals = new CleanupRunTotals();
+
+        try
+        {
+            await ExecuteTargetsAsync(targets, isRetry: true, totals, cleanCts.Token);
+            RefreshSelectionSummary();
+            RefreshDriveInfo();
+            RefreshFailureSummary();
+
+            LastResult = $"{Format.Bytes(totals.FreedBytes)} 추가 확보 · " +
+                         $"파일 {totals.DeletedFiles:N0}개 삭제 · 건너뜀 {totals.SkippedFiles:N0}개";
+
+            var remaining = Items.Sum(item => item.FailureTotal);
+            StatusMessage = remaining == 0
+                ? "다시 시도 완료 · 남은 파일이 없습니다."
+                : "다시 시도 완료 · 아직 건너뛴 파일이 있습니다.";
+
+            foreach (var failure in totals.Failures)
+            {
+                Log.Warn($"다시 시도 실패 → {failure}");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Log.Info("다시 시도 취소됨");
+            RefreshSelectionSummary();
+            RefreshDriveInfo();
+            RefreshFailureSummary();
+            LastResult = $"{Format.Bytes(totals.FreedBytes)} 추가 확보 · " +
+                         $"파일 {totals.DeletedFiles:N0}개 삭제 (취소됨)";
+            StatusMessage = "다시 시도를 취소했습니다. 이미 삭제된 파일은 복구되지 않습니다.";
+        }
+        catch (Exception ex)
+        {
+            Log.Error("다시 시도 실패", ex);
+            RefreshFailureSummary();
+            StatusMessage = $"다시 시도 중 오류: {ex.Message}";
+        }
+        finally
+        {
+            foreach (var item in Items)
+            {
+                item.SetBusy(false);
+            }
+
+            _cleanCts = null;
+            IsCleaning = false;
+            IsBusy = false;
+            ScanButtonText = "정크 파일 스캔";
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    private async Task ExecuteTargetsAsync(
+        IReadOnlyList<CleanupItemViewModel> targets,
+        bool isRetry,
+        CleanupRunTotals totals,
+        CancellationToken ct)
+    {
+        var index = 0;
+
+        foreach (var item in targets)
+        {
+            ct.ThrowIfCancellationRequested();
+            index++;
+
+            ProgressPercent = index * 100.0 / targets.Count;
+            ProgressText = $"{index} / {targets.Count}";
+            StatusMessage = isRetry ? $"다시 시도 중… {item.Name}" : $"정리 중… {item.Name}";
+
+            if (item.RequiresAdmin && !IsElevated)
+            {
+                item.SetAdminSkipped();
+                item.Report("관리자 권한이 없어 건너뛰었습니다.");
+                totals.SkippedFiles += item.FailureTotal;
+                totals.SkippedBytes += item.SkippedBytes;
+                totals.DeniedFiles += item.FailureTotal;
+
+                if (item.FailureTotal > 0)
+                {
+                    _failedTargetIds.Add(item.Target.Id);
+                }
+
+                continue;
+            }
+
+            item.SetBusy(true);
+            item.Report(isRetry ? "다시 시도 중…" : "정리 중…");
+
+            var result = await _engine.ExecuteAsync(item.Target, null, ct);
+            item.SetCleanupResult(result);
+
+            totals.FreedBytes += result.FreedBytes;
+            totals.DeletedFiles += result.DeletedFiles;
+            totals.SkippedFiles += result.SkippedFiles;
+            totals.SkippedBytes += result.SkippedBytes;
+            totals.InUseFiles += result.InUseFiles;
+            totals.DeniedFiles += result.DeniedFiles;
+            totals.ErrorCount += result.Errors.Count;
+
+            var retryable = result.InUseFiles > 0 ||
+                            result.DeniedFiles > 0 ||
+                            result.Errors.Count > 0 ||
+                            result.FailedFiles.Any(failure =>
+                                failure.Reason == CleanupFailureReason.Other);
+
+            if (retryable)
+            {
+                _failedTargetIds.Add(item.Target.Id);
+            }
+            else
+            {
+                _failedTargetIds.Remove(item.Target.Id);
+            }
+
+            foreach (var error in result.Errors.Take(3))
+            {
+                totals.Failures.Add($"{item.Name}: {error}");
+            }
+
+            var rescan = await _engine.ScanAsync(item.Target, ct);
+            item.SetScanResult(rescan.TotalBytes, rescan.FileCount);
+            item.SetBusy(false);
+
+            var itemMessage = result.DeletedFiles > 0
+                ? result.SkippedFiles > 0
+                    ? $"{Format.Bytes(result.FreedBytes)} 정리됨 · {result.SkippedFiles:N0}개 건너뜀"
+                    : $"{Format.Bytes(result.FreedBytes)} 정리됨"
+                : result.SkippedFiles > 0
+                    ? "일부 파일을 건너뛰었습니다."
+                    : "삭제할 파일이 없습니다.";
+            item.Report(itemMessage);
+        }
+    }
+
+    private void RefreshFailureSummary()
+    {
+        var skipped = Items.Sum(item => item.FailureTotal);
+        var bytes = Items.Sum(item => item.SkippedBytes);
+        var inUse = Items.Sum(item => item.InUseCount);
+        var denied = Items.Sum(item => item.DeniedCount);
+        var errors = Items.Sum(item => item.ErrorCount);
+
+        SkipDetail = CleanupSummary.BuildSkipExplanation(skipped, bytes, inUse, denied, errors);
+        OnPropertyChanged(nameof(HasRetryTargets));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private sealed class CleanupRunTotals
+    {
+        public long FreedBytes;
+        public int DeletedFiles;
+        public int SkippedFiles;
+        public long SkippedBytes;
+        public int InUseFiles;
+        public int DeniedFiles;
+        public int ErrorCount;
+        public List<string> Failures { get; } = new();
+    }
+
     private async Task CleanAsync()
     {
         var targets = Items.Where(i => i.IsSelected && i.IsAvailable && i.IsScanned).ToList();
@@ -476,81 +686,23 @@ public sealed class CleanupViewModel : ObservableObject
         _cleanCts = cleanCts;
         IsCleaning = true;
 
-        long freed = 0;
-        long skippedBytes = 0;
-        var deleted = 0;
-        var skipped = 0;
-        var skippedInUse = 0;
-        var skippedDenied = 0;
-        var errorCount = 0;
-        var failures = new List<string>();
+        var totals = new CleanupRunTotals();
 
         try
         {
-            var index = 0;
-            foreach (var item in targets)
-            {
-                index++;
-                ProgressPercent = index * 100.0 / targets.Count;
-                ProgressText = $"{index} / {targets.Count}";
-                StatusMessage = $"정리 중… {item.Name}";
-
-                if (item.RequiresAdmin && !IsElevated)
-                {
-                    item.ClearFailureDetails();
-                    item.Report("관리자 권한이 없어 건너뛰었습니다.");
-                    skipped += item.FileCount;
-                    skippedBytes += item.Bytes;
-                    skippedDenied += item.FileCount;
-                    continue;
-                }
-
-                item.SetBusy(true);
-                item.Report("정리 중…");
-
-                var result = await _engine.ExecuteAsync(item.Target, null, cleanCts.Token);
-                item.SetCleanupResult(result);
-                freed += result.FreedBytes;
-                deleted += result.DeletedFiles;
-                skipped += result.SkippedFiles;
-                skippedBytes += result.SkippedBytes;
-                skippedInUse += result.InUseFiles;
-                skippedDenied += result.DeniedFiles;
-                errorCount += result.Errors.Count;
-
-                if (result.Errors.Count > 0)
-                {
-                    foreach (var error in result.Errors.Take(3))
-                    {
-                        failures.Add($"{item.Name}: {error}");
-                    }
-                }
-
-                var rescan = await _engine.ScanAsync(item.Target, cleanCts.Token);
-                item.SetScanResult(rescan.TotalBytes, rescan.FileCount);
-                item.SetBusy(false);
-
-                var itemMessage = result.DeletedFiles > 0
-                    ? result.SkippedFiles > 0
-                        ? $"{Format.Bytes(result.FreedBytes)} 정리됨 · {result.SkippedFiles:N0}개 건너뜀"
-                        : $"{Format.Bytes(result.FreedBytes)} 정리됨"
-                    : result.SkippedFiles > 0
-                        ? "일부 파일을 건너뛰었습니다."
-                        : "삭제할 파일이 없습니다.";
-                item.Report(itemMessage);
-            }
+            await ExecuteTargetsAsync(targets, isRetry: false, totals, cleanCts.Token);
 
             RefreshSelectionSummary();
             RefreshDriveInfo();
+            RefreshFailureSummary();
 
-            LastResult = $"{Format.Bytes(freed)} 확보 · 파일 {deleted:N0}개 삭제 · 건너뜀 {skipped:N0}개";
-            SkipDetail = CleanupSummary.BuildSkipExplanation(
-                skipped, skippedBytes, skippedInUse, skippedDenied, errorCount);
-            StatusMessage = skipped > 0 || errorCount > 0
+            LastResult = $"{Format.Bytes(totals.FreedBytes)} 확보 · " +
+                         $"파일 {totals.DeletedFiles:N0}개 삭제 · 건너뜀 {totals.SkippedFiles:N0}개";
+            StatusMessage = totals.SkippedFiles > 0 || totals.ErrorCount > 0
                 ? "정리 완료 · 일부 파일은 건너뛰었습니다. 아래 안내를 확인하세요."
                 : "정리 완료";
 
-            foreach (var failure in failures)
+            foreach (var failure in totals.Failures)
             {
                 Log.Warn($"정리 실패 → {failure}");
             }
@@ -561,15 +713,16 @@ public sealed class CleanupViewModel : ObservableObject
 
             RefreshSelectionSummary();
             RefreshDriveInfo();
+            RefreshFailureSummary();
 
-            LastResult = $"{Format.Bytes(freed)} 확보 · 파일 {deleted:N0}개 삭제 (취소됨)";
-            SkipDetail = CleanupSummary.BuildSkipExplanation(
-                skipped, skippedBytes, skippedInUse, skippedDenied, errorCount);
+            LastResult = $"{Format.Bytes(totals.FreedBytes)} 확보 · " +
+                         $"파일 {totals.DeletedFiles:N0}개 삭제 (취소됨)";
             StatusMessage = "정리를 취소했습니다. 이미 삭제된 파일은 복구되지 않습니다.";
         }
         catch (Exception ex)
         {
             Log.Error("정리 실행 실패", ex);
+            RefreshFailureSummary();
             StatusMessage = $"정리 중 오류: {ex.Message}";
         }
         finally
@@ -583,6 +736,7 @@ public sealed class CleanupViewModel : ObservableObject
             IsCleaning = false;
             IsBusy = false;
             ScanButtonText = "정크 파일 스캔";
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
