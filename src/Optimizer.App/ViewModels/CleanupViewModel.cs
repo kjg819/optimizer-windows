@@ -299,6 +299,11 @@ public sealed class CleanupViewModel : ObservableObject
     /// <summary>로그 폴더 경로 (실패 사유 확인용).</summary>
     public string LogFolder => AppPaths.Logs;
 
+    /// <summary>로그 폴더 안내 (보관 기간·용량).</summary>
+    public string LogFolderHint =>
+        $"{AppPaths.Logs}{Environment.NewLine}" +
+        $"최근 {Log.DefaultKeepDays}일 로그만 보관합니다. (최대 {Log.DefaultMaxBytes / 1024 / 1024} MB)";
+
     /// <summary>개발/검증용: 스캔을 즉시 실행하고 완료를 기다린다.</summary>
     public Task ScanNowAsync() => ScanAsync();
 

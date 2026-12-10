@@ -50,7 +50,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Button Content="로그 폴더" Style="{StaticResource GhostButton}"
                         Command="{Binding OpenLogFolderCommand}"
-                        ToolTip="{Binding LogFolder}" />
+                        ToolTip="{Binding LogFolderHint}" />
                 <Button Content="큰 파일" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
                         Click="OnFindLargeFilesClick"
                         AutomationProperties.AutomationId="FindLargeFilesButton"
