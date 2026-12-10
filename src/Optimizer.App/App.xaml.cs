@@ -381,6 +381,34 @@ public partial class App : Application
 
             dialog = settingsDialog;
         }
+        else if (string.Equals(kind, "folder-size", StringComparison.OrdinalIgnoreCase))
+        {
+            var root = Path.Combine(Path.GetTempPath(), "optimizer-preview-folders");
+            Directory.CreateDirectory(root);
+
+            var samples = new (string Name, int Files, int Size)[]
+            {
+                ("Games", 4, 3 * 1024 * 1024),
+                ("Videos", 2, 5 * 1024 * 1024),
+                ("Cache", 12, 1024 * 1024),
+                ("Documents", 5, 512 * 1024)
+            };
+
+            foreach (var (name, fileCount, size) in samples)
+            {
+                var folder = Path.Combine(root, name);
+                Directory.CreateDirectory(folder);
+
+                for (var i = 0; i < fileCount; i++)
+                {
+                    File.WriteAllBytes(
+                        Path.Combine(folder, $"sample_{i:00}.bin"),
+                        new byte[Math.Max(1, size / fileCount)]);
+                }
+            }
+
+            dialog = new FolderSizeDialog(root, autoScan: true);
+        }
         else if (string.Equals(kind, "large-files", StringComparison.OrdinalIgnoreCase))
         {
             dialog = new LargeFileFinderDialog();

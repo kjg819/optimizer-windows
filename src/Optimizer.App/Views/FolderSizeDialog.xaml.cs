@@ -1,0 +1,287 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Input;
+using Microsoft.Win32;
+using Optimizer.Core.Cleanup;
+using Optimizer.Core.Infrastructure;
+using Optimizer.Infrastructure;
+
+namespace Optimizer.Views;
+
+/// <summary>폴더 용량 목록 한 줄.</summary>
+public sealed class FolderSizeRow
+{
+    public FolderSizeRow(FolderSizeEntry entry, long totalBytes)
+    {
+        Path = entry.Path;
+        TotalBytes = entry.TotalBytes;
+        FileCount = entry.FileCount;
+        Percent = totalBytes > 0 ? entry.TotalBytes * 100.0 / totalBytes : 0;
+    }
+
+    public string Path { get; }
+    public long TotalBytes { get; }
+    public long FileCount { get; }
+    public double Percent { get; }
+
+    public string Name
+    {
+        get
+        {
+            var trimmed = Path.TrimEnd(System.IO.Path.DirectorySeparatorChar);
+            var name = System.IO.Path.GetFileName(trimmed);
+            return string.IsNullOrWhiteSpace(name) ? Path : name;
+        }
+    }
+
+    public string SizeText => Format.Bytes(TotalBytes);
+    public string FileCountText => $"{FileCount:N0}개";
+    public string PercentText => $"{Percent:0.#}%";
+}
+
+public partial class FolderSizeDialog : Window
+{
+    private const int MaxResults = 200;
+
+    private readonly FolderSizeScanner _scanner = new();
+    private readonly ObservableCollection<FolderSizeRow> _rows = new();
+    private CancellationTokenSource? _cts;
+    private string _root;
+    private bool _isScanning;
+
+    public FolderSizeDialog(string? initialPath = null, bool autoScan = false)
+    {
+        InitializeComponent();
+
+        FolderList.ItemsSource = _rows;
+        _root = !string.IsNullOrWhiteSpace(initialPath) && Directory.Exists(initialPath)
+            ? Path.GetFullPath(initialPath)
+            : Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+
+        UpdatePath();
+
+        Closed += (_, _) => _cts?.Cancel();
+
+        if (autoScan)
+        {
+            Loaded += async (_, _) => await ScanAsync();
+        }
+    }
+
+    private void UpdatePath()
+    {
+        PathText.Text = _root;
+        PathText.ToolTip = _root;
+
+        var parent = Directory.GetParent(Path.GetFullPath(_root));
+        UpButton.IsEnabled = !_isScanning && parent is not null;
+    }
+
+    private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private async Task ScanAsync()
+    {
+        if (_isScanning)
+        {
+            return;
+        }
+
+        _isScanning = true;
+        SetBusy(true);
+        _rows.Clear();
+        EmptyText.Visibility = Visibility.Collapsed;
+        SummaryText.Text = string.Empty;
+        StatusText.Text = "스캔 중…";
+
+        _cts = new CancellationTokenSource();
+
+        var progress = new Progress<FolderSizeScanProgress>(value =>
+        {
+            if (_isScanning)
+            {
+                StatusText.Text =
+                    $"스캔 중… {value.FilesScanned:N0}개 파일 · {Format.Bytes(value.BytesScanned)}";
+            }
+        });
+
+        try
+        {
+            var result = await _scanner.ScanAsync(_root, MaxResults, progress, _cts.Token);
+
+            foreach (var folder in result.Folders)
+            {
+                _rows.Add(new FolderSizeRow(folder, result.TotalBytes));
+            }
+
+            var folderCount = result.Truncated
+                ? $"{result.Folders.Count:N0}개+"
+                : $"{result.Folders.Count:N0}개";
+
+            var summary = $"총 {Format.Bytes(result.TotalBytes)} · " +
+                          $"파일 {result.FilesScanned:N0}개 · 하위 폴더 {folderCount}";
+
+            if (result.RootFileBytes > 0)
+            {
+                summary += $" · 루트 파일 {Format.Bytes(result.RootFileBytes)}({result.RootFileCount:N0}개)";
+            }
+
+            if (result.Errors > 0)
+            {
+                summary += $" · 읽기 오류 {result.Errors:N0}";
+            }
+
+            if (result.SkippedDirectories > 0)
+            {
+                summary += $" · 건너뜀 {result.SkippedDirectories:N0}";
+            }
+
+            SummaryText.Text = summary;
+
+            StatusText.Text = _rows.Count == 0
+                ? "하위 폴더가 없습니다."
+                : $"상위 {result.Folders.Count:N0}개 폴더 · {result.Elapsed.TotalSeconds:0.0}초";
+
+            if (result.Truncated)
+            {
+                StatusText.Text += " (일부만 표시)";
+            }
+
+            if (_rows.Count == 0)
+            {
+                EmptyText.Text = "표시할 폴더가 없습니다.";
+                EmptyText.Visibility = Visibility.Visible;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText.Text = "스캔을 취소했습니다.";
+        }
+        catch (DirectoryNotFoundException)
+        {
+            StatusText.Text = "폴더를 찾을 수 없습니다. 경로를 확인해 주세요.";
+        }
+        catch (Exception ex)
+        {
+            Log.Error("폴더 용량 스캔 실패", ex);
+            StatusText.Text = "폴더를 읽지 못했습니다. 접근 권한을 확인해 주세요.";
+        }
+        finally
+        {
+            _isScanning = false;
+            _cts?.Dispose();
+            _cts = null;
+            SetBusy(false);
+            UpdatePath();
+        }
+    }
+
+    private void SetBusy(bool busy)
+    {
+        ScanButton.IsEnabled = !busy;
+        ScanButton.Content = busy ? "스캔 중…" : "스캔";
+        PickButton.IsEnabled = !busy;
+        UpButton.IsEnabled = !busy && Directory.GetParent(Path.GetFullPath(_root)) is not null;
+        CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        ScanProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        _cts?.Cancel();
+        StatusText.Text = "스캔을 취소하는 중…";
+    }
+
+    private async void PickFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "분석할 폴더 선택",
+            InitialDirectory = _root
+        };
+
+        if (dialog.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dialog.FolderName))
+        {
+            return;
+        }
+
+        _root = Path.GetFullPath(dialog.FolderName);
+        UpdatePath();
+        await ScanAsync();
+    }
+
+    private async void Up_Click(object sender, RoutedEventArgs e)
+    {
+        var parent = Directory.GetParent(Path.GetFullPath(_root));
+        if (parent is null)
+        {
+            return;
+        }
+
+        _root = parent.FullName;
+        UpdatePath();
+        await ScanAsync();
+    }
+
+    private async void FolderList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (FolderList.SelectedItem is not FolderSizeRow row)
+        {
+            return;
+        }
+
+        _root = row.Path;
+        UpdatePath();
+        await ScanAsync();
+    }
+
+    private void OpenFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: FolderSizeRow row })
+        {
+            return;
+        }
+
+        OpenInExplorer(row.Path);
+        e.Handled = true;
+    }
+
+    private static void OpenInExplorer(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"폴더 열기 실패({path}): {ex.Message}");
+        }
+    }
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            DragMove();
+        }
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e)
+    {
+        _cts?.Cancel();
+        Close();
+    }
+
+    private void OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            _cts?.Cancel();
+            Close();
+        }
+    }
+}

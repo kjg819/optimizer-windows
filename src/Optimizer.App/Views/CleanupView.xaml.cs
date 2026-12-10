@@ -45,6 +45,14 @@ public partial class CleanupView : UserControl
         }.ShowDialog();
     }
 
+    private void OnFolderSizeClick(object sender, RoutedEventArgs e)
+    {
+        new FolderSizeDialog
+        {
+            Owner = Window.GetWindow(this)
+        }.ShowDialog();
+    }
+
     private void OnShowDetailsClick(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: CleanupItemViewModel item })
