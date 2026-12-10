@@ -161,6 +161,8 @@ reg export "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" C:
 
 ### T2. 최적화 63종 적용 → 확인 → 복원
 
+> 화면에는 **62개**가 표시된다. `reg.mouse.accel`은 Windows 설정의 마우스 가속과 중복되어 숨김.
+
 `baseline`(또는 `before-tweaks`) 스냅샷에서 실행.
 
 1. 성능 최적화 → 상단 `37 / 63 적용` 같은 카운트 확인
@@ -288,7 +290,8 @@ $fs.Close()
 ### T6. 복원 지점 · Windows 설정 18종
 
 1. 복원 지점 → `시스템 보호 켜기` → 지점 생성 → 목록에 표시되는지 확인
-2. Windows 설정 18종 → `전체 적용` → 상태가 모두 `적용됨`인지 확인 → `전체 복원`
+   - `Checkpoint-Computer : ServiceDisabled`가 나오면 게스트에서 `SDRSVC`를 켜고 `Enable-ComputerRestore -Drive C:\` 실행
+2. Windows 설정 **16개**(카탈로그 18개 중 2개 숨김) → 항목 2~3개를 켜서 `적용됨` 확인 → 다시 눌러 복원
 3. 탐색기 재시작이 필요한 항목은 재시작 버튼으로 반영되는지 확인
 
 **합격 기준**: 적용/복원 왕복 후 모든 항목이 원래 상태로 돌아옴.
