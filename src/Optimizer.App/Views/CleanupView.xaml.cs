@@ -59,4 +59,18 @@ public partial class CleanupView : UserControl
 
         dialog.ShowDialog();
     }
+
+    private void OnShowFailureDetailsClick(object sender, RoutedEventArgs e)
+    {
+        var rows = _viewModel.Items
+            .Where(item => item.HasFailureDetails)
+            .SelectMany(item => item.Failures.Select(failure =>
+                new CleanupFailureDisplayRow(item.Name, failure.Path, failure.Reason)))
+            .ToList();
+
+        new CleanupFailureDialog(_viewModel.SkipDetail, rows)
+        {
+            Owner = Window.GetWindow(this)
+        }.ShowDialog();
+    }
 }

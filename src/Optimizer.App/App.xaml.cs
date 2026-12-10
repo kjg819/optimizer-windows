@@ -320,6 +320,40 @@ public partial class App : Application
 
             dialog = new CleanupFileListDialog(item);
         }
+        else if (string.Equals(kind, "cleanup-failures", StringComparison.OrdinalIgnoreCase))
+        {
+            var sample = new[]
+            {
+                new CleanupFailureDisplayRow(
+                    "사용자 임시 파일",
+                    Path.Combine(Path.GetTempPath(), "bun-3555139313-3cba9b8dc4fa4e45.node"),
+                    CleanupFailureReason.InUse),
+                new CleanupFailureDisplayRow(
+                    "사용자 임시 파일",
+                    Path.Combine(Path.GetTempPath(), "b0d495bfee7752e2.dll"),
+                    CleanupFailureReason.InUse),
+                new CleanupFailureDisplayRow(
+                    "NVIDIA 셰이더 캐시",
+                    Path.Combine(Path.GetTempPath(), "0002a91ae9c70fa.nvph"),
+                    CleanupFailureReason.AccessDenied),
+                new CleanupFailureDisplayRow(
+                    "NVIDIA 셰이더 캐시",
+                    Path.Combine(Path.GetTempPath(), "7c2aa91a2ac6783f.nvph"),
+                    CleanupFailureReason.AccessDenied),
+                new CleanupFailureDisplayRow(
+                    "Windows 임시 파일",
+                    @"C:\Windows\Temp\protected.tmp",
+                    CleanupFailureReason.Protected)
+            };
+
+            dialog = new CleanupFailureDialog(
+                "파일 54개(약 58 MB)를 정리하지 못했습니다." + Environment.NewLine + Environment.NewLine +
+                "· 다른 프로그램이 사용 중 · 32개" + Environment.NewLine +
+                "· 권한이 없어 건너뜀 · 22개" + Environment.NewLine + Environment.NewLine +
+                "사용 중인 파일은 해당 프로그램을 닫은 뒤 다시 정리해 보세요." + Environment.NewLine +
+                "권한이 필요한 파일은 앱을 관리자 권한으로 다시 실행한 뒤 시도해 보세요.",
+                sample);
+        }
         else if (string.Equals(kind, "large-files", StringComparison.OrdinalIgnoreCase))
         {
             dialog = new LargeFileFinderDialog();
