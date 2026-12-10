@@ -8,6 +8,7 @@ using Optimizer.Core.Journal;
 using Optimizer.Core.RestorePoint;
 using Optimizer.Core.Tweaks;
 using Optimizer.Infrastructure;
+using Optimizer.Views;
 
 namespace Optimizer.ViewModels;
 
@@ -344,11 +345,12 @@ public sealed class OptimizeViewModel : ObservableObject
 
     private void RestartComputer()
     {
-        var confirm = System.Windows.MessageBox.Show(
-            "재부팅하면 실행 중인 프로그램이 닫힙니다.\n저장하지 않은 작업이 없는지 확인하세요.\n\n지금 재부팅할까요?",
+        var confirm = ConfirmSafe(
             "재부팅",
-            System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
+            "재부팅하면 실행 중인 프로그램이 닫힙니다.\n저장하지 않은 작업이 없는지 확인하세요.",
+            null,
+            danger: true,
+            yesText: "재부팅");
 
         if (!confirm)
         {
@@ -376,11 +378,12 @@ public sealed class OptimizeViewModel : ObservableObject
 
     private void LogoffComputer()
     {
-        var confirm = System.Windows.MessageBox.Show(
-            "로그오프하면 실행 중인 프로그램이 닫힙니다.\n\n지금 로그오프할까요?",
+        var confirm = ConfirmSafe(
             "로그오프",
-            System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
+            "로그오프하면 실행 중인 프로그램이 닫힙니다.",
+            null,
+            danger: true,
+            yesText: "로그오프");
 
         if (!confirm)
         {
@@ -406,11 +409,12 @@ public sealed class OptimizeViewModel : ObservableObject
 
     private async Task RestartExplorerAsync()
     {
-        var confirm = System.Windows.MessageBox.Show(
-            "탐색기를 재시작하면 열린 폴더 창이 닫히고 작업 표시줄이 잠시 사라집니다.\n\n지금 재시작할까요?",
+        var confirm = ConfirmSafe(
             "탐색기 재시작",
-            System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes;
+            "탐색기를 재시작하면 열린 폴더 창이 닫히고 작업 표시줄이 잠시 사라집니다.",
+            null,
+            danger: false,
+            yesText: "재시작");
 
         if (!confirm)
         {
@@ -664,10 +668,12 @@ public sealed class OptimizeViewModel : ObservableObject
         }
 
         var restoreTotal = targets.Count + hiddenTargets.Count;
-        var confirmRestore = MessageBoxAsk(
-            $"{restoreTotal}개 항목을 원래 값으로 복원합니다.\n" +
-            "복원 기록이 없는 항목은 그대로 둡니다.\n\n계속할까요?",
-            "전체 복원");
+        var confirmRestore = ConfirmSafe(
+            "전체 복원",
+            $"{restoreTotal}개 항목을 원래 값으로 복원합니다.",
+            "복원 기록이 없는 항목은 그대로 둡니다.",
+            danger: false,
+            yesText: "복원");
 
         if (!confirmRestore)
         {
@@ -747,10 +753,12 @@ public sealed class OptimizeViewModel : ObservableObject
         }
 
         var targets = Items.Where(i => i.IsAvailable).ToList();
-        var confirm = MessageBoxAsk(
-            "모든 항목을 Windows 기본값으로 되돌립니다.\n" +
-            "이 앱으로 적용한 기록이 있으면 기록된 원래 값으로 복원됩니다.\n\n계속할까요?",
-            "Windows 기본값으로 초기화");
+        var confirm = ConfirmSafe(
+            "Windows 기본값으로 초기화",
+            "모든 항목을 Windows 기본값으로 되돌립니다.",
+            "이 앱으로 적용한 기록이 있으면 기록된 원래 값으로 복원됩니다.",
+            danger: true,
+            yesText: "초기화");
 
         if (!confirm)
         {
@@ -839,9 +847,18 @@ public sealed class OptimizeViewModel : ObservableObject
         System.Windows.MessageBox.Show(message, title,
             System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
 
-    private static bool MessageBoxAsk(string message, string title) =>
-        System.Windows.MessageBox.Show(message, title,
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.No) ==
-        System.Windows.MessageBoxResult.Yes;
+    private static bool ConfirmSafe(
+        string title,
+        string message,
+        string? detail = null,
+        bool danger = true,
+        string yesText = "예")
+    {
+        var dialog = new ConfirmDialog(title, message, detail, danger, yesText)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        return dialog.ShowDialog() == true;
+    }
 }

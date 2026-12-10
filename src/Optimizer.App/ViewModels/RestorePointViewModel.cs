@@ -6,6 +6,7 @@ using Optimizer.Core.Journal;
 using Optimizer.Core.RestorePoint;
 using Optimizer.Core.Tweaks;
 using Optimizer.Infrastructure;
+using Optimizer.Views;
 
 namespace Optimizer.ViewModels;
 
@@ -276,14 +277,14 @@ public sealed class RestorePointViewModel : ObservableObject
     {
         var name = string.IsNullOrWhiteSpace(Description) ? "Optimizer 복원 지점" : Description.Trim();
 
-        var confirm = System.Windows.MessageBox.Show(
-            $"'{name}' 이름으로 시스템 복원 지점을 만듭니다.\n" +
-            "Windows는 24시간에 1회만 허용하므로, 이미 오늘 만든 적이 있으면 실패할 수 있습니다.\n\n계속할까요?",
+        var confirm = ConfirmSafe(
             "복원 지점 만들기",
-            System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No);
+            $"'{name}' 이름으로 시스템 복원 지점을 만듭니다.",
+            "Windows는 24시간에 1회만 허용하므로, 이미 오늘 만든 적이 있으면 실패할 수 있습니다.",
+            danger: false,
+            yesText: "만들기");
 
-        if (confirm != System.Windows.MessageBoxResult.Yes)
+        if (!confirm)
         {
             return;
         }
@@ -314,15 +315,14 @@ public sealed class RestorePointViewModel : ObservableObject
 
     private async Task DeleteAllAsync()
     {
-        var confirm = System.Windows.MessageBox.Show(
-            "저장된 복원 지점을 모두 삭제합니다.\n" +
-            "삭제한 복원 지점으로는 되돌릴 수 없으며, 이후 Windows가 새로 만든 복원 지점만 남습니다.\n" +
-            "(시스템 보호를 잠시 껐다가 다시 켜는 방식이라 시간이 걸릴 수 있습니다.)\n\n계속할까요?",
+        var confirm = ConfirmSafe(
             "복원 지점 모두 삭제",
-            System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
+            "저장된 복원 지점을 모두 삭제합니다.",
+            "삭제한 복원 지점으로는 되돌릴 수 없습니다. 시스템 보호를 잠시 껐다가 다시 켜는 방식이라 시간이 걸릴 수 있습니다.",
+            danger: true,
+            yesText: "모두 삭제");
 
-        if (confirm != System.Windows.MessageBoxResult.Yes)
+        if (!confirm)
         {
             return;
         }
@@ -374,6 +374,21 @@ public sealed class RestorePointViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private static bool ConfirmSafe(
+        string title,
+        string message,
+        string? detail = null,
+        bool danger = true,
+        string yesText = "예")
+    {
+        var dialog = new ConfirmDialog(title, message, detail, danger, yesText)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        return dialog.ShowDialog() == true;
     }
 
     private void RestartElevated()
