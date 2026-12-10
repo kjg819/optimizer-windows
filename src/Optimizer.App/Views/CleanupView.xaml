@@ -46,6 +46,10 @@
                 <Button Content="로그 폴더" Style="{StaticResource GhostButton}"
                         Command="{Binding OpenLogFolderCommand}"
                         ToolTip="{Binding LogFolder}" />
+                <Button Content="큰 파일" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                        Click="OnFindLargeFilesClick"
+                        AutomationProperties.AutomationId="FindLargeFilesButton"
+                        ToolTip="드라이브에서 큰 파일을 읽기 전용으로 찾습니다." />
                 <Button Content="안전" FontSize="12" Padding="12,6"
                         Margin="8,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Safe"
                         AutomationProperties.AutomationId="PresetSafeButton"

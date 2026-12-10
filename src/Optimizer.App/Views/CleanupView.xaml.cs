@@ -37,6 +37,14 @@ public partial class CleanupView : UserControl
         }
     }
 
+    private void OnFindLargeFilesClick(object sender, RoutedEventArgs e)
+    {
+        new LargeFileFinderDialog
+        {
+            Owner = Window.GetWindow(this)
+        }.ShowDialog();
+    }
+
     private void OnShowDetailsClick(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: CleanupItemViewModel item })

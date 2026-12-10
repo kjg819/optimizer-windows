@@ -302,6 +302,10 @@ public partial class App : Application
 
             dialog = new CleanupFileListDialog(target);
         }
+        else if (string.Equals(kind, "large-files", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new LargeFileFinderDialog();
+        }
         else
         {
             return;
