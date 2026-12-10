@@ -775,6 +775,49 @@ public static class SystemCheckCatalog
                     : CheckResult.Pass($"{summary} · 듀얼 채널 이상");
             }),
 
+        new SystemCheck("perf.memory.speed", "메모리 속도 (XMP/EXPO)", CheckCategory.Performance,
+            "메모리가 XMP/EXPO 프로파일 속도로 동작하는지 확인합니다. BIOS 설정은 앱에서 바꾸지 않습니다.",
+            async ct =>
+            {
+                var result = await PsAsync(
+                    "Get-CimInstance Win32_PhysicalMemory | ForEach-Object { \"$($_.ConfiguredClockSpeed)|$($_.Speed)\" }",
+                    20000,
+                    ct);
+
+                var modules = result.Output
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(line => line.Trim().Split('|'))
+                    .Where(parts => parts.Length == 2 &&
+                                    int.TryParse(parts[0], out _) &&
+                                    int.TryParse(parts[1], out _))
+                    .Select(parts => (Configured: int.Parse(parts[0]), Rated: int.Parse(parts[1])))
+                    .ToList();
+
+                if (modules.Count == 0)
+                {
+                    return CheckResult.Unavailable("메모리 속도를 읽지 못했습니다.");
+                }
+
+                var configured = modules.Max(m => m.Configured);
+                var rated = modules.Max(m => m.Rated);
+
+                if (rated <= 0)
+                {
+                    return CheckResult.Info($"설정 {configured}MHz");
+                }
+
+                if (configured < rated)
+                {
+                    return CheckResult.Warn(
+                        $"설정 {configured}MHz / SPD {rated}MHz",
+                        "XMP/EXPO가 꺼져 있을 수 있습니다. BIOS에서 메모리 프로파일을 확인하세요.");
+                }
+
+                return configured > rated
+                    ? CheckResult.Info($"설정 {configured}MHz / SPD {rated}MHz — XMP/EXPO 적용으로 보임")
+                    : CheckResult.Info($"설정 {configured}MHz / SPD {rated}MHz — BIOS에서 XMP/EXPO를 확인하세요");
+            }),
+
         new SystemCheck("perf.filterkeys", "필터 키", CheckCategory.Performance,
             "키 입력을 늦게 인식시키는 접근성 기능이 켜져 있는지 확인합니다.",
             _ =>
@@ -793,7 +836,50 @@ public static class SystemCheckCatalog
             },
             CheckFixes.FilterKeysOff()),
 
-        // ===== 그래픽 (4) =====
+        // ===== 그래픽 (5) =====
+        new SystemCheck("display.refresh", "모니터 주사율", CheckCategory.Graphics,
+            "현재 화면 주사율을 확인합니다. 모니터가 지원하는 최대 주사율로 설정되어 있는지 직접 비교하세요.",
+            async ct =>
+            {
+                var result = await PsAsync(
+                    "Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentRefreshRate -gt 0 } | " +
+                    "ForEach-Object { \"$($_.Name)|$($_.CurrentRefreshRate)|$($_.MaxRefreshRate)|$($_.CurrentHorizontalResolution)|$($_.CurrentVerticalResolution)\" }",
+                    20000,
+                    ct);
+
+                var displays = result.Output
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(line => line.Trim().Split('|'))
+                    .Where(parts => parts.Length >= 5 &&
+                                    int.TryParse(parts[^4], out _) &&
+                                    int.TryParse(parts[^3], out _) &&
+                                    int.TryParse(parts[^2], out _) &&
+                                    int.TryParse(parts[^1], out _))
+                    .Select(parts => (
+                        Name: string.Join("|", parts[..^4]),
+                        Current: int.Parse(parts[^4]),
+                        Max: int.Parse(parts[^3]),
+                        Width: int.Parse(parts[^2]),
+                        Height: int.Parse(parts[^1])))
+                    .ToList();
+
+                if (displays.Count == 0)
+                {
+                    return CheckResult.Unavailable("현재 주사율을 읽지 못했습니다.");
+                }
+
+                var low = displays.FirstOrDefault(d => d.Max > d.Current + 1);
+                if (low.Name is not null)
+                {
+                    return CheckResult.Warn(
+                        $"{low.Current}Hz / 최대 {low.Max}Hz",
+                        "디스플레이 설정에서 주사율을 모니터가 지원하는 최대치로 변경하세요.");
+                }
+
+                var first = displays[0];
+                return CheckResult.Info($"{first.Current}Hz · {first.Width}×{first.Height} (최대 확인: {first.Max}Hz)");
+            }),
+
         new SystemCheck("gpu.driver", "GPU 드라이버", CheckCategory.Graphics,
             "그래픽 드라이버가 1년 이내로 갱신되었는지 확인합니다.",
             _ =>

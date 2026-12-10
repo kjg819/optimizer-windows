@@ -9,7 +9,7 @@ public sealed class SystemCheckTests
     {
         var checks = SystemCheckCatalog.CreateAll();
 
-        Assert.Equal(57, checks.Count);
+        Assert.Equal(59, checks.Count);
         Assert.Equal(checks.Count, checks.Select(c => c.Id).Distinct().Count());
         Assert.All(checks, c =>
         {

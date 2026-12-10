@@ -100,7 +100,7 @@ src/Optimizer.Core/    UI 비의존 엔진
 ├─ Cleanup/            정리 대상 32개, 화이트리스트 PathGuard, 스캔/삭제 엔진
 ├─ Startup/            시작프로그램 조회 + StartupApproved 사용/사용 안 함
 ├─ Settings/           Windows 설정 항목 18개(화면 16개)
-├─ Checks/             시스템 검사 57개 (읽기 전용, PowerShell 보조)
+├─ Checks/             시스템 검사 59개 (읽기 전용, PowerShell 보조)
 ├─ Journal/            적용 전 원래 값 기록 · 복원
 ├─ RestorePoint/       복원 지점 생성·조회·삭제 (PowerShell Checkpoint-Computer)
 ├─ Monitoring/         SystemMonitor (GetSystemTimes / GlobalMemoryStatusEx)
@@ -280,7 +280,7 @@ src/Optimizer.Core/    UI 비의존 엔진
 
 ## 시스템 검사
 
-- 6개 범주 57개 항목을 점검한다. 검사 자체는 값을 바꾸지 않는다.
+- 6개 범주 59개 항목을 점검한다. 검사 자체는 값을 바꾸지 않는다.
   - Windows·업데이트 10, 보안 20, 저장장치 8, 성능 10, 그래픽 4, 네트워크 5
 - 페이지에 들어오면 검사는 시작되지 않는다. 헤더의 **`검사 시작`** 버튼을 눌러 시작한다.
   - 검사가 끝나면 버튼이 `다시 검사`로 바뀌고, 언제든 재검사할 수 있다.

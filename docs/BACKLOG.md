@@ -123,6 +123,18 @@
 
 ---
 
+## v16 — 주사율 · 메모리 속도 검사 ✅ 완료
+
+- `display.refresh` — 현재 주사율/해상도 표시, 보고된 최대치보다 낮으면 `권장`
+  - WMI `Win32_VideoController`의 `CurrentRefreshRate`/`MaxRefreshRate` 사용. 최대치를 확정할 수 없는 경우 `참고`로 표시
+- `perf.memory.speed` — `ConfiguredClockSpeed`와 SPD `Speed` 비교
+  - 설정이 SPD보다 낮으면 `권장`(XMP/EXPO 꺼짐 가능), 높으면 `참고`(적용으로 보임)
+  - BIOS 설정은 앱에서 변경하지 않음
+- 게임 모드는 기존 검사(`perf.gamemode`)를 그대로 사용 (중복 추가하지 않음)
+- 검사 57 → **59개**
+
+---
+
 ## v15 — CI 추가 ✅ 완료
 
 - GitHub Actions 워크플로 추가 (`.github/workflows/ci.yml`)
