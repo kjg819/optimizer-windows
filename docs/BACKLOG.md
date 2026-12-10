@@ -397,6 +397,7 @@
 ## v1.3.0 — 업데이트 알림 (완료)
 
 - 루티미제 후보 46개 검토 메모: [`docs/LUTIMIZE-CANDIDATES.md`](LUTIMIZE-CANDIDATES.md)
+- BleachBit 참고 정리 후보: [`docs/BLEACHBIT-CANDIDATES.md`](BLEACHBIT-CANDIDATES.md)
 
 - GitHub Releases API로 최신 버전 확인 (읽기 전용)
 - 24시간 캐시, 시작할 때 자동 확인 ON/OFF
