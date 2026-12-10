@@ -10,6 +10,7 @@ public static class AppPaths
     public static string Journal => Path.Combine(Root, "journal");
     public static string Icons => Path.Combine(Root, "cache", "icons");
     public static string SettingsFile => Path.Combine(Root, "settings.json");
+    public static string UpdateCheck => Path.Combine(Root, "update-check.json");
     public static string Definitions => Path.Combine(Root, "definitions");
     public static string CleanupDefinitions => Path.Combine(Definitions, "cleanup.json");
 

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Optimizer.Core.Infrastructure;
+using Optimizer.Core.Updates;
 using Optimizer.Infrastructure;
 
 namespace Optimizer.Views;
@@ -17,7 +18,9 @@ public partial class SettingsDialog : Window
     private const string NoticesUrl = RepoUrl + "/blob/main/THIRD-PARTY-NOTICES.md";
 
     private readonly MainWindow? _owner;
+    private readonly UpdateService _updateService = new();
     private AppSettings _settings;
+    private UpdateInfo? _availableUpdate;
     private bool _loading;
 
     public SettingsDialog(MainWindow? owner = null)
@@ -36,11 +39,17 @@ public partial class SettingsDialog : Window
         VersionValue.Text = "v" + (Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "?");
         BuildValue.Text = FormatBuild();
         BuildValue.ToolTip = FormatBuild(full: true);
+        UpdateStatusText.Text = $"현재 {VersionValue.Text} · 확인 전";
 
         SectionList.SelectedIndex = 0;
         LoadControls();
         RefreshLogStats();
         RefreshWindowSize();
+
+        if (_owner?.AvailableUpdate is { } available)
+        {
+            ApplyUpdateStatus(available);
+        }
     }
 
     /// <summary>개발/검증용: 표시할 탭을 고른다.</summary>
@@ -53,6 +62,7 @@ public partial class SettingsDialog : Window
         UpdateStartSizeChips();
         UpdateFontScaleChips();
         UpdateRememberPositionChips();
+        UpdateCheckForUpdatesChips();
         UpdateLogChips();
         _loading = false;
     }
@@ -194,6 +204,83 @@ public partial class SettingsDialog : Window
         _settings = AppSettings.Load();
         UpdateRememberPositionChips();
         StatusText.Text = "창 위치를 초기화했습니다.";
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        CheckUpdatesButton.IsEnabled = false;
+        UpdateStatusText.Text = "업데이트 확인 중…";
+
+        try
+        {
+            var result = await _updateService.CheckAsync(force: true);
+
+            if (result.Update is { } update)
+            {
+                ApplyUpdateStatus(update);
+                StatusText.Text = $"새 버전 v{update.Version}이 있습니다.";
+            }
+            else if (result.Error is not null)
+            {
+                UpdateStatusText.Text = result.Error;
+                StatusText.Text = result.Error;
+            }
+            else
+            {
+                ApplyUpdateStatus(null);
+                StatusText.Text = "최신 버전입니다.";
+            }
+        }
+        finally
+        {
+            CheckUpdatesButton.IsEnabled = true;
+        }
+    }
+
+    private void OpenAvailableUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate is { } update)
+        {
+            OpenUrl(update.ReleaseUrl);
+        }
+    }
+
+    private void CheckUpdatesYes_Click(object sender, RoutedEventArgs e) => SetCheckForUpdates(true);
+
+    private void CheckUpdatesNo_Click(object sender, RoutedEventArgs e) => SetCheckForUpdates(false);
+
+    private void SetCheckForUpdates(bool enabled)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.CheckForUpdates = enabled;
+        AppSettings.Update(settings => settings.CheckForUpdates = enabled);
+        UpdateCheckForUpdatesChips();
+        StatusText.Text = enabled
+            ? "시작할 때 새 버전을 확인합니다."
+            : "시작할 때 새 버전을 확인하지 않습니다.";
+    }
+
+    private void UpdateCheckForUpdatesChips()
+    {
+        SetChip(CheckUpdatesYesButton, _settings.CheckForUpdates);
+        SetChip(CheckUpdatesNoButton, !_settings.CheckForUpdates);
+    }
+
+    private void ApplyUpdateStatus(UpdateInfo? update)
+    {
+        _availableUpdate = update;
+        UpdateStatusText.Text = update is null
+            ? "최신 버전입니다."
+            : $"새 버전 v{update.Version}이 있습니다.";
+        OpenUpdateButton.Visibility = update is null
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+
+        _owner?.SetAvailableUpdate(update);
     }
 
     private void FontSmall_Click(object sender, RoutedEventArgs e) => SetFontScale("small");

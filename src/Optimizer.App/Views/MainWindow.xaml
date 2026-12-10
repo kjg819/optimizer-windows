@@ -45,6 +45,16 @@
                         <TextBlock Text="{Binding VersionText}" FontSize="{DynamicResource FontSize10_5}"
                                    Foreground="{StaticResource TextMutedBrush}" />
                     </Border>
+
+                    <Button x:Name="UpdateBadge" Content="새 버전"
+                            Style="{StaticResource GhostButton}"
+                            FontSize="{DynamicResource FontSize10_5}" Padding="8,2"
+                            Margin="8,0,0,0" VerticalAlignment="Center"
+                            Foreground="{StaticResource AccentBrush}"
+                            Visibility="Collapsed"
+                            Click="UpdateBadge_Click"
+                            AutomationProperties.AutomationId="UpdateBadgeButton"
+                            ToolTip="새 버전이 있습니다. 클릭하면 릴리스 페이지를 엽니다." />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

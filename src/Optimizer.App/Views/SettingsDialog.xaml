@@ -279,6 +279,40 @@
 
                             <Border Style="{StaticResource Card}" Margin="0,10,0,0">
                                 <StackPanel>
+                                    <TextBlock Text="업데이트" FontWeight="SemiBold" FontSize="{DynamicResource FontSize13}" />
+                                    <TextBlock x:Name="UpdateStatusText" Text="현재 버전 · 확인 전"
+                                               Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button x:Name="CheckUpdatesButton" Content="지금 확인"
+                                                Style="{StaticResource GhostButton}" Padding="12,7"
+                                                Click="CheckUpdates_Click"
+                                                AutomationProperties.AutomationId="CheckUpdatesButton" />
+                                        <Button x:Name="OpenUpdateButton" Content="릴리스 열기"
+                                                Style="{StaticResource GhostButton}" Padding="12,7" Margin="8,0,0,0"
+                                                Visibility="Collapsed" Click="OpenAvailableUpdate_Click"
+                                                AutomationProperties.AutomationId="OpenAvailableUpdateButton" />
+                                    </WrapPanel>
+
+                                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,14,0,12" />
+
+                                    <TextBlock Text="시작할 때 새 버전 확인"
+                                               FontWeight="SemiBold" FontSize="{DynamicResource FontSize12}" />
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <Button x:Name="CheckUpdatesYesButton" Content="자동 확인"
+                                                Style="{StaticResource FilterChip}" Click="CheckUpdatesYes_Click"
+                                                AutomationProperties.AutomationId="CheckUpdatesYesButton" />
+                                        <Button x:Name="CheckUpdatesNoButton" Content="안 함"
+                                                Style="{StaticResource FilterChip}" Click="CheckUpdatesNo_Click"
+                                                AutomationProperties.AutomationId="CheckUpdatesNoButton" />
+                                    </WrapPanel>
+                                    <TextBlock Text="GitHub에서 새 버전이 있는지만 확인합니다. 자동 다운로드·설치는 하지 않습니다."
+                                               Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize10_5}"
+                                               TextWrapping="Wrap" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                                <StackPanel>
                                     <TextBlock Text="데이터 위치" FontWeight="SemiBold" FontSize="{DynamicResource FontSize13}" />
                                     <TextBlock x:Name="DataPathText" Style="{StaticResource Muted}"
                                                FontSize="{DynamicResource FontSize10_5}" TextWrapping="Wrap" Margin="0,4,0,0" />

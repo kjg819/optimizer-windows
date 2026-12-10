@@ -1,8 +1,10 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Optimizer.Core.Infrastructure;
+using Optimizer.Core.Updates;
 using Optimizer.Infrastructure;
 using Optimizer.ViewModels;
 
@@ -12,8 +14,10 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel = new();
     private readonly AppSettings _settings;
+    private readonly UpdateService _updates = new();
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
     private static readonly string[] FontScalePresets = { "small", "normal", "large", "xlarge" };
+    private UpdateInfo? _availableUpdate;
     private bool _restorePositionOnLoad;
     private bool _fitOnLoad;
 
@@ -261,6 +265,64 @@ public partial class MainWindow : Window
         else if (_restorePositionOnLoad)
         {
             EnsureVisibleOnMonitor();
+        }
+
+        _ = CheckForUpdatesAsync();
+    }
+
+    private async Task CheckForUpdatesAsync(bool force = false)
+    {
+        try
+        {
+            var result = await _updates.CheckAsync(force);
+            ApplyUpdate(result.Update);
+
+            if (result.HasUpdate && result.Update is { } update)
+            {
+                ShowToast($"새 버전 v{update.Version}이 있습니다.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"업데이트 확인 실패: {ex.Message}");
+        }
+    }
+
+    /// <summary>설정 창에서 수동 확인한 결과를 제목 표시줄 배지에 반영한다.</summary>
+    public void SetAvailableUpdate(UpdateInfo? update) => ApplyUpdate(update);
+
+    /// <summary>설정 창이 현재 배지 상태를 읽을 때 사용한다.</summary>
+    public UpdateInfo? AvailableUpdate => _availableUpdate;
+
+    private void ApplyUpdate(UpdateInfo? update)
+    {
+        _availableUpdate = update;
+
+        if (update is null)
+        {
+            UpdateBadge.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        UpdateBadge.Content = "새 버전";
+        UpdateBadge.ToolTip = $"새 버전 v{update.Version} · 클릭하여 릴리스 페이지 열기";
+        UpdateBadge.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateBadge_Click(object sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate is not { } update)
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(update.ReleaseUrl) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"릴리스 페이지 열기 실패: {ex.Message}");
         }
     }
 

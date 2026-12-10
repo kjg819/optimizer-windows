@@ -30,6 +30,9 @@ public sealed class AppSettings
     /// <summary>앱 글자 크기. "small", "normal", "large", "xlarge".</summary>
     public string FontScale { get; set; } = "normal";
 
+    /// <summary>시작할 때 GitHub에서 새 버전을 확인할지.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
     /// <summary>로그 보관 기간(일).</summary>
     public int LogRetentionDays { get; set; } = 7;
 

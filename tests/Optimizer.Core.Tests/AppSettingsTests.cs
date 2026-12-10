@@ -87,6 +87,7 @@ public sealed class AppSettingsTests
         Assert.Equal("last", settings.StartPage);
         Assert.Equal("last", settings.StartSize);
         Assert.Equal("normal", settings.FontScale);
+        Assert.True(settings.CheckForUpdates);
         Assert.True(settings.RememberWindowPosition);
         Assert.Null(settings.WindowLeft);
         Assert.Null(settings.WindowTop);
