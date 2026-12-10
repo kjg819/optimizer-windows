@@ -391,3 +391,16 @@
 - IObit ASC 20 프레스 릴리스(2026-09-09), 20.0.1.256 체인지로그(2026-10-16)
 - Ashampoo WinOptimizer 27 제품 정보(27.00.05)
 - HiBit Uninstaller, Microsoft PC Manager 공식 페이지
+
+---
+
+## v1.2.0 — 정리 정의 파일 분리 (완료, 2026-12)
+
+- `cleanup.json` + `cleanup.schema.json` (JSON Schema 2020-12)
+- 기본 정의는 exe에 포함, 사용자 정의는 `%LOCALAPPDATA%\Optimizer\definitions\cleanup.json`
+- `JsonSchema.Net 9.7.1`(MIT)로 스키마 검증, 실패 시 기본 정의로 폴백 + 화면 경고
+- 화면에 `정의 v<버전> · 기본/사용자` 표시, `정의 파일 열기` 버튼
+- 경로 안전: `..`·와일드카드·드라이브 루트·보호된 시스템/사용자 루트 거부
+- 리졸버: paths, webview2, steam-appcache, steam-shadercache, nvidia-downloader, recycle
+- 테스트 96개 (정의 로드·폴백·중복 ID·리졸버)
+- 남은 v1.2.0 후보: 큰 파일 찾기, Crash Analyzer 요약

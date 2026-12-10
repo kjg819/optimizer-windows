@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kjg819/optimizer-windows/cleanup.schema.json",
+  "title": "Optimizer cleanup definitions",
+  "type": "object",
+  "required": ["version", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/target" }
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "required": ["id", "name", "description", "kind", "risk", "resolver"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "kind": { "enum": ["directory", "recycle"] },
+        "risk": { "enum": ["low", "medium", "high"] },
+        "requiresAdmin": { "type": "boolean" },
+        "defaultEnabled": { "type": "boolean" },
+        "category": { "enum": ["temp", "cache", "recycle"] },
+        "resolver": {
+          "enum": [
+            "paths",
+            "webview2",
+            "steam-appcache",
+            "steam-shadercache",
+            "nvidia-downloader",
+            "recycle"
+          ]
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "type": "string", "minLength": 1, "maxLength": 260 }
+        },
+        "profileRoots": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/profileRoot" }
+        },
+        "caches": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
+        "pattern": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "recursive": { "type": "boolean" },
+        "exclude": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+        },
+        "effectNote": { "type": ["string", "null"], "maxLength": 120 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "resolver": { "const": "paths" }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": ["paths"],
+                "properties": { "paths": { "minItems": 1 } }
+              },
+              {
+                "required": ["profileRoots"],
+                "properties": { "profileRoots": { "minItems": 1 } }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "resolver": {
+                "enum": [
+                  "webview2",
+                  "steam-appcache",
+                  "steam-shadercache",
+                  "nvidia-downloader"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "paths": { "minItems": 1 }
+            },
+            "required": ["paths"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": { "const": "recycle" }
+            }
+          },
+          "then": {
+            "properties": {
+              "resolver": { "const": "recycle" }
+            }
+          }
+        }
+      ]
+    },
+    "profileRoot": {
+      "type": "object",
+      "required": ["path"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "rootIsProfile": { "type": "boolean" }
+      }
+    }
+  }
+}

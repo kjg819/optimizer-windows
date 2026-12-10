@@ -10,6 +10,8 @@ public static class AppPaths
     public static string Journal => Path.Combine(Root, "journal");
     public static string Icons => Path.Combine(Root, "cache", "icons");
     public static string SettingsFile => Path.Combine(Root, "settings.json");
+    public static string Definitions => Path.Combine(Root, "definitions");
+    public static string CleanupDefinitions => Path.Combine(Definitions, "cleanup.json");
 
     public static void EnsureCreated()
     {
@@ -17,5 +19,6 @@ public static class AppPaths
         Directory.CreateDirectory(Logs);
         Directory.CreateDirectory(Journal);
         Directory.CreateDirectory(Icons);
+        Directory.CreateDirectory(Definitions);
     }
 }

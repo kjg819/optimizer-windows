@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -13,6 +14,7 @@ namespace Optimizer.ViewModels;
 public sealed class CleanupViewModel : ObservableObject
 {
     private readonly CleanupEngine _engine = new();
+    private readonly LoadedCleanupDefinitions _definitions = CleanupDefinitions.Current;
     private bool _isBusy;
     private string _statusMessage = "‘정크 파일 스캔’을 눌러 정리 가능한 용량을 확인하세요.";
     private string _lastResult = string.Empty;
@@ -57,6 +59,7 @@ public sealed class CleanupViewModel : ObservableObject
         CategoryCommand = new RelayCommand<string>(SetCategory, _ => !IsBusy);
         ToggleAvailableCommand = new RelayCommand(ToggleAvailableOnly, () => !IsBusy);
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
+        OpenDefinitionsCommand = new RelayCommand(OpenDefinitions);
 
         UpdateAdminAvailability();
         RefreshDriveInfo();
@@ -65,6 +68,12 @@ public sealed class CleanupViewModel : ObservableObject
     public ObservableCollection<CleanupItemViewModel> Items { get; }
 
     public ICollectionView ItemsView { get; }
+
+    public string DefinitionsVersionText => $"정의 v{_definitions.Version} · {_definitions.Source}";
+
+    public bool HasDefinitionsWarning => _definitions.Warning is not null;
+
+    public string DefinitionsWarning => _definitions.Warning ?? string.Empty;
 
     /// <summary>이 PC에 실제 경로가 있는 항목만 표시.</summary>
     public bool ShowAvailableOnly => _showAvailableOnly;
@@ -299,6 +308,8 @@ public sealed class CleanupViewModel : ObservableObject
     public ICommand CategoryCommand { get; }
     public ICommand ToggleAvailableCommand { get; }
     public ICommand OpenLogFolderCommand { get; }
+
+    public ICommand OpenDefinitionsCommand { get; }
 
     /// <summary>로그 폴더 경로 (실패 사유 확인용).</summary>
     public string LogFolder => AppPaths.Logs;
@@ -638,6 +649,28 @@ public sealed class CleanupViewModel : ObservableObject
         {
             Log.Error("로그 폴더 열기 실패", ex);
             StatusMessage = $"로그 폴더를 열지 못했습니다: {AppPaths.Logs}";
+        }
+    }
+
+    private void OpenDefinitions()
+    {
+        try
+        {
+            var created = CleanupDefinitions.EnsureOverrideTemplate();
+
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{AppPaths.CleanupDefinitions}\"")
+            {
+                UseShellExecute = true
+            });
+
+            StatusMessage = created
+                ? "기본 정의 파일을 만들었습니다. 수정한 뒤 앱을 다시 시작하면 적용됩니다."
+                : "정의 파일을 열었습니다. 수정한 뒤 앱을 다시 시작하면 적용됩니다.";
+        }
+        catch (Exception ex)
+        {
+            Log.Error("정의 파일 열기 실패", ex);
+            StatusMessage = $"정의 파일을 열지 못했습니다: {ex.Message}";
         }
     }
 

@@ -1,0 +1,413 @@
+{
+  "version": "2026.12.1",
+  "targets": [
+    {
+      "id": "temp.user",
+      "name": "사용자 임시 파일",
+      "description": "%TEMP% 폴더의 임시 파일을 삭제합니다. 사용 중인 파일은 건너뜁니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%TEMP%"]
+    },
+    {
+      "id": "temp.windows",
+      "name": "Windows 임시 파일",
+      "description": "C:\\Windows\\Temp 의 임시 파일을 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": true,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%WINDIR%\\Temp"]
+    },
+    {
+      "id": "crash.dumps",
+      "name": "크래시 덤프",
+      "description": "프로그램 오류로 남은 덤프 파일을 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\CrashDumps"]
+    },
+    {
+      "id": "wer.reports",
+      "name": "오류 보고서",
+      "description": "Windows 오류 보고서 보관함을 정리합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportQueue"
+      ]
+    },
+    {
+      "id": "logs.cbs",
+      "name": "Windows 구성 요소 로그",
+      "description": "CBS 로그를 삭제합니다. 문제 진단 기록이 사라집니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": true,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%WINDIR%\\Logs\\CBS"]
+    },
+    {
+      "id": "minidump",
+      "name": "미니 덤프",
+      "description": "블루스크린 미니 덤프를 삭제합니다. 크래시 원인 분석이 불가능해집니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": true,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%WINDIR%\\Minidump"]
+    },
+    {
+      "id": "dump.livekernel",
+      "name": "커널 라이브 덤프",
+      "description": "드라이버·하드웨어 오류 시 Windows가 남긴 라이브 커널 보고서를 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": true,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%WINDIR%\\LiveKernelReports"],
+      "effectNote": "오류 원인 분석 자료가 사라짐"
+    },
+    {
+      "id": "wu.download",
+      "name": "Windows 업데이트 캐시",
+      "description": "이미 설치된 업데이트의 다운로드 잔여물을 삭제합니다.",
+      "kind": "directory",
+      "risk": "medium",
+      "requiresAdmin": true,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%WINDIR%\\SoftwareDistribution\\Download"],
+      "effectNote": "업데이트 이력 표시가 느려질 수 있음"
+    },
+    {
+      "id": "prefetch",
+      "name": "프리패치",
+      "description": "부팅·프로그램 실행 가속용 프리패치 파일을 삭제합니다.",
+      "kind": "directory",
+      "risk": "medium",
+      "requiresAdmin": true,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%WINDIR%\\Prefetch"],
+      "effectNote": "첫 실행이 일시적으로 느려짐"
+    },
+    {
+      "id": "thumbcache",
+      "name": "썸네일 캐시",
+      "description": "탐색기 썸네일 DB를 삭제합니다. 썸네일이 다시 생성됩니다.",
+      "kind": "directory",
+      "risk": "medium",
+      "requiresAdmin": false,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer"],
+      "pattern": "thumbcache_*.db",
+      "recursive": false,
+      "effectNote": "탐색기 재시작 필요"
+    },
+    {
+      "id": "inetcache",
+      "name": "인터넷 임시 파일",
+      "description": "Windows/Edge 레거시 인터넷 캐시를 정리합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache"]
+    },
+    {
+      "id": "chrome.cache",
+      "name": "Chrome 캐시",
+      "description": "Chrome 프로필의 캐시·코드 캐시·GPU 캐시를 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "profileRoots": [
+        { "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data", "rootIsProfile": false }
+      ],
+      "caches": ["Cache", "Code Cache", "GPUCache", "Service Worker\\CacheStorage"]
+    },
+    {
+      "id": "edge.cache",
+      "name": "Edge 캐시",
+      "description": "Edge 프로필의 캐시·코드 캐시·GPU 캐시를 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "profileRoots": [
+        { "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data", "rootIsProfile": false }
+      ],
+      "caches": ["Cache", "Code Cache", "GPUCache"]
+    },
+    {
+      "id": "firefox.cache",
+      "name": "Firefox 캐시",
+      "description": "Firefox 프로필의 cache2 폴더를 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "profileRoots": [
+        { "path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles", "rootIsProfile": false }
+      ],
+      "caches": ["cache2"]
+    },
+    {
+      "id": "shader.d3d",
+      "name": "DirectX 셰이더 캐시",
+      "description": "DirectX 셰이더 캐시를 삭제합니다. 게임 첫 실행 시 재컴파일됩니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\D3DSCache"]
+    },
+    {
+      "id": "shader.nvidia",
+      "name": "NVIDIA 셰이더 캐시",
+      "description": "NVIDIA DX/GLCache 를 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\NVIDIA\\DXCache", "%LOCALAPPDATA%\\NVIDIA\\GLCache"]
+    },
+    {
+      "id": "shader.amd",
+      "name": "AMD 셰이더 캐시",
+      "description": "AMD DxCache 를 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\AMD\\DxCache", "%LOCALAPPDATA%\\AMD\\DxcCache"]
+    },
+    {
+      "id": "discord.cache",
+      "name": "Discord 캐시",
+      "description": "Discord 캐시·코드 캐시를 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": [
+        "%APPDATA%\\discord\\Cache",
+        "%APPDATA%\\discord\\Code Cache",
+        "%APPDATA%\\discord\\GPUCache"
+      ]
+    },
+    {
+      "id": "steam.appcache",
+      "name": "Steam 캐시",
+      "description": "Steam 앱 캐시·HTML 캐시를 삭제합니다. 로그인 정보는 유지됩니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "steam-appcache",
+      "paths": ["appcache", "htmlcache"]
+    },
+    {
+      "id": "browser.other",
+      "name": "기타 브라우저 캐시",
+      "description": "Whale·Brave·Opera·Vivaldi 캐시를 삭제합니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "profileRoots": [
+        { "path": "%LOCALAPPDATA%\\Naver\\Naver Whale\\User Data", "rootIsProfile": false },
+        { "path": "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data", "rootIsProfile": false },
+        { "path": "%LOCALAPPDATA%\\Vivaldi\\User Data", "rootIsProfile": false },
+        { "path": "%LOCALAPPDATA%\\Opera Software\\Opera Stable", "rootIsProfile": true },
+        { "path": "%LOCALAPPDATA%\\Opera Software\\Opera GX Stable", "rootIsProfile": true }
+      ],
+      "caches": ["Cache", "Code Cache", "GPUCache"]
+    },
+    {
+      "id": "chat.cache",
+      "name": "메신저 캐시",
+      "description": "Teams·Slack·Zoom 캐시를 삭제합니다. 앱을 종료한 뒤 실행하는 것이 좋습니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": [
+        "%APPDATA%\\Microsoft\\Teams\\Cache",
+        "%APPDATA%\\Microsoft\\Teams\\Code Cache",
+        "%APPDATA%\\Microsoft\\Teams\\GPUCache",
+        "%APPDATA%\\Slack\\Cache",
+        "%APPDATA%\\Slack\\Code Cache",
+        "%APPDATA%\\Slack\\GPUCache",
+        "%LOCALAPPDATA%\\Zoom\\data\\Cache"
+      ],
+      "profileRoots": [
+        { "path": "%LOCALAPPDATA%\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView", "rootIsProfile": false }
+      ],
+      "caches": ["Cache", "Code Cache", "GPUCache"],
+      "effectNote": "앱 종료 권장"
+    },
+    {
+      "id": "cache.webview2",
+      "name": "WebView2 앱 캐시",
+      "description": "앱 안의 웹 화면(WebView2) 캐시를 삭제합니다. 실행 중인 앱의 캐시는 건너뜁니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "webview2",
+      "paths": ["%LOCALAPPDATA%"],
+      "caches": ["Cache", "Code Cache", "GPUCache"],
+      "effectNote": "앱을 닫으면 더 정리됨"
+    },
+    {
+      "id": "cache.npm",
+      "name": "npm 캐시",
+      "description": "Node.js 패키지 관리자(npm)가 내려받아 둔 캐시를 삭제합니다. 다음 설치 때 다시 받습니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\npm-cache"]
+    },
+    {
+      "id": "cache.pip",
+      "name": "pip 캐시",
+      "description": "Python 패키지 관리자(pip)의 휠 캐시를 삭제합니다. 다음 설치 때 다시 받습니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\pip\\Cache"]
+    },
+    {
+      "id": "cache.nvidia",
+      "name": "NVIDIA 설치 캐시",
+      "description": "NVIDIA가 내려받아 둔 드라이버 설치 파일을 삭제합니다. 다음 업데이트 때 다시 받습니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": true,
+      "defaultEnabled": false,
+      "resolver": "nvidia-downloader",
+      "paths": ["%PROGRAMDATA%\\NVIDIA Corporation\\Downloader"],
+      "exclude": ["config"],
+      "effectNote": "다음 업데이트 때 재다운로드"
+    },
+    {
+      "id": "cache.roblox",
+      "name": "Roblox 설치·로그 캐시",
+      "description": "Roblox가 내려받은 설치 파일과 로그, 이전 버전 패치 백업을 삭제합니다. 다음 실행 때 필요한 파일만 다시 받습니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "paths",
+      "paths": [
+        "%LOCALAPPDATA%\\Roblox\\Downloads",
+        "%LOCALAPPDATA%\\Roblox\\logs",
+        "%LOCALAPPDATA%\\Roblox\\OTAPatchBackups"
+      ],
+      "effectNote": "다음 실행 때 다시 받음"
+    },
+    {
+      "id": "cache.roblox.assets",
+      "name": "Roblox 에셋 캐시",
+      "description": "Roblox가 게임 에셋을 미리 받아 둔 저장소(rbx-storage)를 비웁니다. 실행 중이면 잠긴 파일은 건너뜁니다.",
+      "kind": "directory",
+      "risk": "medium",
+      "requiresAdmin": false,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%LOCALAPPDATA%\\Roblox\\rbx-storage"],
+      "effectNote": "다음 접속 때 에셋 재다운로드"
+    },
+    {
+      "id": "steam.shadercache",
+      "name": "Steam 셰이더 캐시",
+      "description": "Steam 라이브러리의 shadercache를 삭제합니다. 게임 첫 실행 시 다시 컴파일됩니다.",
+      "kind": "directory",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "steam-shadercache",
+      "paths": ["steamapps\\shadercache"],
+      "effectNote": "첫 실행 느려짐"
+    },
+    {
+      "id": "deliveryopt.cache",
+      "name": "배달 최적화 캐시",
+      "description": "Windows 업데이트 배포 캐시를 삭제합니다. 진행 중인 다운로드가 중단될 수 있습니다.",
+      "kind": "directory",
+      "risk": "medium",
+      "requiresAdmin": true,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%PROGRAMDATA%\\Microsoft\\Network\\Downloader"],
+      "effectNote": "업데이트 다운로드 중단 가능"
+    },
+    {
+      "id": "recycle.bin",
+      "name": "휴지통 비우기",
+      "description": "모든 드라이브의 휴지통을 비웁니다. 삭제한 파일은 복구할 수 없습니다.",
+      "kind": "recycle",
+      "risk": "low",
+      "requiresAdmin": false,
+      "defaultEnabled": true,
+      "resolver": "recycle",
+      "paths": []
+    },
+    {
+      "id": "windows.old",
+      "name": "이전 Windows 설치",
+      "description": "C:\\Windows.old 를 삭제합니다. 이전 버전으로 되돌릴 수 없게 됩니다.",
+      "kind": "directory",
+      "risk": "high",
+      "requiresAdmin": true,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%SystemDrive%\\Windows.old"],
+      "effectNote": "복구 불가 · High 위험"
+    },
+    {
+      "id": "upgrade.leftovers",
+      "name": "Windows 업그레이드 잔여물",
+      "description": "$WINDOWS.~BT, $WINDOWS.~WS 폴더를 삭제합니다. 이전 버전으로 되돌릴 수 없습니다.",
+      "kind": "directory",
+      "risk": "high",
+      "requiresAdmin": true,
+      "defaultEnabled": false,
+      "resolver": "paths",
+      "paths": ["%SystemDrive%\\$WINDOWS.~BT", "%SystemDrive%\\$WINDOWS.~WS"],
+      "effectNote": "롤백 불가 · High 위험"
+    }
+  ]
+}

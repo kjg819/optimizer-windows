@@ -105,13 +105,14 @@ public sealed class CleanupTarget
         Func<IReadOnlyList<string>> resolvePaths,
         string pattern = "*",
         bool recursive = true,
-        string? effectNote = null)
+        string? effectNote = null,
+        CleanupCategory? category = null)
     {
         Id = id;
         Name = name;
         Description = description;
         Kind = kind;
-        Category = CleanupCategories.Of(id);
+        Category = category ?? CleanupCategories.Of(id);
         Risk = risk;
         RequiresAdmin = requiresAdmin;
         DefaultEnabled = defaultEnabled;
