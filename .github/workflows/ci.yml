@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore Optimizer.sln
+
+      - name: Build
+        run: dotnet build Optimizer.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test Optimizer.sln -c Release --no-build --logger "console;verbosity=normal"
+
+      # 단일 파일 배포가 깨지지 않는지도 확인한다.
+      - name: Publish (smoke)
+        run: >
+          dotnet publish src/Optimizer.App/Optimizer.App.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None -p:DebugSymbols=false
+          -o artifacts/ci-publish
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $exe = "artifacts/ci-publish/Optimizer.exe"
+          if (-not (Test-Path $exe)) { throw "publish output missing" }
+          $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)
+          Write-Host "Optimizer.exe: $size MB"

@@ -1,5 +1,7 @@
 # Optimizer
 
+[![CI](https://github.com/kjg819/optimizer-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/kjg819/optimizer-windows/actions/workflows/ci.yml)
+
 Windows 10/11 게이밍 PC를 위한 최적화 데스크톱 앱입니다.
 
 레지스트리·서비스·전원·네트워크 설정을 항목 단위로 적용하고, **적용 전 원래 값을 기록해 언제든 되돌릴 수 있습니다.**
