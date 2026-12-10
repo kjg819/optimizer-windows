@@ -1,0 +1,345 @@
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Optimizer.Core.Infrastructure;
+using Optimizer.Infrastructure;
+
+namespace Optimizer.Views;
+
+public partial class SettingsDialog : Window
+{
+    private const string RepoUrl = "https://github.com/kjg819/optimizer-windows";
+    private const string ReleasesUrl = RepoUrl + "/releases/latest";
+    private const string NoticesUrl = RepoUrl + "/blob/main/THIRD-PARTY-NOTICES.md";
+
+    private readonly MainWindow? _owner;
+    private AppSettings _settings;
+    private bool _loading;
+
+    public SettingsDialog(MainWindow? owner = null)
+    {
+        InitializeComponent();
+
+        _owner = owner;
+        _settings = AppSettings.Load();
+
+        if (owner is null)
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        DataPathText.Text = AppPaths.Root;
+        VersionValue.Text = "v" + (Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "?");
+        BuildValue.Text = FormatBuild();
+        BuildValue.ToolTip = FormatBuild(full: true);
+
+        SectionList.SelectedIndex = 0;
+        LoadControls();
+        RefreshLogStats();
+    }
+
+    /// <summary>개발/검증용: 표시할 탭을 고른다.</summary>
+    public void SelectSection(int index) => SectionList.SelectedIndex = Math.Clamp(index, 0, 2);
+
+    private void LoadControls()
+    {
+        _loading = true;
+        UpdateStartChips();
+        UpdateLogChips();
+        _loading = false;
+    }
+
+    private void SectionList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (GeneralPanel is null || LogPanel is null || AboutPanel is null)
+        {
+            return;
+        }
+
+        var index = SectionList.SelectedIndex;
+        GeneralPanel.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
+        LogPanel.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+        AboutPanel.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void StartLast_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.StartPage = "last";
+        AppSettings.Update(settings => settings.StartPage = "last");
+        UpdateStartChips();
+        StatusText.Text = "시작 화면을 마지막 페이지로 설정했습니다.";
+    }
+
+    private void StartDashboard_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.StartPage = "dashboard";
+        AppSettings.Update(settings => settings.StartPage = "dashboard");
+        UpdateStartChips();
+        StatusText.Text = "시작 화면을 대시보드로 설정했습니다.";
+    }
+
+    private void UpdateStartChips()
+    {
+        var dashboard = string.Equals(_settings.StartPage, "dashboard", StringComparison.OrdinalIgnoreCase);
+        SetChip(StartLastButton, !dashboard);
+        SetChip(StartDashboardButton, dashboard);
+    }
+
+    private void LogDays_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not Button { Tag: string tag } ||
+            !int.TryParse(tag, out var days))
+        {
+            return;
+        }
+
+        _settings.LogRetentionDays = days;
+        SaveLogPolicy();
+    }
+
+    private void LogSize_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not Button { Tag: string tag } ||
+            !int.TryParse(tag, out var megabytes))
+        {
+            return;
+        }
+
+        _settings.LogMaxBytes = megabytes * 1024L * 1024L;
+        SaveLogPolicy();
+    }
+
+    private void SaveLogPolicy()
+    {
+        AppSettings.Update(settings =>
+        {
+            settings.LogRetentionDays = _settings.LogRetentionDays;
+            settings.LogMaxBytes = _settings.LogMaxBytes;
+        });
+
+        Log.CleanupOldLogs(_settings.LogRetentionDays, _settings.LogMaxBytes);
+        UpdateLogChips();
+        RefreshLogStats();
+        StatusText.Text = "로그 보관 설정을 적용했습니다.";
+    }
+
+    private void UpdateLogChips()
+    {
+        var days = _settings.LogRetentionDays;
+        SetChip(Days3Button, days <= 3);
+        SetChip(Days7Button, days > 3 && days <= 7);
+        SetChip(Days14Button, days > 7 && days <= 14);
+        SetChip(Days30Button, days > 14);
+
+        var megabytes = _settings.LogMaxBytes / (1024 * 1024);
+        SetChip(Size2Button, megabytes <= 2);
+        SetChip(Size5Button, megabytes > 2 && megabytes <= 5);
+        SetChip(Size10Button, megabytes > 5 && megabytes <= 10);
+        SetChip(Size20Button, megabytes > 10);
+    }
+
+    private void RefreshLogStats()
+    {
+        try
+        {
+            var directory = AppPaths.Logs;
+            if (!Directory.Exists(directory))
+            {
+                LogStatsText.Text = "저장된 로그가 없습니다.";
+                return;
+            }
+
+            var files = Directory.GetFiles(directory, "*.log");
+            long bytes = 0;
+
+            foreach (var file in files)
+            {
+                try
+                {
+                    bytes += new FileInfo(file).Length;
+                }
+                catch
+                {
+                    // 사용 중인 파일은 크기 계산에서 건너뛴다.
+                }
+            }
+
+            LogStatsText.Text = files.Length == 0
+                ? "저장된 로그가 없습니다."
+                : $"현재 {Format.Bytes(bytes)} · {files.Length:N0}개 파일";
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"로그 크기 확인 실패: {ex.Message}");
+            LogStatsText.Text = "로그 크기를 확인하지 못했습니다.";
+        }
+    }
+
+    private void CleanNow_Click(object sender, RoutedEventArgs e)
+    {
+        Log.CleanupOldLogs(_settings.LogRetentionDays, _settings.LogMaxBytes);
+        RefreshLogStats();
+        StatusText.Text = "오래된 로그를 정리했습니다.";
+    }
+
+    private void ResetWindowSize_Click(object sender, RoutedEventArgs e)
+    {
+        _owner?.ResetWindowSize();
+
+        AppSettings.Update(settings =>
+        {
+            settings.WindowWidth = 1240;
+            settings.WindowHeight = 780;
+            settings.Maximized = false;
+        });
+
+        StatusText.Text = "창 크기를 기본값으로 되돌렸습니다.";
+    }
+
+    private void ResetSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = new ConfirmDialog(
+            "설정 초기화",
+            "모든 설정을 기본값으로 되돌립니다.",
+            "창 크기·시작 화면·로그 보관 설정이 초기화됩니다.",
+            danger: true,
+            yesText: "초기화")
+        {
+            Owner = this
+        };
+
+        if (confirm.ShowDialog() != true)
+        {
+            return;
+        }
+
+        new AppSettings().Save();
+        _settings = AppSettings.Load();
+        LoadControls();
+        RefreshLogStats();
+        StatusText.Text = "설정을 초기화했습니다.";
+    }
+
+    private void OpenLogFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(AppPaths.Logs);
+
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(AppPaths.Root);
+
+    private void OpenSettingsFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (!File.Exists(AppPaths.SettingsFile))
+        {
+            OpenFolder(AppPaths.Root);
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{AppPaths.SettingsFile}\"")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"설정 파일 위치 열기 실패: {ex.Message}");
+            StatusText.Text = "설정 파일 위치를 열지 못했습니다.";
+        }
+    }
+
+    private void OpenRepo_Click(object sender, RoutedEventArgs e) => OpenUrl(RepoUrl);
+
+    private void OpenReleases_Click(object sender, RoutedEventArgs e) => OpenUrl(ReleasesUrl);
+
+    private void OpenNotices_Click(object sender, RoutedEventArgs e) => OpenUrl(NoticesUrl);
+
+    private void OpenFolder(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"폴더 열기 실패({path}): {ex.Message}");
+            StatusText.Text = "폴더를 열지 못했습니다.";
+        }
+    }
+
+    private void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"링크 열기 실패({url}): {ex.Message}");
+            StatusText.Text = "링크를 열지 못했습니다.";
+        }
+    }
+
+    private static void SetChip(Button button, bool selected)
+    {
+        button.Background = selected
+            ? (Brush)button.FindResource("AccentSoftBrush")
+            : Brushes.Transparent;
+        button.Foreground = selected
+            ? (Brush)button.FindResource("AccentBrush")
+            : (Brush)button.FindResource("TextBrush");
+        button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+    }
+
+    private static string FormatBuild(bool full = false)
+    {
+        var informational = Assembly.GetEntryAssembly()?
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion;
+
+        if (string.IsNullOrWhiteSpace(informational))
+        {
+            return "로컬 빌드";
+        }
+
+        var plus = informational.IndexOf('+');
+        if (plus < 0 || plus == informational.Length - 1)
+        {
+            return informational;
+        }
+
+        var hash = informational[(plus + 1)..];
+        return full || hash.Length <= 12 ? hash : hash[..12];
+    }
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            DragMove();
+        }
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close();
+        }
+    }
+}

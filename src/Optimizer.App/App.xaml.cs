@@ -57,7 +57,10 @@ public partial class App : Application
         }
 
         Core.Infrastructure.AppPaths.EnsureCreated();
-        Core.Infrastructure.Log.CleanupOldLogs();
+        var startupSettings = Core.Infrastructure.AppSettings.Load();
+        Core.Infrastructure.Log.CleanupOldLogs(
+            startupSettings.LogRetentionDays,
+            startupSettings.LogMaxBytes);
         Core.Infrastructure.Log.Info($"앱 시작 (관리자 권한: {Core.Infrastructure.AdminGuard.IsElevated})");
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -353,6 +356,22 @@ public partial class App : Application
                 "사용 중인 파일은 해당 프로그램을 닫은 뒤 다시 정리해 보세요." + Environment.NewLine +
                 "권한이 필요한 파일은 앱을 관리자 권한으로 다시 실행한 뒤 시도해 보세요.",
                 sample);
+        }
+        else if (string.Equals(kind, "settings", StringComparison.OrdinalIgnoreCase))
+        {
+            var settingsDialog = new SettingsDialog();
+            var tab = GetArgument(Environment.GetCommandLineArgs(), "--settings-tab=");
+
+            if (string.Equals(tab, "logs", StringComparison.OrdinalIgnoreCase))
+            {
+                settingsDialog.SelectSection(1);
+            }
+            else if (string.Equals(tab, "about", StringComparison.OrdinalIgnoreCase))
+            {
+                settingsDialog.SelectSection(2);
+            }
+
+            dialog = settingsDialog;
         }
         else if (string.Equals(kind, "large-files", StringComparison.OrdinalIgnoreCase))
         {

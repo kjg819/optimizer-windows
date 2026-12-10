@@ -1,0 +1,258 @@
+<Window x:Class="Optimizer.Views.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="설정"
+        Width="760" Height="640"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="{StaticResource SurfaceBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
+        TextOptions.TextFormattingMode="Ideal"
+        KeyDown="OnKeyDown">
+
+    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10"
+            Background="{StaticResource SurfaceBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- 헤더 -->
+            <Grid Grid.Row="0" Margin="24,20,24,0" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <StackPanel>
+                    <TextBlock Text="설정" Style="{StaticResource H2}" FontSize="18" />
+                    <TextBlock Text="앱 동작과 로그 보관 방식을 정합니다."
+                               Style="{StaticResource Muted}" Margin="0,5,0,0" />
+                </StackPanel>
+                <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click" />
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="22,16,22,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="148" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <ListBox x:Name="SectionList" Grid.Column="0" Style="{StaticResource NavListBox}"
+                         SelectionChanged="SectionList_SelectionChanged">
+                    <ListBoxItem Content="일반" AutomationProperties.AutomationId="SettingsTabGeneral" />
+                    <ListBoxItem Content="로그" AutomationProperties.AutomationId="SettingsTabLogs" />
+                    <ListBoxItem Content="정보" AutomationProperties.AutomationId="SettingsTabAbout" />
+                </ListBox>
+
+                <ScrollViewer Grid.Column="1" Margin="16,0,0,0"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <Grid>
+                        <!-- 일반 -->
+                        <StackPanel x:Name="GeneralPanel">
+                            <TextBlock Text="일반" Style="{StaticResource H2}" FontSize="16" />
+                            <TextBlock Text="앱을 시작할 때 보여줄 화면과 창 크기를 설정합니다."
+                                       Style="{StaticResource Muted}" Margin="0,5,0,0" />
+
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="시작 화면" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock Text="앱을 열었을 때 처음 보여줄 페이지입니다."
+                                               Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button x:Name="StartLastButton" Content="마지막 페이지"
+                                                Style="{StaticResource FilterChip}" Click="StartLast_Click"
+                                                AutomationProperties.AutomationId="StartPageLastButton" />
+                                        <Button x:Name="StartDashboardButton" Content="대시보드"
+                                                Style="{StaticResource FilterChip}" Click="StartDashboard_Click"
+                                                AutomationProperties.AutomationId="StartPageDashboardButton" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                        <TextBlock Text="창 크기" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock Text="마지막으로 사용한 크기를 기억합니다. 기본 크기는 1240 × 780입니다."
+                                                   Style="{StaticResource Muted}" Margin="0,4,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="기본 크기로" Style="{StaticResource GhostButton}"
+                                            Padding="13,7" Click="ResetWindowSize_Click"
+                                            AutomationProperties.AutomationId="ResetWindowSizeButton" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 로그 -->
+                        <StackPanel x:Name="LogPanel" Visibility="Collapsed">
+                            <TextBlock Text="로그" Style="{StaticResource H2}" FontSize="16" />
+                            <TextBlock Text="문제 확인에 필요한 로그만 남기고, 오래된 로그는 자동으로 정리합니다."
+                                       Style="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap" />
+
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="보관 기간" FontWeight="SemiBold" FontSize="13" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button x:Name="Days3Button" Content="3일" Tag="3"
+                                                Style="{StaticResource FilterChip}" Click="LogDays_Click"
+                                                AutomationProperties.AutomationId="LogDays3Button" />
+                                        <Button x:Name="Days7Button" Content="7일" Tag="7"
+                                                Style="{StaticResource FilterChip}" Click="LogDays_Click"
+                                                AutomationProperties.AutomationId="LogDays7Button" />
+                                        <Button x:Name="Days14Button" Content="14일" Tag="14"
+                                                Style="{StaticResource FilterChip}" Click="LogDays_Click"
+                                                AutomationProperties.AutomationId="LogDays14Button" />
+                                        <Button x:Name="Days30Button" Content="30일" Tag="30"
+                                                Style="{StaticResource FilterChip}" Click="LogDays_Click"
+                                                AutomationProperties.AutomationId="LogDays30Button" />
+                                    </WrapPanel>
+
+                                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,16,0,14" />
+
+                                    <TextBlock Text="최대 용량" FontWeight="SemiBold" FontSize="13" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button x:Name="Size2Button" Content="2 MB" Tag="2"
+                                                Style="{StaticResource FilterChip}" Click="LogSize_Click"
+                                                AutomationProperties.AutomationId="LogSize2Button" />
+                                        <Button x:Name="Size5Button" Content="5 MB" Tag="5"
+                                                Style="{StaticResource FilterChip}" Click="LogSize_Click"
+                                                AutomationProperties.AutomationId="LogSize5Button" />
+                                        <Button x:Name="Size10Button" Content="10 MB" Tag="10"
+                                                Style="{StaticResource FilterChip}" Click="LogSize_Click"
+                                                AutomationProperties.AutomationId="LogSize10Button" />
+                                        <Button x:Name="Size20Button" Content="20 MB" Tag="20"
+                                                Style="{StaticResource FilterChip}" Click="LogSize_Click"
+                                                AutomationProperties.AutomationId="LogSize20Button" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                            <TextBlock Text="현재 로그" FontWeight="SemiBold" FontSize="13" />
+                                            <TextBlock x:Name="LogStatsText" Style="{StaticResource Muted}"
+                                                       Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="지금 정리" Style="{StaticResource GhostButton}"
+                                                    Padding="12,7" Click="CleanNow_Click"
+                                                    AutomationProperties.AutomationId="CleanLogsNowButton" />
+                                            <Button Content="로그 폴더" Style="{StaticResource GhostButton}"
+                                                    Padding="12,7" Margin="8,0,0,0" Click="OpenLogFolder_Click" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="이 설정은 다음 실행에도 적용됩니다. 오늘 사용 중인 로그는 삭제하지 않습니다."
+                                               Style="{StaticResource Muted}" FontSize="10.5"
+                                               TextWrapping="Wrap" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 정보 -->
+                        <StackPanel x:Name="AboutPanel" Visibility="Collapsed">
+                            <TextBlock Text="정보" Style="{StaticResource H2}" FontSize="16" />
+                            <TextBlock Text="버전과 데이터 위치, 공식 링크를 확인합니다."
+                                       Style="{StaticResource Muted}" Margin="0,5,0,0" />
+
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="84" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="버전"
+                                               Style="{StaticResource Muted}" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="VersionValue"
+                                               FontWeight="SemiBold" Margin="0,0,0,8" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="빌드"
+                                               Style="{StaticResource Muted}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="BuildValue"
+                                               Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="데이터 위치" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock x:Name="DataPathText" Style="{StaticResource Muted}"
+                                               FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button Content="데이터 폴더" Style="{StaticResource GhostButton}"
+                                                Padding="12,7" Click="OpenDataFolder_Click" />
+                                        <Button Content="설정 파일 위치" Style="{StaticResource GhostButton}"
+                                                Padding="12,7" Margin="8,0,0,0" Click="OpenSettingsFile_Click" />
+                                        <Button Content="로그 폴더" Style="{StaticResource GhostButton}"
+                                                Padding="12,7" Margin="8,0,0,0" Click="OpenLogFolder_Click" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="공식 링크" FontWeight="SemiBold" FontSize="13" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button Content="GitHub 저장소" Style="{StaticResource GhostButton}"
+                                                Padding="12,7" Click="OpenRepo_Click" />
+                                        <Button Content="최신 릴리스" Style="{StaticResource GhostButton}"
+                                                Padding="12,7" Margin="8,0,0,0" Click="OpenReleases_Click" />
+                                        <Button Content="오픈소스 고지" Style="{StaticResource GhostButton}"
+                                                Padding="12,7" Margin="8,0,0,0" Click="OpenNotices_Click" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                        <TextBlock Text="설정 초기화" FontWeight="SemiBold" FontSize="13" />
+                                        <TextBlock Text="창 크기·시작 화면·로그 보관 설정을 기본값으로 되돌립니다."
+                                                   Style="{StaticResource Muted}" Margin="0,4,0,0"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="초기화" Style="{StaticResource GhostButton}"
+                                            Foreground="{StaticResource DangerBrush}" Padding="13,7"
+                                            Click="ResetSettings_Click"
+                                            AutomationProperties.AutomationId="ResetSettingsButton" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- 푸터 -->
+            <Grid Grid.Row="2" Margin="22,14,22,20">
+                <TextBlock x:Name="StatusText" Text="변경 사항은 즉시 저장됩니다."
+                           Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" />
+                <Button Content="닫기" Style="{StaticResource PrimaryButton}"
+                        HorizontalAlignment="Right" Click="Close_Click" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

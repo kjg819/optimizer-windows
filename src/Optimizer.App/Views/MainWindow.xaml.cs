@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using Optimizer.Core.Infrastructure;
 using Optimizer.ViewModels;
 
@@ -49,6 +50,40 @@ public partial class MainWindow : Window
     /// <summary>개발/검증용: 페이지 스크롤 위치를 이동한다.</summary>
     public void ScrollPage(double offset) => PageScroll.ScrollToVerticalOffset(offset);
 
+    /// <summary>설정 창에서 창 크기를 기본값으로 되돌릴 때 사용한다.</summary>
+    public void ResetWindowSize()
+    {
+        WindowState = WindowState.Normal;
+
+        var work = SystemParameters.WorkArea;
+        var width = Math.Min(1240, Math.Max(MinWidth, work.Width));
+        var height = Math.Min(780, Math.Max(MinHeight, work.Height));
+
+        Width = width;
+        Height = height;
+        Left = work.Left + Math.Max(0, (work.Width - width) / 2);
+        Top = work.Top + Math.Max(0, (work.Height - height) / 2);
+    }
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.OemComma && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            e.Handled = true;
+            OpenSettings();
+        }
+    }
+
+    private void OpenSettings()
+    {
+        new SettingsDialog(this)
+        {
+            Owner = this
+        }.ShowDialog();
+    }
+
     private void ApplySettings()
     {
         // 작은 화면(높은 배율)에서 창이 화면 밖으로 나가지 않도록 작업 영역에 맞춘다.
@@ -61,7 +96,14 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(_settings.LastPage))
         {
-            SelectPage(_settings.LastPage);
+            var startPage = string.Equals(_settings.StartPage, "dashboard", StringComparison.OrdinalIgnoreCase)
+                ? "dashboard"
+                : _settings.LastPage;
+
+            if (!string.IsNullOrWhiteSpace(startPage))
+            {
+                SelectPage(startPage);
+            }
         }
 
         if (_settings.Maximized)

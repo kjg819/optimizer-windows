@@ -13,8 +13,30 @@ public sealed class AppSettings
 
     public string LastPage { get; set; } = "dashboard";
 
+    /// <summary>시작 화면. "last"면 마지막 페이지, "dashboard"면 항상 대시보드.</summary>
+    public string StartPage { get; set; } = "last";
+
+    /// <summary>로그 보관 기간(일).</summary>
+    public int LogRetentionDays { get; set; } = 7;
+
+    /// <summary>로그 폴더 최대 크기(바이트).</summary>
+    public long LogMaxBytes { get; set; } = 5L * 1024 * 1024;
+
     /// <summary>성능 최적화 프리셋 적용 전에 복원 지점을 자동 생성할지.</summary>
     public bool CreateRestorePointBeforeApply { get; set; } = true;
+
+    /// <summary>잘못된 값이 들어와도 앱이 안전하게 동작하도록 범위를 맞춘다.</summary>
+    public void Normalize()
+    {
+        WindowWidth = Math.Clamp(WindowWidth, 800, 10000);
+        WindowHeight = Math.Clamp(WindowHeight, 400, 10000);
+        LogRetentionDays = Math.Clamp(LogRetentionDays, 1, 90);
+        LogMaxBytes = Math.Clamp(LogMaxBytes, 1024 * 1024, 100L * 1024 * 1024);
+
+        StartPage = string.Equals(StartPage, "dashboard", StringComparison.OrdinalIgnoreCase)
+            ? "dashboard"
+            : "last";
+    }
 
     /// <summary>현재 값을 읽어 일부만 바꾼 뒤 저장한다(다른 화면의 설정을 덮어쓰지 않음).</summary>
     public static void Update(Action<AppSettings> mutate)
@@ -34,7 +56,9 @@ public sealed class AppSettings
             }
 
             var json = File.ReadAllText(AppPaths.SettingsFile);
-            return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            var settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            settings.Normalize();
+            return settings;
         }
         catch (Exception ex)
         {
@@ -47,6 +71,7 @@ public sealed class AppSettings
     {
         try
         {
+            Normalize();
             AppPaths.EnsureCreated();
             var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
 
