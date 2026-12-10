@@ -50,6 +50,7 @@ public partial class SettingsDialog : Window
     {
         _loading = true;
         UpdateStartChips();
+        UpdateStartSizeChips();
         UpdateLogChips();
         _loading = false;
     }
@@ -98,6 +99,39 @@ public partial class SettingsDialog : Window
         var dashboard = string.Equals(_settings.StartPage, "dashboard", StringComparison.OrdinalIgnoreCase);
         SetChip(StartLastButton, !dashboard);
         SetChip(StartDashboardButton, dashboard);
+    }
+
+    private void StartSizeLast_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.StartSize = "last";
+        AppSettings.Update(settings => settings.StartSize = "last");
+        UpdateStartSizeChips();
+        StatusText.Text = "시작 크기를 마지막 크기로 설정했습니다.";
+    }
+
+    private void StartSizeMonitor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.StartSize = "monitor";
+        AppSettings.Update(settings => settings.StartSize = "monitor");
+        UpdateStartSizeChips();
+        StatusText.Text = "시작 크기를 자동(권장 크기)으로 설정했습니다. 다음 실행부터 적용됩니다.";
+    }
+
+    private void UpdateStartSizeChips()
+    {
+        var monitor = string.Equals(_settings.StartSize, "monitor", StringComparison.OrdinalIgnoreCase);
+        SetChip(StartSizeLastButton, !monitor);
+        SetChip(StartSizeMonitorButton, monitor);
     }
 
     private void LogDays_Click(object sender, RoutedEventArgs e)
@@ -209,10 +243,20 @@ public partial class SettingsDialog : Window
 
         if (string.Equals(tag, "fit", StringComparison.OrdinalIgnoreCase))
         {
-            var work = SystemParameters.WorkArea;
-            width = work.Width;
-            height = work.Height;
-            _owner?.FitWindowToWorkArea();
+            if (_owner is not null)
+            {
+                _owner.ApplyRecommendedWindowSize();
+                width = _owner.Width;
+                height = _owner.Height;
+            }
+            else
+            {
+                var monitor = MonitorLayout.Get(this);
+                var recommended = WindowSizeAdvisor.Recommend(
+                    monitor.WorkArea.Width, monitor.WorkArea.Height, 1024, 480);
+                width = recommended.Width;
+                height = recommended.Height;
+            }
         }
         else
         {
@@ -250,18 +294,26 @@ public partial class SettingsDialog : Window
 
     private void RefreshWindowSize()
     {
-        var work = SystemParameters.WorkArea;
+        Window window = _owner is not null ? _owner : this;
+        var monitor = MonitorLayout.Get(window);
         var maximized = _owner is { WindowState: WindowState.Maximized };
+        var work = monitor.WorkArea;
 
         var width = maximized ? work.Width : _owner?.Width ?? _settings.WindowWidth;
         var height = maximized ? work.Height : _owner?.Height ?? _settings.WindowHeight;
 
         WindowSizeText.Text = $"현재 {width:0} × {height:0}";
+        MonitorText.Text = $"감지된 모니터: {monitor.PixelWidth:N0} × {monitor.PixelHeight:N0} · " +
+                           $"작업 영역 {work.Width:0} × {work.Height:0}";
+
+        var recommended = WindowSizeAdvisor.Recommend(
+            work.Width, work.Height, _owner?.MinWidth ?? 1024, _owner?.MinHeight ?? 480);
+        RecommendedText.Text = $"자동 권장 크기: {recommended.Width:0} × {recommended.Height:0}";
 
         SetChip(PresetMinimumButton, Near(width, 1024) && Near(height, 480));
         SetChip(PresetDefaultButton, Near(width, 1240) && Near(height, 780));
         SetChip(PresetWideButton, Near(width, 1440) && Near(height, 900));
-        SetChip(PresetFitButton, Near(width, work.Width) && Near(height, work.Height));
+        SetChip(PresetFitButton, Near(width, recommended.Width) && Near(height, recommended.Height));
     }
 
     private static bool Near(double value, double expected) => Math.Abs(value - expected) < 2;

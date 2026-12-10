@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using Optimizer.Core.Infrastructure;
+using Optimizer.Infrastructure;
 using Optimizer.ViewModels;
 
 namespace Optimizer.Views;
@@ -53,9 +54,14 @@ public partial class MainWindow : Window
     /// <summary>지정한 크기로 창을 조정한다. 화면 작업 영역을 넘지 않게 한다.</summary>
     public void ApplyWindowSize(double width, double height)
     {
+        var work = MonitorLayout.Get(this).WorkArea;
+        ApplyWindowSize(width, height, work);
+    }
+
+    private void ApplyWindowSize(double width, double height, Rect work)
+    {
         WindowState = WindowState.Normal;
 
-        var work = SystemParameters.WorkArea;
         var maxWidth = Math.Max(MinWidth, work.Width);
         var maxHeight = Math.Max(MinHeight, work.Height);
         var actualWidth = Math.Clamp(width, MinWidth, maxWidth);
@@ -67,11 +73,12 @@ public partial class MainWindow : Window
         Top = work.Top + Math.Max(0, (work.Height - actualHeight) / 2);
     }
 
-    /// <summary>작업 표시줄을 제외한 화면 영역에 맞춘다.</summary>
-    public void FitWindowToWorkArea()
+    /// <summary>모니터 작업 영역에서 권장 크기를 계산해 적용한다.</summary>
+    public void ApplyRecommendedWindowSize()
     {
-        var work = SystemParameters.WorkArea;
-        ApplyWindowSize(work.Width, work.Height);
+        var work = MonitorLayout.Get(this).WorkArea;
+        var (width, height) = WindowSizeAdvisor.Recommend(work.Width, work.Height, MinWidth, MinHeight);
+        ApplyWindowSize(width, height, work);
     }
 
     /// <summary>설정 창에서 창 크기를 기본값으로 되돌릴 때 사용한다.</summary>
@@ -99,12 +106,20 @@ public partial class MainWindow : Window
     private void ApplySettings()
     {
         // 작은 화면(높은 배율)에서 창이 화면 밖으로 나가지 않도록 작업 영역에 맞춘다.
-        var work = SystemParameters.WorkArea;
+        var work = MonitorLayout.Get(this).WorkArea;
         var maxWidth = Math.Max(MinWidth, work.Width);
         var maxHeight = Math.Max(MinHeight, work.Height);
 
         Width = Math.Clamp(_settings.WindowWidth, MinWidth, maxWidth);
         Height = Math.Clamp(_settings.WindowHeight, MinHeight, maxHeight);
+
+        if (!_settings.Maximized &&
+            string.Equals(_settings.StartSize, "monitor", StringComparison.OrdinalIgnoreCase))
+        {
+            var (recommendedWidth, recommendedHeight) =
+                WindowSizeAdvisor.Recommend(work.Width, work.Height, MinWidth, MinHeight);
+            ApplyWindowSize(recommendedWidth, recommendedHeight, work);
+        }
 
         if (!string.IsNullOrWhiteSpace(_settings.LastPage))
         {

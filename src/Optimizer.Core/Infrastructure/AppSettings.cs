@@ -16,6 +16,9 @@ public sealed class AppSettings
     /// <summary>시작 화면. "last"면 마지막 페이지, "dashboard"면 항상 대시보드.</summary>
     public string StartPage { get; set; } = "last";
 
+    /// <summary>시작 크기. "last"면 마지막 크기, "monitor"면 현재 모니터 작업 영역.</summary>
+    public string StartSize { get; set; } = "last";
+
     /// <summary>로그 보관 기간(일).</summary>
     public int LogRetentionDays { get; set; } = 7;
 
@@ -35,6 +38,10 @@ public sealed class AppSettings
 
         StartPage = string.Equals(StartPage, "dashboard", StringComparison.OrdinalIgnoreCase)
             ? "dashboard"
+            : "last";
+
+        StartSize = string.Equals(StartSize, "monitor", StringComparison.OrdinalIgnoreCase)
+            ? "monitor"
             : "last";
     }
 

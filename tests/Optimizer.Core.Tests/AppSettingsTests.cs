@@ -13,7 +13,8 @@ public sealed class AppSettingsTests
             WindowHeight = 100,
             LogRetentionDays = 0,
             LogMaxBytes = 1,
-            StartPage = "something"
+            StartPage = "something",
+            StartSize = "something"
         };
 
         settings.Normalize();
@@ -23,6 +24,7 @@ public sealed class AppSettingsTests
         Assert.Equal(1, settings.LogRetentionDays);
         Assert.Equal(1024 * 1024, settings.LogMaxBytes);
         Assert.Equal("last", settings.StartPage);
+        Assert.Equal("last", settings.StartSize);
     }
 
     [Fact]
@@ -44,6 +46,7 @@ public sealed class AppSettingsTests
         Assert.Equal(30, settings.LogRetentionDays);
         Assert.Equal(10L * 1024 * 1024, settings.LogMaxBytes);
         Assert.Equal("dashboard", settings.StartPage);
+        Assert.Equal("last", settings.StartSize);
     }
 
     [Fact]
@@ -54,6 +57,7 @@ public sealed class AppSettingsTests
         Assert.Equal(7, settings.LogRetentionDays);
         Assert.Equal(5L * 1024 * 1024, settings.LogMaxBytes);
         Assert.Equal("last", settings.StartPage);
+        Assert.Equal("last", settings.StartSize);
         Assert.True(settings.CreateRestorePointBeforeApply);
     }
 }
