@@ -123,6 +123,17 @@
 
 ---
 
+## v15 — CI 추가 ✅ 완료
+
+- GitHub Actions 워크플로 추가 (`.github/workflows/ci.yml`)
+  - `main` push / PR / 수동 실행
+  - Windows 러너에서 **Release 빌드 → 테스트 80개 → 단일 파일 publish 검증**
+  - 동시 실행 취소, 20분 제한, 최소 권한(`contents: read`)
+- 첫 실행 성공(1분 47초), README에 CI 배지 추가
+- 액션은 최신 메이저(`checkout@v7`, `setup-dotnet@v6`) 사용
+
+---
+
 ## v14 — 빈 상태 · 작은 화면 ✅ 완료
 
 - 시작프로그램: 검색·필터 결과가 없을 때 `조건에 맞는 항목이 없습니다.` 안내
