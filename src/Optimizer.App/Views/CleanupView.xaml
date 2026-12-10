@@ -21,8 +21,8 @@
                            Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                     <TextBlock Text="{Binding DefinitionsVersionText}" Style="{StaticResource Muted}"
-                               FontSize="10.5" VerticalAlignment="Center" />
-                    <Button Content="정의 파일 열기" FontSize="10.5" Margin="10,0,0,0"
+                               FontSize="{DynamicResource FontSize10_5}" VerticalAlignment="Center" />
+                    <Button Content="정의 파일 열기" FontSize="{DynamicResource FontSize10_5}" Margin="10,0,0,0"
                             Command="{Binding OpenDefinitionsCommand}"
                             ToolTip="%LOCALAPPDATA%\Optimizer\definitions\cleanup.json">
                         <Button.Style>
@@ -55,7 +55,7 @@
                         Click="OnFindLargeFilesClick"
                         AutomationProperties.AutomationId="FindLargeFilesButton"
                         ToolTip="드라이브에서 큰 파일을 읽기 전용으로 찾습니다." />
-                <Button Content="안전" FontSize="12" Padding="12,6"
+                <Button Content="안전" FontSize="{DynamicResource FontSize12}" Padding="12,6"
                         Margin="8,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Safe"
                         AutomationProperties.AutomationId="PresetSafeButton"
                         ToolTip="현재 화면에 보이는 항목 중 기본 선택 + 위험도 낮음 항목만 선택합니다.">
@@ -71,7 +71,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Content="표준" FontSize="12" Padding="12,6"
+                <Button Content="표준" FontSize="{DynamicResource FontSize12}" Padding="12,6"
                         Margin="4,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Standard"
                         AutomationProperties.AutomationId="PresetStandardButton"
                         ToolTip="현재 화면에 보이는 항목 중 기본으로 권장되는 항목을 선택합니다.">
@@ -87,7 +87,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Content="최대" FontSize="12" Padding="12,6"
+                <Button Content="최대" FontSize="{DynamicResource FontSize12}" Padding="12,6"
                         Margin="4,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Max"
                         AutomationProperties.AutomationId="PresetMaxButton"
                         ToolTip="현재 화면에 보이는 항목 중 선택 가능한 모든 항목을 선택합니다. 위험 항목이 포함될 수 있습니다.">
@@ -137,7 +137,7 @@
                 </Style>
             </Border.Style>
             <TextBlock Text="{Binding DefinitionsWarning}" Foreground="{StaticResource WarningBrush}"
-                       FontSize="11.5" TextWrapping="Wrap" />
+                       FontSize="{DynamicResource FontSize11_5}" TextWrapping="Wrap" />
         </Border>
 
         <!-- 상태 -->
@@ -167,7 +167,7 @@
                              Maximum="100" VerticalAlignment="Center"
                              Value="{Binding ProgressPercent, Mode=OneWay}" />
                 <TextBlock Grid.Column="1" Text="{Binding ProgressText}" Style="{StaticResource Muted}"
-                           FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center" />
+                           FontSize="{DynamicResource FontSize11}" Margin="10,0,0,0" VerticalAlignment="Center" />
             </Grid>
         </StackPanel>
 
@@ -294,7 +294,7 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock Text="{Binding Initial}" FontSize="13" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding Initial}" FontSize="{DynamicResource FontSize13}" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextMutedBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
@@ -306,10 +306,10 @@
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Body}"
                                                FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}"
-                                               FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                               FontSize="{DynamicResource FontSize11_5}" TextWrapping="Wrap" Margin="0,3,0,0" />
 
                                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                        <TextBlock Text="{Binding EffectNote}" FontSize="11"
+                                        <TextBlock Text="{Binding EffectNote}" FontSize="{DynamicResource FontSize11}"
                                                    Foreground="{StaticResource WarningBrush}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -323,11 +323,11 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <TextBlock Text="{Binding Message}" Style="{StaticResource Muted}"
-                                                   FontSize="11" Margin="8,0,0,0" />
+                                                   FontSize="{DynamicResource FontSize11}" Margin="8,0,0,0" />
                                     </StackPanel>
 
                                     <Button Content="세부 정보" Tag="{Binding}" Click="OnShowDetailsClick"
-                                            HorizontalAlignment="Left" Margin="0,4,0,0" FontSize="11"
+                                            HorizontalAlignment="Left" Margin="0,4,0,0" FontSize="{DynamicResource FontSize11}"
                                             Cursor="Hand" ToolTip="이 항목에 포함된 파일 목록을 봅니다.">
                                         <Button.Style>
                                             <Style TargetType="Button">
@@ -369,7 +369,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
-                                    <TextBlock Text="관리자" FontSize="10.5" Foreground="{StaticResource WarningBrush}" />
+                                    <TextBlock Text="관리자" FontSize="{DynamicResource FontSize10_5}" Foreground="{StaticResource WarningBrush}" />
                                 </Border>
 
                                 <StackPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -388,7 +388,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <TextBlock Text="{Binding FileCountText}" Style="{StaticResource Muted}"
-                                               FontSize="11" HorizontalAlignment="Right" Margin="0,2,0,0" />
+                                               FontSize="{DynamicResource FontSize11}" HorizontalAlignment="Right" Margin="0,2,0,0" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -399,7 +399,7 @@
             <!-- 드라이브 + 실행 -->
             <Border Grid.Column="1" Style="{StaticResource Card}" VerticalAlignment="Top">
                 <StackPanel>
-                    <TextBlock Text="시스템 드라이브" Style="{StaticResource H2}" FontSize="14" />
+                    <TextBlock Text="시스템 드라이브" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize14}" />
 
                     <Grid Width="150" Height="150" Margin="0,14,0,0" HorizontalAlignment="Center">
                         <controls:RingGauge Value="{Binding DriveUsedPercent}" Thickness="10"
@@ -407,7 +407,7 @@
                                             TrackBrush="{StaticResource TrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="{Binding DriveUsedPercent, StringFormat={}{0:0}%}"
-                                       FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                       FontSize="{DynamicResource FontSize24}" FontWeight="SemiBold" HorizontalAlignment="Center" />
                             <TextBlock Text="{Binding DriveName}" Style="{StaticResource MetricLabel}"
                                        HorizontalAlignment="Center" Margin="0,2,0,0" />
                         </StackPanel>
@@ -416,7 +416,7 @@
                     <TextBlock Text="{Binding DriveFreeText}" Style="{StaticResource Body}"
                                HorizontalAlignment="Center" Margin="0,12,0,0" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding DriveTotalText}" Style="{StaticResource Muted}"
-                               HorizontalAlignment="Center" Margin="0,3,0,0" FontSize="11.5" />
+                               HorizontalAlignment="Center" Margin="0,3,0,0" FontSize="{DynamicResource FontSize11_5}" />
 
                     <!-- 드라이브가 2개 이상일 때 전체 목록 표시 -->
                     <StackPanel>
@@ -433,9 +433,9 @@
                         <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,14,0,12" />
 
                         <Grid>
-                            <TextBlock Text="모든 드라이브" Style="{StaticResource Muted}" FontSize="11" />
+                            <TextBlock Text="모든 드라이브" Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11}" />
                             <TextBlock Text="휴지통은 전체 드라이브" Style="{StaticResource Muted}"
-                                       FontSize="10.5" HorizontalAlignment="Right" />
+                                       FontSize="{DynamicResource FontSize10_5}" HorizontalAlignment="Right" />
                         </Grid>
 
                         <ItemsControl ItemsSource="{Binding Drives}" Margin="0,10,0,0">
@@ -443,14 +443,14 @@
                                 <DataTemplate>
                                     <StackPanel Margin="0,0,0,10">
                                         <Grid>
-                                            <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSize11_5}" FontWeight="SemiBold" />
                                             <TextBlock Text="{Binding FreeText}" Style="{StaticResource Muted}"
-                                                       FontSize="10.5" HorizontalAlignment="Right" />
+                                                       FontSize="{DynamicResource FontSize10_5}" HorizontalAlignment="Right" />
                                         </Grid>
                                         <ProgressBar Style="{StaticResource SlimProgress}" Height="4"
                                                      Value="{Binding UsedPercent, Mode=OneWay}" Margin="0,4,0,0" />
                                         <TextBlock Text="{Binding RecycleText}" Style="{StaticResource Muted}"
-                                                   FontSize="10.5" Margin="0,4,0,0" />
+                                                   FontSize="{DynamicResource FontSize10_5}" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -460,12 +460,12 @@
                     <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,16,0,14" />
 
                     <Grid>
-                        <TextBlock Text="스캔된 정리 가능 용량" Style="{StaticResource Muted}" FontSize="11.5" />
+                        <TextBlock Text="스캔된 정리 가능 용량" Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}" />
                         <TextBlock Text="{Binding ScannedSizeText}" Style="{StaticResource Body}"
                                    FontWeight="SemiBold" HorizontalAlignment="Right" />
                     </Grid>
 
-                    <TextBlock Text="{Binding ScanScopeText}" FontSize="10.5" Margin="0,4,0,0">
+                    <TextBlock Text="{Binding ScanScopeText}" FontSize="{DynamicResource FontSize10_5}" Margin="0,4,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -480,7 +480,7 @@
 
                     <TextBlock Text="{Binding SelectedCountText}" Style="{StaticResource Muted}"
                                Margin="0,10,0,0" />
-                    <TextBlock Text="{Binding SelectedSizeText}" Style="{StaticResource H2}" FontSize="20"
+                    <TextBlock Text="{Binding SelectedSizeText}" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize20}"
                                Margin="0,4,0,0" />
 
                     <Button Content="선택 항목 삭제" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0"
@@ -488,7 +488,7 @@
                             Command="{Binding CleanCommand}" IsEnabled="{Binding CanInteract}" />
 
                     <TextBlock Text="{Binding LastResult}"
-                               FontSize="11.5" TextWrapping="Wrap" Margin="0,12,0,0">
+                               FontSize="{DynamicResource FontSize11_5}" TextWrapping="Wrap" Margin="0,12,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -522,16 +522,16 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Column="0" Text="정리하지 못한 파일" FontSize="11.5" FontWeight="SemiBold"
+                                <TextBlock Grid.Column="0" Text="정리하지 못한 파일" FontSize="{DynamicResource FontSize11_5}" FontWeight="SemiBold"
                                            Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Content="세부 정보" FontSize="11" Padding="10,3"
+                                <Button Grid.Column="1" Content="세부 정보" FontSize="{DynamicResource FontSize11}" Padding="10,3"
                                         Style="{StaticResource GhostButton}"
                                         Click="OnShowFailureDetailsClick"
                                         AutomationProperties.AutomationId="CleanupFailureDetailsButton"
                                         ToolTip="정리하지 못한 파일의 이름·이유·위치를 확인합니다." />
                             </Grid>
                             <TextBlock Text="{Binding SkipDetail}" Style="{StaticResource Muted}"
-                                       FontSize="11" TextWrapping="Wrap" LineHeight="18"
+                                       FontSize="{DynamicResource FontSize11}" TextWrapping="Wrap" LineHeight="18"
                                        Margin="0,5,0,0" />
                         </StackPanel>
                     </Border>

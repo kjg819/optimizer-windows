@@ -12,7 +12,7 @@
         Background="{StaticResource BackgroundBrush}"
         Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
-        FontSize="13"
+        FontSize="{DynamicResource FontSize13}"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Ideal"
         SnapsToDevicePixels="True"
@@ -38,11 +38,11 @@
                 <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
                     <Image Source="/Assets/Optimizer.ico" Width="22" Height="22"
                            RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock Text="Optimizer" Margin="10,0,0,0" FontSize="13.5" FontWeight="SemiBold"
+                    <TextBlock Text="Optimizer" Margin="10,0,0,0" FontSize="{DynamicResource FontSize13_5}" FontWeight="SemiBold"
                                VerticalAlignment="Center" />
                     <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="4" Padding="6,1"
                             Margin="8,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding VersionText}" FontSize="10.5"
+                        <TextBlock Text="{Binding VersionText}" FontSize="{DynamicResource FontSize10_5}"
                                    Foreground="{StaticResource TextMutedBrush}" />
                     </Border>
                 </StackPanel>
@@ -54,7 +54,7 @@
                             ToolTip="설정 (Ctrl+,)"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
                         <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                   FontSize="15" />
+                                   FontSize="{DynamicResource FontSize15}" />
                     </Button>
 
                     <Button x:Name="MinimizeButton" Style="{StaticResource TitleBarButton}"
@@ -116,7 +116,7 @@
                                  SelectedItem="{Binding SelectedNav}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Title}" FontSize="13"
+                                    <TextBlock Text="{Binding Title}" FontSize="{DynamicResource FontSize13}"
                                                Foreground="{Binding Foreground,
                                                           RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
                                 </DataTemplate>
@@ -138,7 +138,7 @@
                                         </Style>
                                     </Ellipse.Style>
                                 </Ellipse>
-                                <TextBlock Text="{Binding AdminBadge}" Margin="8,0,0,0" FontSize="11.5"
+                                <TextBlock Text="{Binding AdminBadge}" Margin="8,0,0,0" FontSize="{DynamicResource FontSize11_5}"
                                            Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>

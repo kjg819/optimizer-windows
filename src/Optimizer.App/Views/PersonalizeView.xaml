@@ -28,7 +28,7 @@
 
         <Border Style="{StaticResource Card}" Padding="16,13" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="{Binding AppliedText}" Style="{StaticResource H2}" FontSize="18" />
+                <TextBlock Text="{Binding AppliedText}" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize18}" />
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Muted}"
                            Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="720" HorizontalAlignment="Left" />
             </StackPanel>
@@ -50,10 +50,10 @@
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource Body}"
                                            FontWeight="SemiBold" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}"
-                                           FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                           FontSize="{DynamicResource FontSize11_5}" TextWrapping="Wrap" Margin="0,3,0,0" />
 
                                 <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                    <TextBlock Text="{Binding EffectNote}" FontSize="11"
+                                    <TextBlock Text="{Binding EffectNote}" FontSize="{DynamicResource FontSize11}"
                                                Foreground="{StaticResource WarningBrush}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -67,7 +67,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <TextBlock Text="{Binding LastMessage}" Style="{StaticResource Muted}"
-                                               FontSize="11" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                                               FontSize="{DynamicResource FontSize11}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
 
@@ -85,7 +85,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock Text="관리자" FontSize="10.5" Foreground="{StaticResource WarningBrush}" />
+                                <TextBlock Text="관리자" FontSize="{DynamicResource FontSize10_5}" Foreground="{StaticResource WarningBrush}" />
                             </Border>
 
                             <Border Grid.Column="2" CornerRadius="6" Padding="10,4" VerticalAlignment="Center"
@@ -100,7 +100,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock Text="{Binding StateText}" FontSize="11.5" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StateText}" FontSize="{DynamicResource FontSize11_5}" VerticalAlignment="Center">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
@@ -114,7 +114,7 @@
                                 </TextBlock>
                             </Border>
 
-                            <Button Grid.Column="3" Content="{Binding ActionText}" Padding="14,6" FontSize="12"
+                            <Button Grid.Column="3" Content="{Binding ActionText}" Padding="14,6" FontSize="{DynamicResource FontSize12}"
                                     MinWidth="76" VerticalAlignment="Center"
                                     Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     CommandParameter="{Binding}">

@@ -33,16 +33,16 @@
 
                 <Border x:Name="IconBorder" Width="38" Height="38" CornerRadius="19"
                         Background="{StaticResource ChipWarningBg}" VerticalAlignment="Top">
-                    <TextBlock x:Name="IconText" Text="!" FontSize="21" FontWeight="Bold"
+                    <TextBlock x:Name="IconText" Text="!" FontSize="{DynamicResource FontSize21}" FontWeight="Bold"
                                Foreground="{StaticResource WarningBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
 
                 <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="TitleText" Style="{StaticResource H2}" FontSize="17"
+                    <TextBlock x:Name="TitleText" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize17}"
                                TextWrapping="Wrap" />
                     <TextBlock Text="확인 후 진행하세요." Style="{StaticResource Muted}"
-                               FontSize="11" Margin="0,3,0,0" />
+                               FontSize="{DynamicResource FontSize11}" Margin="0,3,0,0" />
                 </StackPanel>
 
                 <Button Grid.Column="2" Content="✕" Style="{StaticResource TitleBarButton}"
@@ -51,13 +51,13 @@
 
             <!-- 본문 -->
             <StackPanel Grid.Row="1" Margin="22,16,22,0">
-                <TextBlock x:Name="MessageText" Style="{StaticResource Body}" FontSize="13"
+                <TextBlock x:Name="MessageText" Style="{StaticResource Body}" FontSize="{DynamicResource FontSize13}"
                            TextWrapping="Wrap" LineHeight="21" />
 
                 <Border x:Name="DetailBorder" Background="{StaticResource SurfaceAltBrush}"
                         BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                         CornerRadius="7" Padding="12,10" Margin="0,14,0,0">
-                    <TextBlock x:Name="DetailText" Style="{StaticResource Muted}" FontSize="11.5"
+                    <TextBlock x:Name="DetailText" Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}"
                                TextWrapping="Wrap" LineHeight="18" />
                 </Border>
             </StackPanel>
@@ -65,7 +65,7 @@
             <!-- 버튼 -->
             <Grid Grid.Row="2" Margin="22,20,22,20">
                 <TextBlock Text="Esc = 닫기" Style="{StaticResource Muted}"
-                           FontSize="10.5" VerticalAlignment="Center" />
+                           FontSize="{DynamicResource FontSize10_5}" VerticalAlignment="Center" />
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="NoButton" Content="아니요" Style="{StaticResource GhostButton}"

@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="Optimizer.Views.StartupView"
+<UserControl x:Class="Optimizer.Views.StartupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              PreviewKeyDown="OnPreviewKeyDown"
@@ -161,11 +161,11 @@
                     </Style>
                 </Button.Style>
                 <StackPanel>
-                    <TextBlock Text="전체 시작프로그램" FontSize="11.5"
+                    <TextBlock Text="전체 시작프로그램" FontSize="{DynamicResource FontSize11_5}"
                                Foreground="{StaticResource TextMutedBrush}" />
-                    <TextBlock Text="{Binding TotalCount}" FontSize="26" FontWeight="SemiBold"
+                    <TextBlock Text="{Binding TotalCount}" FontSize="{DynamicResource FontSize26}" FontWeight="SemiBold"
                                Foreground="{StaticResource AccentBrush}" Margin="0,2,0,0" />
-                    <TextBlock Text="등록된 항목" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="등록된 항목" FontSize="{DynamicResource FontSize10_5}" Foreground="{StaticResource TextMutedBrush}" />
                 </StackPanel>
             </Button>
 
@@ -193,10 +193,10 @@
                     </Style>
                 </Button.Style>
                 <StackPanel>
-                    <TextBlock Text="사용 중" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
-                    <TextBlock Text="{Binding EnabledCount}" FontSize="26" FontWeight="SemiBold"
+                    <TextBlock Text="사용 중" FontSize="{DynamicResource FontSize11_5}" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding EnabledCount}" FontSize="{DynamicResource FontSize26}" FontWeight="SemiBold"
                                Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
-                    <TextBlock Text="로그인 시 실행" FontSize="10.5"
+                    <TextBlock Text="로그인 시 실행" FontSize="{DynamicResource FontSize10_5}"
                                Foreground="{StaticResource TextMutedBrush}" />
                 </StackPanel>
             </Button>
@@ -225,10 +225,10 @@
                     </Style>
                 </Button.Style>
                 <StackPanel>
-                    <TextBlock Text="사용 안 함" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
-                    <TextBlock Text="{Binding DisabledCount}" FontSize="26" FontWeight="SemiBold"
+                    <TextBlock Text="사용 안 함" FontSize="{DynamicResource FontSize11_5}" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding DisabledCount}" FontSize="{DynamicResource FontSize26}" FontWeight="SemiBold"
                                Foreground="{StaticResource DangerBrush}" Margin="0,2,0,0" />
-                    <TextBlock Text="실행되지 않음" FontSize="10.5"
+                    <TextBlock Text="실행되지 않음" FontSize="{DynamicResource FontSize10_5}"
                                Foreground="{StaticResource TextMutedBrush}" />
                 </StackPanel>
             </Button>
@@ -246,25 +246,25 @@
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Muted}"
                                TextWrapping="Wrap" HorizontalAlignment="Left" />
                     <TextBlock Text="{Binding ImpactSummaryText}" Style="{StaticResource Muted}"
-                               FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Left" />
+                               FontSize="{DynamicResource FontSize11}" Margin="0,4,0,0" HorizontalAlignment="Left" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="전체 선택" Style="{StaticResource GhostButton}" FontSize="12" Padding="12,6"
+                    <Button Content="전체 선택" Style="{StaticResource GhostButton}" FontSize="{DynamicResource FontSize12}" Padding="12,6"
                             AutomationProperties.AutomationId="SelectAllStartup"
                             Command="{Binding SelectAllCommand}" IsEnabled="{Binding CanInteract}" />
-                    <Button Content="선택 해제" Style="{StaticResource GhostButton}" FontSize="12" Padding="12,6"
+                    <Button Content="선택 해제" Style="{StaticResource GhostButton}" FontSize="{DynamicResource FontSize12}" Padding="12,6"
                             Margin="6,0,0,0" AutomationProperties.AutomationId="ClearStartupSelection"
                             Command="{Binding ClearSelectionCommand}"
                             IsEnabled="{Binding CanInteract}" />
-                    <Button Content="높은 영향 선택" Style="{StaticResource GhostButton}" FontSize="12"
+                    <Button Content="높은 영향 선택" Style="{StaticResource GhostButton}" FontSize="{DynamicResource FontSize12}"
                             Padding="12,6" Margin="6,0,0,0"
                             AutomationProperties.AutomationId="SelectHighImpactStartup"
                             Command="{Binding SelectHighImpactCommand}"
                             IsEnabled="{Binding CanInteract}"
                             ToolTip="사용 중이면서 영향도가 '높음'인 항목만 선택합니다." />
                     <Button Content="{Binding DisableSelectedText}" Style="{StaticResource PrimaryButton}"
-                            FontSize="12" Padding="14,7" Margin="8,0,0,0"
+                            FontSize="{DynamicResource FontSize12}" Padding="14,7" Margin="8,0,0,0"
                             AutomationProperties.AutomationId="BulkDisableStartup"
                             Command="{Binding DisableSelectedCommand}"
                             IsEnabled="{Binding CanDisableSelected}"
@@ -278,7 +278,7 @@
             <Grid Width="220" HorizontalAlignment="Left">
                 <TextBox x:Name="SearchInput" Style="{StaticResource SearchBox}" Padding="10,6,26,6"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Text="이름·경로 검색" FontSize="11.5" Margin="11,0,0,0"
+                <TextBlock Text="이름·경로 검색" FontSize="{DynamicResource FontSize11_5}" Margin="11,0,0,0"
                            Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
                            IsHitTestVisible="False">
                     <TextBlock.Style>
@@ -291,7 +291,7 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <Button Content="✕" Command="{Binding ClearSearchCommand}" FontSize="10"
+                <Button Content="✕" Command="{Binding ClearSearchCommand}" FontSize="{DynamicResource FontSize10}"
                         Width="20" Height="20" Padding="0" HorizontalAlignment="Right"
                         VerticalAlignment="Center" Margin="0,0,4,0">
                     <Button.Style>
@@ -419,14 +419,14 @@
                     <ColumnDefinition Width="64" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="1" Text="프로그램" FontSize="10.5" Margin="38,0,0,0"
+                <TextBlock Grid.Column="1" Text="프로그램" FontSize="{DynamicResource FontSize10_5}" Margin="38,0,0,0"
                            Foreground="{StaticResource TextMutedBrush}" />
-                <TextBlock Grid.Column="2" Text="영향도" FontSize="10.5"
+                <TextBlock Grid.Column="2" Text="영향도" FontSize="{DynamicResource FontSize10_5}"
                            Foreground="{StaticResource TextMutedBrush}"
                            ToolTip="Windows 부팅 진단 기록의 측정값 또는 실행 파일 기준 추정값입니다." />
-                <TextBlock Grid.Column="3" Text="상태" FontSize="10.5"
+                <TextBlock Grid.Column="3" Text="상태" FontSize="{DynamicResource FontSize10_5}"
                            Foreground="{StaticResource TextMutedBrush}" />
-                <TextBlock Grid.Column="4" Text="동작" FontSize="10.5"
+                <TextBlock Grid.Column="4" Text="동작" FontSize="{DynamicResource FontSize10_5}"
                            Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
             </Grid>
         </Border>
@@ -486,7 +486,7 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock Text="{Binding Initial}" FontSize="12" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding Initial}" FontSize="{DynamicResource FontSize12}" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextMutedBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
@@ -497,9 +497,9 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center"
                                             ToolTip="{Binding ToolTipText}">
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Body}"
-                                               FontWeight="SemiBold" FontSize="12.5"
+                                               FontWeight="SemiBold" FontSize="{DynamicResource FontSize12_5}"
                                                TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding InfoText}" FontSize="10.5"
+                                    <TextBlock Text="{Binding InfoText}" FontSize="{DynamicResource FontSize10_5}"
                                                TextTrimming="CharacterEllipsis" Margin="0,1,0,0">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">

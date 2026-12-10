@@ -45,7 +45,7 @@
                 </Style>
             </Border.Style>
 
-            <TextBlock Text="{Binding JournalWarning}" TextWrapping="Wrap" FontSize="11.5"
+            <TextBlock Text="{Binding JournalWarning}" TextWrapping="Wrap" FontSize="{DynamicResource FontSize11_5}"
                        Foreground="{StaticResource WarningBrush}" />
         </Border>
 
@@ -64,7 +64,7 @@
                                             ProgressBrush="{StaticResource AccentBrush}"
                                             TrackBrush="{StaticResource TrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CpuText}" FontSize="26" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding CpuText}" FontSize="{DynamicResource FontSize26}" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" />
                             <TextBlock Text="CPU" Style="{StaticResource MetricLabel}"
                                        HorizontalAlignment="Center" Margin="0,2,0,0" />
@@ -84,7 +84,7 @@
                                             ProgressBrush="{StaticResource SuccessBrush}"
                                             TrackBrush="{StaticResource TrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding MemoryPercentText}" FontSize="26" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding MemoryPercentText}" FontSize="{DynamicResource FontSize26}" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" />
                             <TextBlock Text="메모리" Style="{StaticResource MetricLabel}"
                                        HorizontalAlignment="Center" Margin="0,2,0,0" />
@@ -104,7 +104,7 @@
                                             ProgressBrush="{StaticResource WarningBrush}"
                                             TrackBrush="{StaticResource TrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding DiskFreePercent, StringFormat={}{0:0}%}" FontSize="26"
+                            <TextBlock Text="{Binding DiskFreePercent, StringFormat={}{0:0}%}" FontSize="{DynamicResource FontSize26}"
                                        FontWeight="SemiBold" HorizontalAlignment="Center" />
                             <TextBlock Text="여유" Style="{StaticResource MetricLabel}"
                                        HorizontalAlignment="Center" Margin="0,2,0,0" />
@@ -149,26 +149,26 @@
                         <StackPanel Grid.Row="0" Grid.Column="0">
                             <TextBlock Text="CPU" Style="{StaticResource MetricLabel}" />
                             <TextBlock Text="{Binding CpuText}" Style="{StaticResource Body}"
-                                       FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" />
+                                       FontSize="{DynamicResource FontSize15}" FontWeight="SemiBold" Margin="0,3,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Row="0" Grid.Column="1">
                             <TextBlock Text="메모리" Style="{StaticResource MetricLabel}" />
                             <TextBlock Text="{Binding MemoryText}" Style="{StaticResource Body}"
-                                       FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" />
+                                       FontSize="{DynamicResource FontSize15}" FontWeight="SemiBold" Margin="0,3,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,12,0,0">
                             <TextBlock Text="부팅 후" Style="{StaticResource MetricLabel}" />
                             <TextBlock Text="{Binding UptimeText}" Style="{StaticResource Body}"
-                                       FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" />
+                                       FontSize="{DynamicResource FontSize15}" FontWeight="SemiBold" Margin="0,3,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,12,0,0"
                                     ToolTip="활성 네트워크 어댑터의 실시간 송/수신 속도">
                             <TextBlock Text="네트워크" Style="{StaticResource MetricLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                                 <TextBlock Text="{Binding NetworkDownText}" Style="{StaticResource Body}"
-                                           FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                           FontSize="{DynamicResource FontSize12_5}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding NetworkUpText}" Style="{StaticResource Muted}"
-                                           FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                           FontSize="{DynamicResource FontSize12}" Margin="10,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -177,7 +177,7 @@
                             Padding="12,10" Margin="0,18,0,0">
                         <StackPanel>
                             <TextBlock Text="{Binding OptimizationDetail}" Style="{StaticResource Body}"
-                                       FontSize="12" TextWrapping="Wrap" />
+                                       FontSize="{DynamicResource FontSize12}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -188,7 +188,7 @@
                     <Grid>
                         <TextBlock Text="시스템 정보" Style="{StaticResource H2}" />
                         <Button Content="정보 복사" HorizontalAlignment="Right"
-                                Style="{StaticResource GhostButton}" FontSize="12" Padding="12,6"
+                                Style="{StaticResource GhostButton}" FontSize="{DynamicResource FontSize12}" Padding="12,6"
                                 AutomationProperties.AutomationId="CopySystemInfoButton"
                                 Command="{Binding CopyInfoCommand}"
                                 ToolTip="CPU·GPU·메모리·OS 정보를 클립보드에 복사합니다." />
@@ -246,7 +246,7 @@
                                    Style="{StaticResource Body}" TextWrapping="Wrap" />
                     </Grid>
 
-                    <TextBlock Text="{Binding CopyHint}" FontSize="11" Margin="0,12,0,0"
+                    <TextBlock Text="{Binding CopyHint}" FontSize="{DynamicResource FontSize11}" Margin="0,12,0,0"
                                TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
@@ -292,7 +292,7 @@
                         </Style>
                     </Border.Style>
 
-                    <TextBlock Text="{Binding MaintenanceStateText}" FontSize="11.5" FontWeight="SemiBold">
+                    <TextBlock Text="{Binding MaintenanceStateText}" FontSize="{DynamicResource FontSize11_5}" FontWeight="SemiBold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
@@ -322,10 +322,10 @@
                 <StackPanel Grid.Column="0" Margin="0,0,16,0">
                     <TextBlock Text="최근 크래시" Style="{StaticResource H2}" />
                     <TextBlock Text="{Binding CrashHeadline}" Style="{StaticResource Body}"
-                               FontSize="12.5" FontWeight="SemiBold" Margin="0,5,0,0"
+                               FontSize="{DynamicResource FontSize12_5}" FontWeight="SemiBold" Margin="0,5,0,0"
                                TextWrapping="Wrap" />
                     <TextBlock Text="{Binding CrashDetail}" Style="{StaticResource Muted}"
-                               FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap" />
+                               FontSize="{DynamicResource FontSize11}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <Button Grid.Column="1" Content="이벤트 보기" Style="{StaticResource GhostButton}"

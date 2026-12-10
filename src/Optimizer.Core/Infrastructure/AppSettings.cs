@@ -19,6 +19,9 @@ public sealed class AppSettings
     /// <summary>시작 크기. "last"면 마지막 크기, "monitor"면 현재 모니터 작업 영역.</summary>
     public string StartSize { get; set; } = "last";
 
+    /// <summary>앱 글자 크기. "small", "normal", "large", "xlarge".</summary>
+    public string FontScale { get; set; } = "normal";
+
     /// <summary>로그 보관 기간(일).</summary>
     public int LogRetentionDays { get; set; } = 7;
 
@@ -43,6 +46,14 @@ public sealed class AppSettings
         StartSize = string.Equals(StartSize, "monitor", StringComparison.OrdinalIgnoreCase)
             ? "monitor"
             : "last";
+
+        FontScale = FontScale?.Trim().ToLowerInvariant() switch
+        {
+            "small" => "small",
+            "large" => "large",
+            "xlarge" => "xlarge",
+            _ => "normal"
+        };
     }
 
     /// <summary>현재 값을 읽어 일부만 바꾼 뒤 저장한다(다른 화면의 설정을 덮어쓰지 않음).</summary>

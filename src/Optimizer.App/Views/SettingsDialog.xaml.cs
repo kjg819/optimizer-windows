@@ -51,6 +51,7 @@ public partial class SettingsDialog : Window
         _loading = true;
         UpdateStartChips();
         UpdateStartSizeChips();
+        UpdateFontScaleChips();
         UpdateLogChips();
         _loading = false;
     }
@@ -132,6 +133,43 @@ public partial class SettingsDialog : Window
         var monitor = string.Equals(_settings.StartSize, "monitor", StringComparison.OrdinalIgnoreCase);
         SetChip(StartSizeLastButton, !monitor);
         SetChip(StartSizeMonitorButton, monitor);
+    }
+
+    private void FontSmall_Click(object sender, RoutedEventArgs e) => SetFontScale("small");
+
+    private void FontNormal_Click(object sender, RoutedEventArgs e) => SetFontScale("normal");
+
+    private void FontLarge_Click(object sender, RoutedEventArgs e) => SetFontScale("large");
+
+    private void FontXLarge_Click(object sender, RoutedEventArgs e) => SetFontScale("xlarge");
+
+    private void SetFontScale(string value)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.FontScale = value;
+        AppSettings.Update(settings => settings.FontScale = value);
+        FontScale.Apply(value);
+        UpdateFontScaleChips();
+        StatusText.Text = value switch
+        {
+            "small" => "글자 크기를 작게로 변경했습니다.",
+            "large" => "글자 크기를 크게로 변경했습니다.",
+            "xlarge" => "글자 크기를 아주 크게로 변경했습니다.",
+            _ => "글자 크기를 보통으로 변경했습니다."
+        };
+    }
+
+    private void UpdateFontScaleChips()
+    {
+        var scale = _settings.FontScale;
+        SetChip(FontSmallButton, scale == "small");
+        SetChip(FontNormalButton, scale == "normal");
+        SetChip(FontLargeButton, scale == "large");
+        SetChip(FontXLargeButton, scale == "xlarge");
     }
 
     private void LogDays_Click(object sender, RoutedEventArgs e)
@@ -337,6 +375,7 @@ public partial class SettingsDialog : Window
 
         new AppSettings().Save();
         _settings = AppSettings.Load();
+        FontScale.Apply(_settings.FontScale);
         LoadControls();
         RefreshLogStats();
         RefreshWindowSize();

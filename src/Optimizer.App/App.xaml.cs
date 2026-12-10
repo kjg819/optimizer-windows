@@ -61,6 +61,14 @@ public partial class App : Application
         Core.Infrastructure.Log.CleanupOldLogs(
             startupSettings.LogRetentionDays,
             startupSettings.LogMaxBytes);
+        Optimizer.Infrastructure.FontScale.Apply(startupSettings.FontScale);
+
+        var scaleArg = GetArgument(e.Args, "--font-scale=");
+        if (!string.IsNullOrWhiteSpace(scaleArg))
+        {
+            Optimizer.Infrastructure.FontScale.Apply(scaleArg);
+        }
+
         Core.Infrastructure.Log.Info($"앱 시작 (관리자 권한: {Core.Infrastructure.AdminGuard.IsElevated})");
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;

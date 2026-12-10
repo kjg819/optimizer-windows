@@ -14,7 +14,8 @@ public sealed class AppSettingsTests
             LogRetentionDays = 0,
             LogMaxBytes = 1,
             StartPage = "something",
-            StartSize = "something"
+            StartSize = "something",
+            FontScale = "something"
         };
 
         settings.Normalize();
@@ -25,6 +26,7 @@ public sealed class AppSettingsTests
         Assert.Equal(1024 * 1024, settings.LogMaxBytes);
         Assert.Equal("last", settings.StartPage);
         Assert.Equal("last", settings.StartSize);
+        Assert.Equal("normal", settings.FontScale);
     }
 
     [Fact]
@@ -36,7 +38,8 @@ public sealed class AppSettingsTests
             WindowHeight = 900,
             LogRetentionDays = 30,
             LogMaxBytes = 10L * 1024 * 1024,
-            StartPage = "dashboard"
+            StartPage = "dashboard",
+            FontScale = "large"
         };
 
         settings.Normalize();
@@ -47,6 +50,7 @@ public sealed class AppSettingsTests
         Assert.Equal(10L * 1024 * 1024, settings.LogMaxBytes);
         Assert.Equal("dashboard", settings.StartPage);
         Assert.Equal("last", settings.StartSize);
+        Assert.Equal("large", settings.FontScale);
     }
 
     [Fact]
@@ -58,6 +62,7 @@ public sealed class AppSettingsTests
         Assert.Equal(5L * 1024 * 1024, settings.LogMaxBytes);
         Assert.Equal("last", settings.StartPage);
         Assert.Equal("last", settings.StartSize);
+        Assert.Equal("normal", settings.FontScale);
         Assert.True(settings.CreateRestorePointBeforeApply);
     }
 }

@@ -42,7 +42,7 @@
         <Border Style="{StaticResource Card}" Padding="16,13" Margin="0,0,0,10">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding CountText}" Style="{StaticResource H2}" FontSize="18" />
+                    <TextBlock Text="{Binding CountText}" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize18}" />
                     <TextBlock Text="{Binding LatestText}" Style="{StaticResource Muted}"
                                Margin="12,0,0,0" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" />
@@ -82,7 +82,7 @@
             <StackPanel>
                 <TextBlock Text="새 복원 지점 만들기" Style="{StaticResource Body}" FontWeight="SemiBold" />
                 <TextBlock Text="Windows는 24시간에 1회만 생성을 허용합니다. 오늘 이미 만들었다면 실패할 수 있습니다."
-                           Style="{StaticResource Muted}" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap" />
+                           Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}" Margin="0,4,0,0" TextWrapping="Wrap" />
 
                 <Grid Margin="0,10,0,0">
                     <Grid.ColumnDefinitions>
@@ -91,7 +91,7 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBox Grid.Column="0" Style="{StaticResource SearchBox}" Padding="10,8"
-                             FontSize="12.5" VerticalContentAlignment="Center"
+                             FontSize="{DynamicResource FontSize12_5}" VerticalContentAlignment="Center"
                              Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.AutomationId="RestorePointDescriptionBox"
                              ToolTip="복원 지점 이름" />
@@ -105,7 +105,7 @@
                 </Grid>
 
                 <TextBlock Text="{Binding AutoNote}" Style="{StaticResource Muted}"
-                           FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap" />
+                           FontSize="{DynamicResource FontSize11}" Margin="0,10,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
 
@@ -124,7 +124,7 @@
             <StackPanel>
                 <Grid Margin="0,0,0,10">
                     <TextBlock Text="저장된 복원 지점" Style="{StaticResource Body}" FontWeight="SemiBold" />
-                    <Button Content="모두 삭제" HorizontalAlignment="Right" Padding="12,5" FontSize="11.5"
+                    <Button Content="모두 삭제" HorizontalAlignment="Right" Padding="12,5" FontSize="{DynamicResource FontSize11_5}"
                             Command="{Binding DeleteAllCommand}" IsEnabled="{Binding CanInteract}"
                             AutomationProperties.AutomationId="DeleteAllRestorePointsButton"
                             ToolTip="모든 복원 지점을 삭제합니다. 되돌릴 수 없습니다.">
@@ -168,15 +168,15 @@
                                     <Border Grid.Column="0" Background="{StaticResource AccentSoftBrush}"
                                             CornerRadius="6" Padding="8,3" VerticalAlignment="Center"
                                             Margin="0,0,10,0">
-                                        <TextBlock Text="{Binding SequenceNumber}" FontSize="11"
+                                        <TextBlock Text="{Binding SequenceNumber}" FontSize="{DynamicResource FontSize11}"
                                                    Foreground="{StaticResource AccentBrush}" />
                                     </Border>
 
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="{Binding Description}" Style="{StaticResource Body}"
-                                                   FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                                   FontSize="{DynamicResource FontSize12_5}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding CreatedText}" Style="{StaticResource Muted}"
-                                                   FontSize="11" Margin="0,2,0,0" />
+                                                   FontSize="{DynamicResource FontSize11}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -185,7 +185,7 @@
                 </ItemsControl>
 
                 <TextBlock Text="복원 지점으로 되돌리려면 Windows 설정이나 복구 모드의 '시스템 복원'을 사용하세요. 이 앱은 지점 생성·조회·삭제만 담당합니다."
-                           Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0"
+                           Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11}" Margin="0,10,0,0"
                            TextWrapping="Wrap" />
             </StackPanel>
         </Border>
@@ -197,7 +197,7 @@
                     <StackPanel>
                         <TextBlock Text="변경 이력" Style="{StaticResource H2}" />
                         <TextBlock Text="이 앱으로 바꾼 값입니다. 항목별로 적용 전 값으로 되돌릴 수 있습니다."
-                                   Style="{StaticResource Muted}" FontSize="11.5" Margin="0,4,0,0"
+                                   Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}" Margin="0,4,0,0"
                                    TextWrapping="Wrap" />
                     </StackPanel>
                     <TextBlock Text="{Binding ChangeCountText}" Style="{StaticResource Muted}"
@@ -232,12 +232,12 @@
                                     <StackPanel Grid.Column="0" Margin="0,0,12,0">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="{Binding Title}" Style="{StaticResource Body}"
-                                                       FontWeight="SemiBold" FontSize="12.5"
+                                                       FontWeight="SemiBold" FontSize="{DynamicResource FontSize12_5}"
                                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
 
                                             <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="5"
                                                     Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding BadgeText}" FontSize="10"
+                                                <TextBlock Text="{Binding BadgeText}" FontSize="{DynamicResource FontSize10}"
                                                            Foreground="{StaticResource AccentBrush}" />
                                             </Border>
 
@@ -253,26 +253,26 @@
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="재부팅 필요" FontSize="10"
+                                                <TextBlock Text="재부팅 필요" FontSize="{DynamicResource FontSize10}"
                                                            Foreground="{StaticResource WarningBrush}" />
                                             </Border>
                                         </StackPanel>
 
                                         <TextBlock Text="{Binding TargetText}" ToolTip="{Binding TargetTooltip}"
-                                                   Style="{StaticResource Muted}" FontSize="10.5"
+                                                   Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize10_5}"
                                                    Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center"
                                                 HorizontalAlignment="Right" Margin="0,0,12,0">
                                         <TextBlock Text="{Binding ValueText}" Style="{StaticResource Body}"
-                                                   FontSize="11.5" HorizontalAlignment="Right" />
+                                                   FontSize="{DynamicResource FontSize11_5}" HorizontalAlignment="Right" />
                                         <TextBlock Text="{Binding AppliedText}" Style="{StaticResource Muted}"
-                                                   FontSize="10.5" HorizontalAlignment="Right" Margin="0,2,0,0" />
+                                                   FontSize="{DynamicResource FontSize10_5}" HorizontalAlignment="Right" Margin="0,2,0,0" />
                                     </StackPanel>
 
                                     <Button Grid.Column="2" Content="되돌리기" Style="{StaticResource GhostButton}"
-                                            FontSize="11" Padding="10,4" VerticalAlignment="Center"
+                                            FontSize="{DynamicResource FontSize11}" Padding="10,4" VerticalAlignment="Center"
                                             Command="{Binding DataContext.RevertChangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
                                             IsEnabled="{Binding CanRevert}"
@@ -283,7 +283,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Text="{Binding JournalNote}" Style="{StaticResource Muted}" FontSize="11"
+                <TextBlock Text="{Binding JournalNote}" Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11}"
                            Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>

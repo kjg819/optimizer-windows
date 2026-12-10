@@ -63,7 +63,7 @@
             <!-- 헤더 -->
             <Grid Grid.Row="0" Margin="24,20,24,0" MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <StackPanel>
-                    <TextBlock Text="큰 파일 찾기" Style="{StaticResource H2}" FontSize="17" />
+                    <TextBlock Text="큰 파일 찾기" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize17}" />
                     <TextBlock Text="드라이브에서 지정한 크기 이상 파일을 읽기 전용으로 찾습니다. 삭제하지 않습니다."
                                Style="{StaticResource Muted}" Margin="0,5,0,0" />
                 </StackPanel>
@@ -118,7 +118,7 @@
                 <Grid Margin="0,8,0,0">
                     <TextBlock x:Name="StatusText" Text="조건을 고르고 스캔을 누르세요."
                                Style="{StaticResource Muted}" TextWrapping="Wrap" />
-                    <TextBlock x:Name="PathText" Style="{StaticResource Muted}" FontSize="10.5"
+                    <TextBlock x:Name="PathText" Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize10_5}"
                                HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
                                MaxWidth="520" />
                 </Grid>
@@ -142,13 +142,13 @@
                             <ColumnDefinition Width="1.25*" />
                             <ColumnDefinition Width="52" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="파일 이름" FontSize="11"
+                        <TextBlock Grid.Column="0" Text="파일 이름" FontSize="{DynamicResource FontSize11}"
                                    Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock Grid.Column="1" Text="크기" FontSize="11" HorizontalAlignment="Right"
+                        <TextBlock Grid.Column="1" Text="크기" FontSize="{DynamicResource FontSize11}" HorizontalAlignment="Right"
                                    Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock Grid.Column="2" Text="수정한 날짜" FontSize="11" Margin="14,0,0,0"
+                        <TextBlock Grid.Column="2" Text="수정한 날짜" FontSize="{DynamicResource FontSize11}" Margin="14,0,0,0"
                                    Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock Grid.Column="3" Text="위치" FontSize="11" Margin="14,0,0,0"
+                        <TextBlock Grid.Column="3" Text="위치" FontSize="{DynamicResource FontSize11}" Margin="14,0,0,0"
                                    Foreground="{StaticResource TextMutedBrush}" />
                     </Grid>
 
@@ -199,19 +199,19 @@
                                         <ColumnDefinition Width="52" />
                                     </Grid.ColumnDefinitions>
 
-                                    <TextBlock Grid.Column="0" Text="{Binding FileName}" FontSize="12"
+                                    <TextBlock Grid.Column="0" Text="{Binding FileName}" FontSize="{DynamicResource FontSize12}"
                                                TextTrimming="CharacterEllipsis"
                                                ToolTip="{Binding Path}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontSize="12"
+                                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontSize="{DynamicResource FontSize12}"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding ModifiedText}" FontSize="11"
+                                    <TextBlock Grid.Column="2" Text="{Binding ModifiedText}" FontSize="{DynamicResource FontSize11}"
                                                Foreground="{StaticResource TextMutedBrush}"
                                                Margin="14,0,0,0" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="{Binding FolderText}" FontSize="11"
+                                    <TextBlock Grid.Column="3" Text="{Binding FolderText}" FontSize="{DynamicResource FontSize11}"
                                                Foreground="{StaticResource TextMutedBrush}"
                                                TextTrimming="CharacterEllipsis" Margin="14,0,0,0"
                                                ToolTip="{Binding FolderText}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="4" Content="열기" FontSize="11" Padding="4,1"
+                                    <Button Grid.Column="4" Content="열기" FontSize="{DynamicResource FontSize11}" Padding="4,1"
                                             HorizontalAlignment="Right" Click="OpenFile_Click"
                                             ToolTip="탐색기에서 이 파일을 선택합니다."
                                             Style="{StaticResource GhostButton}" />
@@ -230,7 +230,7 @@
             <!-- 푸터 -->
             <Grid Grid.Row="4" Margin="24,12,24,20">
                 <TextBlock Text="읽기 전용 목록입니다. 실제 삭제는 탐색기에서 직접 하세요."
-                           Style="{StaticResource Muted}" FontSize="11.5" VerticalAlignment="Center"
+                           Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}" VerticalAlignment="Center"
                            TextWrapping="Wrap" Margin="0,0,260,0" />
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
