@@ -36,5 +36,6 @@
 
 ## 파일
 
-- 릴리스 자산: `Optimizer-v1.1.0.exe` (단일 실행 파일)
-- SHA256: 릴리스 시 첨부
+- 릴리스 자산: `Optimizer-v1.1.0.exe` (단일 실행 파일, 72,245,370 bytes / 68.9 MB)
+- SHA256: `5BB12BB1E57FD0A7FB6C8A1B18F28C6E57C36EAE717A9144444124142AABE01A`
+- 빌드 기준 커밋: `65f7a4f`
