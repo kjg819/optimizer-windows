@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using System.Windows.Threading;
 using Optimizer.Core.Checks;
+using Optimizer.Core.Diagnostics;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Journal;
 using Optimizer.Core.Monitoring;
@@ -15,6 +16,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
 
     private readonly SystemMonitor _monitor = new();
     private readonly NetworkSpeedMonitor _network = new();
+    private readonly CrashAnalyzer _crashAnalyzer = new();
     private readonly JournalStore _journal = new(AppPaths.Journal);
     private readonly int _totalTweaks = TweakCatalog.CreateAll().Count;
     private readonly DispatcherTimer _timer;
@@ -41,6 +43,11 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private int _ticks;
     private bool? _maintenanceEnabled;
 
+    private IReadOnlyList<CrashEvent> _crashEvents = Array.Empty<CrashEvent>();
+    private string _crashHeadline = "최근 크래시 확인 중…";
+    private string _crashDetail = "이벤트 로그를 읽는 중입니다.";
+    private bool _crashBusy;
+
     public DashboardViewModel()
     {
         _timer = new DispatcherTimer(DispatcherPriority.Background)
@@ -58,6 +65,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         RefreshMaintenance();
         Refresh();
         SeedHistory();
+        _ = RefreshCrashAsync();
         _timer.Start();
     }
 
@@ -151,6 +159,48 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     public bool HasJournalWarning => _journalWarning is not null;
 
     public string JournalWarning => _journalWarning ?? string.Empty;
+
+    // ===== 최근 크래시 (Crash Analyzer) =====
+
+    public string CrashHeadline => _crashHeadline;
+
+    public string CrashDetail => _crashDetail;
+
+    public IReadOnlyList<CrashEvent> CrashEvents => _crashEvents;
+
+    public bool HasCrashEvents => _crashEvents.Count > 0;
+
+    private async Task RefreshCrashAsync()
+    {
+        if (_crashBusy)
+        {
+            return;
+        }
+
+        _crashBusy = true;
+
+        try
+        {
+            var report = await _crashAnalyzer.AnalyzeAsync(TimeSpan.FromDays(7), 30);
+            _crashEvents = report.Events;
+            _crashHeadline = report.Headline;
+            _crashDetail = report.Detail;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("크래시 요약 실패", ex);
+            _crashHeadline = "크래시 기록을 확인하지 못했습니다.";
+            _crashDetail = ex.Message;
+        }
+        finally
+        {
+            _crashBusy = false;
+            OnPropertyChanged(nameof(CrashHeadline));
+            OnPropertyChanged(nameof(CrashDetail));
+            OnPropertyChanged(nameof(CrashEvents));
+            OnPropertyChanged(nameof(HasCrashEvents));
+        }
+    }
 
     // ===== Windows 자동 유지 관리 =====
 
@@ -268,6 +318,11 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         if (_ticks % 30 == 0)
         {
             RefreshMaintenance();
+        }
+
+        if (_ticks % 300 == 0)
+        {
+            _ = RefreshCrashAsync();
         }
 
         var applied = AppliedCount;

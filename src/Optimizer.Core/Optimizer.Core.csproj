@@ -8,13 +8,12 @@
 
   <ItemGroup>
     <PackageReference Include="JsonSchema.Net" Version="9.7.1" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="8.0.1" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Cleanup\Definitions\cleanup.json"
-                      LogicalName="Optimizer.Cleanup.Definitions.cleanup.json" />
-    <EmbeddedResource Include="Cleanup\Definitions\cleanup.schema.json"
-                      LogicalName="Optimizer.Cleanup.Definitions.cleanup.schema.json" />
+    <EmbeddedResource Include="Cleanup\Definitions\cleanup.json" LogicalName="Optimizer.Cleanup.Definitions.cleanup.json" />
+    <EmbeddedResource Include="Cleanup\Definitions\cleanup.schema.json" LogicalName="Optimizer.Cleanup.Definitions.cleanup.schema.json" />
   </ItemGroup>
 
 </Project>

@@ -2,6 +2,12 @@
 
 Optimizer is distributed under the MIT License. It uses the following third-party packages.
 
+## System.Diagnostics.EventLog 8.0.1
+
+- License: MIT
+- Copyright: Microsoft Corporation
+- https://github.com/dotnet/runtime
+
 ## JsonSchema.Net 9.7.1
 
 - License: MIT

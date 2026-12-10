@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using Optimizer.ViewModels;
 
@@ -9,5 +10,16 @@ public partial class DashboardView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
+    }
+
+    private void OnShowCrashEventsClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is DashboardViewModel viewModel)
+        {
+            new CrashEventsDialog(viewModel.CrashEvents)
+            {
+                Owner = Window.GetWindow(this)
+            }.ShowDialog();
+        }
     }
 }

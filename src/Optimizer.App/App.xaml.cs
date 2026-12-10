@@ -306,6 +306,22 @@ public partial class App : Application
         {
             dialog = new LargeFileFinderDialog();
         }
+        else if (string.Equals(kind, "crash-events", StringComparison.OrdinalIgnoreCase))
+        {
+            var now = DateTimeOffset.Now;
+            dialog = new CrashEventsDialog(new List<CrashEvent>
+            {
+                new(now.AddHours(-3), "Kernel-Power",
+                    "예기치 않은 종료 (전원 끊김/강제 종료)",
+                    "이벤트 41 · BugcheckCode 0", 41),
+                new(now.AddDays(-1), "Application Error",
+                    "앱 크래시",
+                    "Faulting application name: game.exe, version: 1.0.0.0", 1000),
+                new(now.AddDays(-2), "WHEA",
+                    "하드웨어 오류 (WHEA)",
+                    "A fatal hardware error has occurred.", 18)
+            });
+        }
         else
         {
             return;
