@@ -73,21 +73,32 @@
                             </Border>
 
                             <Border Style="{StaticResource Card}" Margin="0,10,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                                        <TextBlock Text="창 크기" FontWeight="SemiBold" FontSize="13" />
-                                        <TextBlock Text="마지막으로 사용한 크기를 기억합니다. 기본 크기는 1240 × 780입니다."
-                                                   Style="{StaticResource Muted}" Margin="0,4,0,0"
-                                                   TextWrapping="Wrap" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Content="기본 크기로" Style="{StaticResource GhostButton}"
-                                            Padding="13,7" Click="ResetWindowSize_Click"
-                                            AutomationProperties.AutomationId="ResetWindowSizeButton" />
-                                </Grid>
+                                <StackPanel>
+                                    <TextBlock Text="창 크기" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock x:Name="WindowSizeText" Style="{StaticResource Muted}"
+                                               Margin="0,4,0,0" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button x:Name="PresetMinimumButton" Content="최소 1024×480"
+                                                Tag="1024,480" Style="{StaticResource FilterChip}"
+                                                Click="WindowSizePreset_Click"
+                                                AutomationProperties.AutomationId="WindowPresetMinimumButton" />
+                                        <Button x:Name="PresetDefaultButton" Content="기본 1240×780"
+                                                Tag="1240,780" Style="{StaticResource FilterChip}"
+                                                Click="WindowSizePreset_Click"
+                                                AutomationProperties.AutomationId="WindowPresetDefaultButton" />
+                                        <Button x:Name="PresetWideButton" Content="넓게 1440×900"
+                                                Tag="1440,900" Style="{StaticResource FilterChip}"
+                                                Click="WindowSizePreset_Click"
+                                                AutomationProperties.AutomationId="WindowPresetWideButton" />
+                                        <Button x:Name="PresetFitButton" Content="화면에 맞춤"
+                                                Tag="fit" Style="{StaticResource FilterChip}"
+                                                Click="WindowSizePreset_Click"
+                                                AutomationProperties.AutomationId="WindowPresetFitButton" />
+                                    </WrapPanel>
+                                    <TextBlock Text="화면에 맞춤은 작업 표시줄을 제외한 영역에 맞춥니다."
+                                               Style="{StaticResource Muted}" FontSize="10.5"
+                                               TextWrapping="Wrap" Margin="0,9,0,0" />
+                                </StackPanel>
                             </Border>
                         </StackPanel>
 

@@ -50,20 +50,32 @@ public partial class MainWindow : Window
     /// <summary>개발/검증용: 페이지 스크롤 위치를 이동한다.</summary>
     public void ScrollPage(double offset) => PageScroll.ScrollToVerticalOffset(offset);
 
-    /// <summary>설정 창에서 창 크기를 기본값으로 되돌릴 때 사용한다.</summary>
-    public void ResetWindowSize()
+    /// <summary>지정한 크기로 창을 조정한다. 화면 작업 영역을 넘지 않게 한다.</summary>
+    public void ApplyWindowSize(double width, double height)
     {
         WindowState = WindowState.Normal;
 
         var work = SystemParameters.WorkArea;
-        var width = Math.Min(1240, Math.Max(MinWidth, work.Width));
-        var height = Math.Min(780, Math.Max(MinHeight, work.Height));
+        var maxWidth = Math.Max(MinWidth, work.Width);
+        var maxHeight = Math.Max(MinHeight, work.Height);
+        var actualWidth = Math.Clamp(width, MinWidth, maxWidth);
+        var actualHeight = Math.Clamp(height, MinHeight, maxHeight);
 
-        Width = width;
-        Height = height;
-        Left = work.Left + Math.Max(0, (work.Width - width) / 2);
-        Top = work.Top + Math.Max(0, (work.Height - height) / 2);
+        Width = actualWidth;
+        Height = actualHeight;
+        Left = work.Left + Math.Max(0, (work.Width - actualWidth) / 2);
+        Top = work.Top + Math.Max(0, (work.Height - actualHeight) / 2);
     }
+
+    /// <summary>작업 표시줄을 제외한 화면 영역에 맞춘다.</summary>
+    public void FitWindowToWorkArea()
+    {
+        var work = SystemParameters.WorkArea;
+        ApplyWindowSize(work.Width, work.Height);
+    }
+
+    /// <summary>설정 창에서 창 크기를 기본값으로 되돌릴 때 사용한다.</summary>
+    public void ResetWindowSize() => ApplyWindowSize(1240, 780);
 
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
 

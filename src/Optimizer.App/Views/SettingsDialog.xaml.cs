@@ -40,6 +40,7 @@ public partial class SettingsDialog : Window
         SectionList.SelectedIndex = 0;
         LoadControls();
         RefreshLogStats();
+        RefreshWindowSize();
     }
 
     /// <summary>개발/검증용: 표시할 탭을 고른다.</summary>
@@ -196,19 +197,74 @@ public partial class SettingsDialog : Window
         StatusText.Text = "오래된 로그를 정리했습니다.";
     }
 
-    private void ResetWindowSize_Click(object sender, RoutedEventArgs e)
+    private void WindowSizePreset_Click(object sender, RoutedEventArgs e)
     {
-        _owner?.ResetWindowSize();
+        if (_loading || sender is not Button { Tag: string tag })
+        {
+            return;
+        }
+
+        double width;
+        double height;
+
+        if (string.Equals(tag, "fit", StringComparison.OrdinalIgnoreCase))
+        {
+            var work = SystemParameters.WorkArea;
+            width = work.Width;
+            height = work.Height;
+            _owner?.FitWindowToWorkArea();
+        }
+        else
+        {
+            var parts = tag.Split(',');
+            if (parts.Length != 2 ||
+                !double.TryParse(parts[0], out width) ||
+                !double.TryParse(parts[1], out height))
+            {
+                return;
+            }
+
+            _owner?.ApplyWindowSize(width, height);
+        }
+
+        if (_owner is not null)
+        {
+            width = _owner.Width;
+            height = _owner.Height;
+        }
+
+        _settings.WindowWidth = width;
+        _settings.WindowHeight = height;
+        _settings.Maximized = false;
 
         AppSettings.Update(settings =>
         {
-            settings.WindowWidth = 1240;
-            settings.WindowHeight = 780;
+            settings.WindowWidth = width;
+            settings.WindowHeight = height;
             settings.Maximized = false;
         });
 
-        StatusText.Text = "창 크기를 기본값으로 되돌렸습니다.";
+        RefreshWindowSize();
+        StatusText.Text = $"창 크기를 {width:0} × {height:0}로 설정했습니다.";
     }
+
+    private void RefreshWindowSize()
+    {
+        var work = SystemParameters.WorkArea;
+        var maximized = _owner is { WindowState: WindowState.Maximized };
+
+        var width = maximized ? work.Width : _owner?.Width ?? _settings.WindowWidth;
+        var height = maximized ? work.Height : _owner?.Height ?? _settings.WindowHeight;
+
+        WindowSizeText.Text = $"현재 {width:0} × {height:0}";
+
+        SetChip(PresetMinimumButton, Near(width, 1024) && Near(height, 480));
+        SetChip(PresetDefaultButton, Near(width, 1240) && Near(height, 780));
+        SetChip(PresetWideButton, Near(width, 1440) && Near(height, 900));
+        SetChip(PresetFitButton, Near(width, work.Width) && Near(height, work.Height));
+    }
+
+    private static bool Near(double value, double expected) => Math.Abs(value - expected) < 2;
 
     private void ResetSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -231,6 +287,7 @@ public partial class SettingsDialog : Window
         _settings = AppSettings.Load();
         LoadControls();
         RefreshLogStats();
+        RefreshWindowSize();
         StatusText.Text = "설정을 초기화했습니다.";
     }
 
