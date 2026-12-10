@@ -97,6 +97,9 @@
                                                    FontSize="{DynamicResource FontSize15}"
                                                    TextWrapping="Wrap" />
                                     </Border>
+                                    <TextBlock Text="단축키: Ctrl + + / Ctrl + - · Ctrl + 0 = 보통"
+                                               Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize10_5}"
+                                               TextWrapping="Wrap" Margin="0,8,0,0" />
                                 </StackPanel>
                             </Border>
 

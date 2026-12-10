@@ -444,6 +444,8 @@
   - 글자 크기는 `Themes/FontSizes.xaml`의 DynamicResource 값을 런타임에 갱신해 앱 전체에 즉시 적용
   - `AppSettings`에 `WindowLeft`, `WindowTop`, `RememberWindowPosition` 추가
   - 저장된 위치가 현재 모니터 작업 영역 밖이면 시작 시 자동 보정
+  - 디스플레이 설정이 바뀌면 실행 중에도 작업 영역 안으로 재보정
+  - 글자 크기 단축키 `Ctrl + +` / `Ctrl + -` / `Ctrl + 0`
   - 자동 권장: `MonitorFromWindow` + `GetMonitorInfo` + PerMonitorV2 DPI로 **현재 창이 있는 모니터**의 작업 영역을 감지하고, 85%(최대 1920×1200)로 계산
   - 설정 창에 `감지된 모니터: 1920 × 1080 · 작업 영역 1920 × 1032`, `자동 권장 크기: 1632 × 877` 표시
   - 대시보드 `시스템 정보`에도 모니터 해상도·작업 영역 표시

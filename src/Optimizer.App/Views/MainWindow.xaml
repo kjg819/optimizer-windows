@@ -152,6 +152,17 @@
                                     HorizontalContentAlignment="Stretch" />
                 </ScrollViewer>
             </Grid>
+
+            <!-- 글자 크기 변경 등 짧은 안내 -->
+            <Border x:Name="Toast" Grid.RowSpan="2" Panel.ZIndex="20"
+                    Background="{StaticResource SurfaceAltBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="14,8"
+                    HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                    Margin="0,0,0,24" Visibility="Collapsed" IsHitTestVisible="False">
+                <TextBlock x:Name="ToastText" FontSize="{DynamicResource FontSize12}"
+                           Foreground="{StaticResource TextBrush}" />
+            </Border>
         </Grid>
     </Border>
 </Window>

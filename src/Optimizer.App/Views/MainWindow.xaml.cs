@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Infrastructure;
 using Optimizer.ViewModels;
@@ -11,6 +12,8 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel = new();
     private readonly AppSettings _settings;
+    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
+    private static readonly string[] FontScalePresets = { "small", "normal", "large", "xlarge" };
     private bool _restorePositionOnLoad;
     private bool _fitOnLoad;
 
@@ -20,8 +23,25 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         DataContext = _viewModel;
-        StateChanged += (_, _) => UpdateChrome();
+        StateChanged += (_, _) =>
+        {
+            UpdateChrome();
+
+            if (WindowState == WindowState.Normal)
+            {
+                EnsureVisibleOnMonitor();
+            }
+        };
         UpdateChrome();
+
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer.Stop();
+            Toast.Visibility = Visibility.Collapsed;
+        };
+
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
+        Closed += OnClosed;
 
         ApplySettings();
 
@@ -91,11 +111,72 @@ public partial class MainWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.OemComma && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0)
         {
-            e.Handled = true;
-            OpenSettings();
+            return;
         }
+
+        switch (e.Key)
+        {
+            case Key.OemComma:
+                e.Handled = true;
+                OpenSettings();
+                break;
+
+            case Key.OemPlus:
+            case Key.Add:
+                e.Handled = true;
+                ChangeFontScale(1);
+                break;
+
+            case Key.OemMinus:
+            case Key.Subtract:
+                e.Handled = true;
+                ChangeFontScale(-1);
+                break;
+
+            case Key.D0:
+            case Key.NumPad0:
+                e.Handled = true;
+                ApplyFontScale("normal");
+                break;
+        }
+    }
+
+    private void ChangeFontScale(int direction)
+    {
+        var current = AppSettings.Load().FontScale;
+        var index = Array.IndexOf(FontScalePresets, current);
+        if (index < 0)
+        {
+            index = 1;
+        }
+
+        var next = Math.Clamp(index + direction, 0, FontScalePresets.Length - 1);
+        ApplyFontScale(FontScalePresets[next]);
+    }
+
+    private void ApplyFontScale(string preset)
+    {
+        FontScale.Apply(preset);
+        AppSettings.Update(settings => settings.FontScale = preset);
+        ShowToast($"글자 크기: {FontScaleLabel(preset)}");
+    }
+
+    private static string FontScaleLabel(string preset) => preset switch
+    {
+        "small" => "작게",
+        "large" => "크게",
+        "xlarge" => "아주 크게",
+        _ => "보통"
+    };
+
+    private void ShowToast(string message)
+    {
+        ToastText.Text = message;
+        Toast.Visibility = Visibility.Visible;
+        _toastTimer.Stop();
+        _toastTimer.Start();
     }
 
     private void OpenSettings()
@@ -163,12 +244,53 @@ public partial class MainWindow : Window
 
         if (_fitOnLoad)
         {
-            ApplyRecommendedWindowSize();
+            if (_restorePositionOnLoad)
+            {
+                var work = MonitorLayout.Get(this).WorkArea;
+                var (width, height) =
+                    WindowSizeAdvisor.Recommend(work.Width, work.Height, MinWidth, MinHeight);
+                Width = width;
+                Height = height;
+                EnsureVisibleOnMonitor();
+            }
+            else
+            {
+                ApplyRecommendedWindowSize();
+            }
         }
         else if (_restorePositionOnLoad)
         {
             EnsureVisibleOnMonitor();
         }
+    }
+
+    private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (WindowState != WindowState.Normal)
+        {
+            return;
+        }
+
+        if (e.PropertyName is nameof(SystemParameters.WorkArea)
+            or nameof(SystemParameters.VirtualScreenLeft)
+            or nameof(SystemParameters.VirtualScreenTop)
+            or nameof(SystemParameters.VirtualScreenWidth)
+            or nameof(SystemParameters.VirtualScreenHeight))
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (IsLoaded)
+                {
+                    EnsureVisibleOnMonitor();
+                }
+            });
+        }
+    }
+
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
+        _toastTimer.Stop();
     }
 
     /// <summary>저장된 위치가 현재 모니터 작업 영역 밖이면 안으로 보정한다.</summary>
