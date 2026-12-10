@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="Optimizer.Views.StartupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             PreviewKeyDown="OnPreviewKeyDown"
              Foreground="{StaticResource TextBrush}"
              FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
              TextOptions.TextFormattingMode="Ideal">
@@ -270,7 +271,7 @@
         <!-- 검색 · 영향도 필터 -->
         <Grid Margin="0,0,0,8">
             <Grid Width="220" HorizontalAlignment="Left">
-                <TextBox Style="{StaticResource SearchBox}" Padding="10,6,26,6"
+                <TextBox x:Name="SearchInput" Style="{StaticResource SearchBox}" Padding="10,6,26,6"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="이름·경로 검색" FontSize="11.5" Margin="11,0,0,0"
                            Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"

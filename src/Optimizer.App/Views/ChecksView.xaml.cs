@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using System.Windows.Input;
 using Optimizer.ViewModels;
 
 namespace Optimizer.Views;
@@ -16,4 +17,28 @@ public partial class ChecksView : UserControl
 
     /// <summary>개발/검증용: 검사가 끝날 때까지 기다린다.</summary>
     public Task RunNowAsync() => _run ??= _viewModel.ActivateAsync();
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            SearchInput.Focus();
+            SearchInput.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F5)
+        {
+            if (_viewModel.RunAllCommand.CanExecute(null))
+            {
+                _viewModel.RunAllCommand.Execute(null);
+            }
+
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && _viewModel.HasSearch)
+        {
+            _viewModel.ClearSearchCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
 }

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Optimizer.Core.Tweaks;
 using Optimizer.ViewModels;
 
@@ -25,5 +26,29 @@ public partial class OptimizeView : UserControl
         };
 
         return Task.FromResult(dialog.ShowDialog() == true);
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            SearchInput.Focus();
+            SearchInput.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F5)
+        {
+            if (_viewModel.RefreshCommand.CanExecute(null))
+            {
+                _viewModel.RefreshCommand.Execute(null);
+            }
+
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && _viewModel.HasSearch)
+        {
+            _viewModel.ClearSearchCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 }

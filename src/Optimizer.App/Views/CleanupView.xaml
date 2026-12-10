@@ -23,7 +23,7 @@
                 <Button Content="안전" FontSize="12" Padding="12,6"
                         Margin="8,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Safe"
                         AutomationProperties.AutomationId="PresetSafeButton"
-                        ToolTip="기본 선택 + 위험도 낮음 항목만 선택합니다.">
+                        ToolTip="현재 화면에 보이는 항목 중 기본 선택 + 위험도 낮음 항목만 선택합니다.">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
                             <Style.Triggers>
@@ -39,7 +39,7 @@
                 <Button Content="표준" FontSize="12" Padding="12,6"
                         Margin="4,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Standard"
                         AutomationProperties.AutomationId="PresetStandardButton"
-                        ToolTip="기본으로 권장되는 항목을 선택합니다.">
+                        ToolTip="현재 화면에 보이는 항목 중 기본으로 권장되는 항목을 선택합니다.">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
                             <Style.Triggers>
@@ -55,7 +55,7 @@
                 <Button Content="최대" FontSize="12" Padding="12,6"
                         Margin="4,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Max"
                         AutomationProperties.AutomationId="PresetMaxButton"
-                        ToolTip="선택 가능한 모든 항목을 선택합니다. 위험 항목이 포함될 수 있습니다.">
+                        ToolTip="현재 화면에 보이는 항목 중 선택 가능한 모든 항목을 선택합니다. 위험 항목이 포함될 수 있습니다.">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
                             <Style.Triggers>

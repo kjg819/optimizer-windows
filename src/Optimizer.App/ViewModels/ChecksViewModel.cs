@@ -19,6 +19,7 @@ public sealed class ChecksViewModel : ObservableObject
     private bool _isScanning;
     private int _completed;
     private string _filter = "All";
+    private string _searchText = string.Empty;
     private string _statusMessage = "‘검사 시작’을 눌러 시스템 상태를 점검하세요. 고칠 수 있는 항목은 카드의 버튼으로 바로 실행합니다.";
     private CancellationTokenSource? _scanCts;
 
@@ -41,6 +42,7 @@ public sealed class ChecksViewModel : ObservableObject
         RunAllCommand = new AsyncRelayCommand(RunAllAsync, () => !IsBusy);
         CancelScanCommand = new RelayCommand(CancelScan, () => IsScanning);
         FilterCommand = new RelayCommand<string>(SetFilter);
+        ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty);
         CopyReportCommand = new RelayCommand(CopyReport);
         SaveReportCommand = new RelayCommand(SaveReport);
         RunFixCommand = new AsyncRelayCommand<CheckItemViewModel>(RunFixAsync, item => item.CanFix);
@@ -139,9 +141,30 @@ public sealed class ChecksViewModel : ObservableObject
     /// <summary>All / Issues.</summary>
     public string Filter => _filter;
 
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (!SetProperty(ref _searchText, value))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(HasSearch));
+            RebuildGroups();
+        }
+    }
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(_searchText);
+
+    /// <summary>검색·필터 결과가 하나도 없는지.</summary>
+    public bool HasNoResults => Groups.Count == 0;
+
     public string IssuesFilterText => $"문제·권장 {WarnCount + FailCount}";
 
     public ICommand FilterCommand { get; }
+    public ICommand ClearSearchCommand { get; }
 
     public ICommand CopyReportCommand { get; }
 
@@ -188,10 +211,33 @@ public sealed class ChecksViewModel : ObservableObject
         {
             Groups.Add(new CheckGroupViewModel(group.Key, group));
         }
+
+        OnPropertyChanged(nameof(HasNoResults));
     }
 
     private bool MatchesFilter(CheckItemViewModel item) =>
-        _filter == "All" || item.Status is CheckStatus.Warn or CheckStatus.Fail;
+        (_filter == "All" || item.Status is CheckStatus.Warn or CheckStatus.Fail) &&
+        MatchesSearch(item);
+
+    private bool MatchesSearch(CheckItemViewModel item)
+    {
+        if (string.IsNullOrWhiteSpace(_searchText))
+        {
+            return true;
+        }
+
+        var query = _searchText.Trim();
+
+        return Contains(item.Title) ||
+               Contains(item.Description) ||
+               Contains(item.Evidence) ||
+               Contains(item.Advice) ||
+               Contains(item.StatusText) ||
+               Contains(item.Check.CategoryLabel);
+
+        bool Contains(string? text) =>
+            text?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
+    }
 
     private void CopyReport()
     {
@@ -352,7 +398,7 @@ public sealed class ChecksViewModel : ObservableObject
 
             StatusMessage = $"검사 완료 · {_completed}개 항목 확인";
 
-            if (_filter != "All")
+            if (_filter != "All" || HasSearch)
             {
                 RebuildGroups();
             }
