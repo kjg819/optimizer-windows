@@ -501,9 +501,9 @@
                         </TextBlock.Style>
                     </TextBlock>
 
-                    <!-- 건너뛴 파일 요약 -->
-                    <Border Margin="0,10,0,0" Padding="10,8" CornerRadius="8"
-                            Background="{StaticResource SurfaceAltBrush}">
+                    <!-- 건너뛴 파일 안내: 원인과 해결 방법만 쉬운 말로 표시 -->
+                    <Border Margin="0,10,0,0" Padding="12,10" CornerRadius="8"
+                            Background="{StaticResource ChipWarningBg}">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -516,32 +516,11 @@
                         </Border.Style>
 
                         <StackPanel>
-                            <TextBlock Text="건너뛴 항목" FontSize="11.5" FontWeight="SemiBold"
+                            <TextBlock Text="정리하지 못한 파일" FontSize="11.5" FontWeight="SemiBold"
                                        Foreground="{StaticResource WarningBrush}" />
                             <TextBlock Text="{Binding SkipDetail}" Style="{StaticResource Muted}"
-                                       FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- 정리 실패 목록 -->
-                    <Border Margin="0,10,0,0" Padding="10,8" CornerRadius="8">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Background" Value="{StaticResource ChipWarningBg}" />
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasFailures}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-
-                        <StackPanel>
-                            <TextBlock Text="정리하지 못한 항목" FontSize="11.5" FontWeight="SemiBold"
-                                       Foreground="{StaticResource WarningBrush}" />
-                            <TextBlock Text="{Binding FailureText}" Style="{StaticResource Muted}"
-                                       FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                       FontSize="11" TextWrapping="Wrap" LineHeight="18"
+                                       Margin="0,5,0,0" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

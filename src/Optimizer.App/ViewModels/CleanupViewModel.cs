@@ -26,7 +26,6 @@ public sealed class CleanupViewModel : ObservableObject
     private double _progressPercent;
     private string _progressText = string.Empty;
     private string _scanButtonText = "정크 파일 스캔";
-    private string _failureText = string.Empty;
     private string _skipDetail = string.Empty;
     private bool _showAvailableOnly = true;
     private CancellationTokenSource? _scanCts;
@@ -175,22 +174,7 @@ public sealed class CleanupViewModel : ObservableObject
         private set => SetProperty(ref _selectedPreset, value);
     }
 
-    /// <summary>정리 실패 항목 요약 (없으면 빈 문자열).</summary>
-    public string FailureText
-    {
-        get => _failureText;
-        private set
-        {
-            if (SetProperty(ref _failureText, value))
-            {
-                OnPropertyChanged(nameof(HasFailures));
-            }
-        }
-    }
-
-    public bool HasFailures => !string.IsNullOrWhiteSpace(_failureText);
-
-    /// <summary>건너뛴 개수·용량·사유 요약. 건너뛴 파일이 없으면 빈 문자열.</summary>
+    /// <summary>건너뛴 파일 수·용량·사유를 쉬운 말로 안내한다. 없으면 빈 문자열.</summary>
     public string SkipDetail
     {
         get => _skipDetail;
@@ -323,7 +307,6 @@ public sealed class CleanupViewModel : ObservableObject
         IsBusy = true;
         IsScanning = true;
         LastResult = string.Empty;
-        FailureText = string.Empty;
         SkipDetail = string.Empty;
         ScanButtonText = "스캔 중…";
         ProgressPercent = 0;
@@ -479,7 +462,6 @@ public sealed class CleanupViewModel : ObservableObject
 
         IsBusy = true;
         LastResult = string.Empty;
-        FailureText = string.Empty;
         SkipDetail = string.Empty;
         ScanButtonText = "정리 중…";
         ProgressPercent = 0;
@@ -495,6 +477,7 @@ public sealed class CleanupViewModel : ObservableObject
         var skipped = 0;
         var skippedInUse = 0;
         var skippedDenied = 0;
+        var errorCount = 0;
         var failures = new List<string>();
 
         try
@@ -526,6 +509,7 @@ public sealed class CleanupViewModel : ObservableObject
                 skippedBytes += result.SkippedBytes;
                 skippedInUse += result.InUseFiles;
                 skippedDenied += result.DeniedFiles;
+                errorCount += result.Errors.Count;
 
                 if (result.Errors.Count > 0)
                 {
@@ -538,20 +522,26 @@ public sealed class CleanupViewModel : ObservableObject
                 var rescan = await _engine.ScanAsync(item.Target, cleanCts.Token);
                 item.SetScanResult(rescan.TotalBytes, rescan.FileCount);
                 item.SetBusy(false);
-                item.Report(result.DeletedFiles > 0
-                    ? $"{Format.Bytes(result.FreedBytes)} 정리됨"
-                    : "삭제할 파일이 없습니다.");
+
+                var itemMessage = result.DeletedFiles > 0
+                    ? result.SkippedFiles > 0
+                        ? $"{Format.Bytes(result.FreedBytes)} 정리됨 · {result.SkippedFiles:N0}개 건너뜀"
+                        : $"{Format.Bytes(result.FreedBytes)} 정리됨"
+                    : result.SkippedFiles > 0
+                        ? "일부 파일을 건너뛰었습니다."
+                        : "삭제할 파일이 없습니다.";
+                item.Report(itemMessage);
             }
 
             RefreshSelectionSummary();
             RefreshDriveInfo();
 
             LastResult = $"{Format.Bytes(freed)} 확보 · 파일 {deleted:N0}개 삭제 · 건너뜀 {skipped:N0}개";
-            SkipDetail = BuildSkipDetail(skipped, skippedBytes, skippedInUse, skippedDenied);
-            FailureText = FormatFailures(failures);
-            StatusMessage = failures.Count == 0
-                ? "정리 완료"
-                : $"정리 완료 (일부 실패 {failures.Count}건). 아래 실패 목록과 로그를 확인하세요.";
+            SkipDetail = CleanupSummary.BuildSkipExplanation(
+                skipped, skippedBytes, skippedInUse, skippedDenied, errorCount);
+            StatusMessage = skipped > 0 || errorCount > 0
+                ? "정리 완료 · 일부 파일은 건너뛰었습니다. 아래 안내를 확인하세요."
+                : "정리 완료";
 
             foreach (var failure in failures)
             {
@@ -566,8 +556,8 @@ public sealed class CleanupViewModel : ObservableObject
             RefreshDriveInfo();
 
             LastResult = $"{Format.Bytes(freed)} 확보 · 파일 {deleted:N0}개 삭제 (취소됨)";
-            SkipDetail = BuildSkipDetail(skipped, skippedBytes, skippedInUse, skippedDenied);
-            FailureText = FormatFailures(failures);
+            SkipDetail = CleanupSummary.BuildSkipExplanation(
+                skipped, skippedBytes, skippedInUse, skippedDenied, errorCount);
             StatusMessage = "정리를 취소했습니다. 이미 삭제된 파일은 복구되지 않습니다.";
         }
         catch (Exception ex)
@@ -587,58 +577,6 @@ public sealed class CleanupViewModel : ObservableObject
             IsBusy = false;
             ScanButtonText = "정크 파일 스캔";
         }
-    }
-
-    private static string BuildSkipDetail(int skipped, long bytes, int inUse, int denied)
-    {
-        if (skipped == 0)
-        {
-            return string.Empty;
-        }
-
-        var head = bytes > 0
-            ? $"건너뜀 {skipped:N0}개 · 약 {Format.Bytes(bytes)}"
-            : $"건너뜀 {skipped:N0}개";
-
-        var reasons = new List<string>();
-        if (inUse > 0)
-        {
-            reasons.Add($"사용 중 {inUse:N0}");
-        }
-
-        if (denied > 0)
-        {
-            reasons.Add($"권한 없음 {denied:N0}");
-        }
-
-        var reasonText = reasons.Count == 0 ? string.Empty : $" ({string.Join(" · ", reasons)})";
-
-        var advice = inUse > 0
-            ? "사용 중인 파일은 해당 프로그램을 닫은 뒤 다시 정리하면 더 확보됩니다."
-            : denied > 0
-                ? "권한이 없어 건너뛴 파일은 관리자 권한으로 다시 시도하세요."
-                : string.Empty;
-
-        return advice.Length == 0
-            ? head + reasonText
-            : head + reasonText + Environment.NewLine + advice;
-    }
-
-    private static string FormatFailures(IReadOnlyList<string> failures)
-    {
-        if (failures.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        const int limit = 5;
-        var lines = failures.Take(limit).ToList();
-        if (failures.Count > limit)
-        {
-            lines.Add($"… 외 {failures.Count - limit}건 (로그 참조)");
-        }
-
-        return string.Join(Environment.NewLine, lines);
     }
 
     private void OpenLogFolder()
