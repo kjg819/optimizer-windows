@@ -394,7 +394,15 @@
 
 ---
 
-## v1.2.0 — 정리 정의 파일 분리 (완료, 2026-12)
+## v1.2.0 릴리스 (2026-12-11)
+
+- 태그: `v1.2.0`
+- 자산: `Optimizer-v1.2.0.exe` (72,845,546 bytes)
+- SHA256: `EAAA3952D3710EEDDE95E3801B162C0FECE6D1E205856D55A1667499FBAFC5F7`
+- 빌드 커밋: `67efdbd`
+- 테스트 130개 · CI success · VM 자가 점검 9/9
+
+### 정리 정의 파일 분리 (완료)
 
 - `cleanup.json` + `cleanup.schema.json` (JSON Schema 2020-12)
 - 기본 정의는 exe에 포함, 사용자 정의는 `%LOCALAPPDATA%\Optimizer\definitions\cleanup.json`
