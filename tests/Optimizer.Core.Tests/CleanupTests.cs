@@ -132,6 +132,18 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void MeasureRecycleBins_ReturnsNonNegativeValues()
+    {
+        var bins = CleanupEngine.MeasureRecycleBins();
+
+        Assert.All(bins, bin =>
+        {
+            Assert.True(bin.Bytes >= 0);
+            Assert.True(bin.Files >= 0);
+        });
+    }
+
+    [Fact]
     public void ListFiles_RecycleBin_IsEmpty()
     {
         var target = new CleanupTarget(

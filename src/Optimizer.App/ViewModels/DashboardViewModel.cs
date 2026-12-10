@@ -14,6 +14,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private const int HistoryLength = 60;
 
     private readonly SystemMonitor _monitor = new();
+    private readonly NetworkSpeedMonitor _network = new();
     private readonly JournalStore _journal = new(AppPaths.Journal);
     private readonly int _totalTweaks = TweakCatalog.CreateAll().Count;
     private readonly DispatcherTimer _timer;
@@ -31,6 +32,8 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private string _diskFreeText = "-";
     private string _diskDetail = "-";
     private string _uptimeText = "-";
+    private string _networkDownText = "↓ 0 bps";
+    private string _networkUpText = "↑ 0 bps";
     private string _systemDriveDetail = "-";
     private string _copyHint = string.Empty;
     private double[] _cpuHistorySnapshot = Array.Empty<double>();
@@ -89,6 +92,10 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     public string DiskDetail => _diskDetail;
 
     public string UptimeText => _uptimeText;
+
+    public string NetworkDownText => _networkDownText;
+
+    public string NetworkUpText => _networkUpText;
 
     public string SystemDriveDetail => _systemDriveDetail;
 
@@ -234,6 +241,10 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         _systemDriveDetail = $"{_monitor.SystemDrive.TrimEnd('\\')} · {Format.Bytes(metrics.DiskFreeBytes)} 여유 / {Format.Bytes(metrics.DiskTotalBytes)}";
         _uptimeText = SystemInfoProvider.FormatUptime(TimeSpan.FromMilliseconds(Environment.TickCount64));
 
+        var network = _network.Sample();
+        _networkDownText = "↓ " + Format.BitRate(network.DownBytesPerSecond);
+        _networkUpText = "↑ " + Format.BitRate(network.UpBytesPerSecond);
+
         OnPropertyChanged(nameof(CpuPercent));
         OnPropertyChanged(nameof(CpuText));
         OnPropertyChanged(nameof(CpuHistory));
@@ -245,6 +256,8 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(DiskDetail));
         OnPropertyChanged(nameof(SystemDriveDetail));
         OnPropertyChanged(nameof(UptimeText));
+        OnPropertyChanged(nameof(NetworkDownText));
+        OnPropertyChanged(nameof(NetworkUpText));
 
         _ticks++;
         if (_ticks % 3 == 0)

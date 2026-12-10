@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Optimizer.Core.Infrastructure;
 
 namespace Optimizer.Core.Cleanup;
@@ -313,48 +314,62 @@ public sealed class CleanupEngine
                 continue;
             }
 
-            var root = Path.Combine(drive.RootDirectory.FullName, "$Recycle.Bin");
+            var root = drive.RootDirectory.FullName;
 
-            try
+            // Shell API는 항목 수·용량을 실제 휴지통 기준으로 돌려준다.
+            // 디렉터리를 직접 열거하면 $Recycle.Bin 의 숨김/시스템 특성이나
+            // 다른 사용자 SID 폴더 때문에 0으로 잘못 집계될 수 있다.
+            if (TryQueryRecycleBin(root, out var bytes, out var items))
             {
-                if (!Directory.Exists(root))
-                {
-                    result.Add(new DriveRecycleUsage(drive.RootDirectory.FullName, 0, 0));
-                    continue;
-                }
-
-                long bytes = 0;
-                var files = 0;
-
-                foreach (var file in Directory.EnumerateFiles(root, "*", Options(true)))
-                {
-                    ct.ThrowIfCancellationRequested();
-
-                    try
-                    {
-                        bytes += new FileInfo(file).Length;
-                        files++;
-                    }
-                    catch
-                    {
-                        // 접근할 수 없는 파일은 건너뛴다.
-                    }
-                }
-
-                result.Add(new DriveRecycleUsage(drive.RootDirectory.FullName, bytes, files));
+                result.Add(new DriveRecycleUsage(root, bytes, items));
+                continue;
             }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                Log.Warn($"휴지통 사용량 조회 실패({drive.Name}): {ex.Message}");
-            }
+
+            result.Add(new DriveRecycleUsage(root, 0, 0));
         }
 
         return result;
     }
+
+    /// <summary>Shell API로 휴지통 항목 수와 용량을 읽는다. 실패하면 false.</summary>
+    private static bool TryQueryRecycleBin(string root, out long bytes, out int items)
+    {
+        bytes = 0;
+        items = 0;
+
+        try
+        {
+            var info = new SHQUERYRBINFO
+            {
+                cbSize = Marshal.SizeOf<SHQUERYRBINFO>()
+            };
+
+            if (SHQueryRecycleBin(root, ref info) != 0)
+            {
+                return false;
+            }
+
+            bytes = info.i64Size;
+            items = info.i64NumItems > int.MaxValue ? int.MaxValue : (int)info.i64NumItems;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"휴지통 정보 조회 실패({root}): {ex.Message}");
+            return false;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SHQUERYRBINFO
+    {
+        public int cbSize;
+        public long i64Size;
+        public long i64NumItems;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHQueryRecycleBin(string? pszRootPath, ref SHQUERYRBINFO pSHQueryRBInfo);
 
     /// <summary>읽기 전용 속성만 지운다. 속성이 없거나 실패하면 false.</summary>
     private static bool TryClearReadOnly(string path)
@@ -376,54 +391,22 @@ public sealed class CleanupEngine
         }
     }
 
-    private static (long Bytes, int Files, int Errors) MeasureRecycleBin(CancellationToken ct)    {
-        long bytes = 0;
-        var files = 0;
-        var errors = 0;
-
-        foreach (var drive in DriveInfo.GetDrives())
+    private static (long Bytes, int Files, int Errors) MeasureRecycleBin(CancellationToken ct)
+    {
+        try
         {
-            ct.ThrowIfCancellationRequested();
-
-            if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable))
-            {
-                continue;
-            }
-
-            var root = Path.Combine(drive.RootDirectory.FullName, "$Recycle.Bin");
-
-            try
-            {
-                if (!Directory.Exists(root))
-                {
-                    continue;
-                }
-
-                foreach (var file in Directory.EnumerateFiles(root, "*", Options(true)))
-                {
-                    try
-                    {
-                        bytes += new FileInfo(file).Length;
-                        files++;
-                    }
-                    catch
-                    {
-                        errors++;
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch
-            {
-                // 휴지통 접근은 권한에 따라 실패할 수 있다.
-                errors++;
-            }
+            var bins = MeasureRecycleBins(ct);
+            return (bins.Sum(b => b.Bytes), bins.Sum(b => b.Files), 0);
         }
-
-        return (bytes, files, errors);
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"휴지통 사용량 집계 실패: {ex.Message}");
+            return (0, 0, 1);
+        }
     }
 
     private static CleanupExecuteResult EmptyRecycleBin(

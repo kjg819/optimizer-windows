@@ -63,7 +63,7 @@
             </Border.Style>
 
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="시스템 보호가 꺼져 있습니다. 복원 지점을 쓰려면 먼저 켜야 합니다."
+                <TextBlock Text="시스템 보호 또는 복원 서비스(SDRSVC)가 꺼져 있습니다. '시스템 보호 켜기'를 누르면 서비스를 켜고 다시 시도합니다."
                            Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center"
                            TextWrapping="Wrap" MaxWidth="600" />
                 <Button Content="시스템 보호 켜기" Style="{StaticResource GhostButton}" Padding="14,6"
@@ -182,6 +182,104 @@
                 <TextBlock Text="복원 지점으로 되돌리려면 Windows 설정이나 복구 모드의 '시스템 복원'을 사용하세요. 이 앱은 지점 생성·조회·삭제만 담당합니다."
                            Style="{StaticResource Muted}" FontSize="11" Margin="0,10,0,0"
                            TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- 변경 이력 -->
+        <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,10,0,0">
+            <StackPanel>
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="변경 이력" Style="{StaticResource H2}" />
+                        <TextBlock Text="이 앱으로 바꾼 값입니다. 항목별로 적용 전 값으로 되돌릴 수 있습니다."
+                                   Style="{StaticResource Muted}" FontSize="11.5" Margin="0,4,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding ChangeCountText}" Style="{StaticResource Muted}"
+                               HorizontalAlignment="Right" VerticalAlignment="Top" />
+                </Grid>
+
+                <TextBlock Text="아직 이 앱으로 변경한 값이 없습니다." Margin="0,12,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasChanges}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <ItemsControl ItemsSource="{Binding Changes}" Margin="0,12,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="8"
+                                    Padding="12,9" Margin="0,0,0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource Body}"
+                                                       FontWeight="SemiBold" FontSize="12.5"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+
+                                            <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="5"
+                                                    Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding BadgeText}" FontSize="10"
+                                                           Foreground="{StaticResource AccentBrush}" />
+                                            </Border>
+
+                                            <Border Background="{StaticResource ChipWarningBg}" CornerRadius="5"
+                                                    Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding RequiresReboot}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="재부팅 필요" FontSize="10"
+                                                           Foreground="{StaticResource WarningBrush}" />
+                                            </Border>
+                                        </StackPanel>
+
+                                        <TextBlock Text="{Binding TargetText}" ToolTip="{Binding TargetTooltip}"
+                                                   Style="{StaticResource Muted}" FontSize="10.5"
+                                                   Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center"
+                                                HorizontalAlignment="Right" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding ValueText}" Style="{StaticResource Body}"
+                                                   FontSize="11.5" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding AppliedText}" Style="{StaticResource Muted}"
+                                                   FontSize="10.5" HorizontalAlignment="Right" Margin="0,2,0,0" />
+                                    </StackPanel>
+
+                                    <Button Grid.Column="2" Content="되돌리기" Style="{StaticResource GhostButton}"
+                                            FontSize="11" Padding="10,4" VerticalAlignment="Center"
+                                            Command="{Binding DataContext.RevertChangeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            IsEnabled="{Binding CanRevert}"
+                                            ToolTip="{Binding RevertHint}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="{Binding JournalNote}" Style="{StaticResource Muted}" FontSize="11"
+                           Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
     </StackPanel>

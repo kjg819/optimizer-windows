@@ -1,7 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Optimizer.Core.Checks;
 using Optimizer.Core.Infrastructure;
+using Optimizer.Core.Journal;
 using Optimizer.Core.RestorePoint;
+using Optimizer.Core.Tweaks;
 using Optimizer.Infrastructure;
 
 namespace Optimizer.ViewModels;
@@ -9,6 +12,11 @@ namespace Optimizer.ViewModels;
 /// <summary>시스템 복원 지점 생성·조회·삭제.</summary>
 public sealed class RestorePointViewModel : ObservableObject
 {
+    private readonly JournalStore _journal = new(AppPaths.Journal);
+    private readonly TweakContext _context;
+    private readonly IReadOnlyDictionary<string, ITweak> _tweaks;
+    private readonly IReadOnlyDictionary<string, string> _checkTitles;
+
     private bool _isBusy;
     private bool _initialized;
     private string _statusMessage = "복원 지점 상태를 확인하는 중…";
@@ -19,14 +27,34 @@ public sealed class RestorePointViewModel : ObservableObject
 
     public RestorePointViewModel()
     {
+        _context = new TweakContext(_journal);
+        _tweaks = TweakCatalog.CreateAll().ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
+        _checkTitles = SystemCheckCatalog.CreateAll()
+            .ToDictionary(c => c.Id, c => c.Title, StringComparer.OrdinalIgnoreCase);
+
         RefreshCommand = new AsyncRelayCommand(() => RefreshAsync(true), () => !IsBusy);
         CreateCommand = new AsyncRelayCommand(CreateAsync, () => !IsBusy && !IsReadOnly);
         DeleteAllCommand = new AsyncRelayCommand(DeleteAllAsync, () => !IsBusy && !IsReadOnly);
         EnableCommand = new AsyncRelayCommand(EnableAsync, () => !IsBusy && !IsReadOnly);
         ElevateCommand = new RelayCommand(RestartElevated);
+        RevertChangeCommand = new AsyncRelayCommand<JournalRowViewModel>(
+            RevertChangeAsync,
+            row => row.CanRevert && !IsBusy);
+
+        RefreshChanges();
     }
 
     public ObservableCollection<RestorePointInfo> Points { get; } = new();
+
+    public ObservableCollection<JournalRowViewModel> Changes { get; } = new();
+
+    public bool HasChanges => Changes.Count > 0;
+
+    public string ChangeCountText => Changes.Count == 0 ? "변경 없음" : $"{Changes.Count}개 항목";
+
+    public string JournalNote => IsReadOnly
+        ? "되돌리려면 관리자 권한으로 다시 실행하세요."
+        : "이 앱으로 변경한 값만 표시됩니다. 검사 항목은 시스템 검사에서 관리합니다.";
 
     public bool IsElevated => AdminGuard.IsElevated;
 
@@ -120,9 +148,12 @@ public sealed class RestorePointViewModel : ObservableObject
     public ICommand DeleteAllCommand { get; }
     public ICommand EnableCommand { get; }
     public ICommand ElevateCommand { get; }
+    public ICommand RevertChangeCommand { get; }
 
     public async Task ActivateAsync()
     {
+        RefreshChanges();
+
         if (_initialized)
         {
             await RefreshAsync(announce: false);
@@ -131,6 +162,79 @@ public sealed class RestorePointViewModel : ObservableObject
 
         _initialized = true;
         await RefreshAsync(announce: false);
+    }
+
+    /// <summary>저널의 변경 기록을 항목(TweakId)별로 묶어 목록을 다시 만든다.</summary>
+    private void RefreshChanges()
+    {
+        _journal.Reload();
+        Changes.Clear();
+
+        foreach (var group in _journal.Entries
+                     .GroupBy(e => e.TweakId, StringComparer.OrdinalIgnoreCase)
+                     .OrderByDescending(g => g.Max(e => e.AppliedAt)))
+        {
+            var entries = group.OrderByDescending(e => e.AppliedAt).ToList();
+            var first = entries[0];
+            var isCheck = string.Equals(first.Adapter, "check", StringComparison.OrdinalIgnoreCase);
+
+            string title;
+            if (isCheck)
+            {
+                title = _checkTitles.TryGetValue(group.Key, out var checkTitle) ? checkTitle : group.Key;
+            }
+            else
+            {
+                title = _tweaks.TryGetValue(group.Key, out var tweak) ? tweak.Title : group.Key;
+            }
+
+            var canRevert = !isCheck && _tweaks.ContainsKey(group.Key) && IsElevated;
+            Changes.Add(new JournalRowViewModel(entries, title, canRevert));
+        }
+
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(ChangeCountText));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private async Task RevertChangeAsync(JournalRowViewModel row)
+    {
+        if (!row.CanRevert || !_tweaks.TryGetValue(row.TweakId, out var tweak))
+        {
+            return;
+        }
+
+        var confirm = System.Windows.MessageBox.Show(
+            $"'{row.Title}' 항목을 적용 전 값으로 되돌립니다.\n\n{row.ValueText}\n\n계속할까요?",
+            "변경 되돌리기",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No);
+
+        if (confirm != System.Windows.MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            StatusMessage = $"{row.Title}: 되돌리는 중…";
+            var result = await Task.Run(() => tweak.RevertAsync(_context));
+            StatusMessage = $"{row.Title}: {result.Message}";
+            Log.Info($"변경 이력 되돌리기({row.TweakId}): {result.Message}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("변경 이력 되돌리기 실패", ex);
+            StatusMessage = $"되돌리지 못했습니다: {ex.Message}";
+        }
+        finally
+        {
+            _journal.Reload();
+            RefreshChanges();
+            IsBusy = false;
+        }
     }
 
     private async Task RefreshAsync(bool announce)

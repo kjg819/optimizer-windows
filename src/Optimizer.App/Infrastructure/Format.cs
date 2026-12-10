@@ -24,4 +24,32 @@ public static class Format
     }
 
     public static string Percent(double value) => $"{Math.Clamp(value, 0, 100):0}%";
+
+    /// <summary>초당 바이트를 네트워크 표기(bit/s)로 바꾼다.</summary>
+    public static string BitRate(double bytesPerSecond)
+    {
+        if (bytesPerSecond <= 0)
+        {
+            return "0 bps";
+        }
+
+        var bits = bytesPerSecond * 8;
+
+        if (bits >= 1_000_000_000)
+        {
+            return $"{bits / 1_000_000_000:0.0} Gbps";
+        }
+
+        if (bits >= 1_000_000)
+        {
+            return $"{bits / 1_000_000:0.0} Mbps";
+        }
+
+        if (bits >= 1_000)
+        {
+            return $"{bits / 1_000:0} Kbps";
+        }
+
+        return $"{bits:0} bps";
+    }
 }

@@ -66,7 +66,36 @@ public sealed class MainViewModel : ObservableObject
         ? "모든 최적화 항목을 적용할 수 있습니다."
         : "관리자 권한 없이 실행 중입니다. 시스템 변경은 관리자 권한으로 재실행한 뒤 가능합니다.";
 
-    public string VersionText => "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0");
+    public string VersionText
+    {
+        get
+        {
+            try
+            {
+                // 단일 파일 배포에서는 Assembly.Location이 비어 있으므로 실행 파일의
+                // 파일 버전을 우선 사용한다. (csproj의 <Version>과 항상 일치)
+                var assembly = typeof(MainViewModel).Assembly;
+                var path = string.IsNullOrEmpty(assembly.Location)
+                    ? Environment.ProcessPath
+                    : assembly.Location;
+
+                if (!string.IsNullOrEmpty(path))
+                {
+                    var fileVersion = System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileVersion;
+                    if (Version.TryParse(fileVersion, out var parsed))
+                    {
+                        return "v" + parsed.ToString(3);
+                    }
+                }
+            }
+            catch
+            {
+                // 파일 버전을 읽지 못하면 어셈블리 버전으로 대체한다.
+            }
+
+            return "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0");
+        }
+    }
 
     /// <summary>창 제목·작업 표시줄에 표시할 이름. 버전이 바뀌면 자동으로 따라간다.</summary>
     public string WindowTitle => "Optimizer " + VersionText;

@@ -135,23 +135,36 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                        <StackPanel Grid.Column="0">
+                        <StackPanel Grid.Row="0" Grid.Column="0">
                             <TextBlock Text="CPU" Style="{StaticResource MetricLabel}" />
                             <TextBlock Text="{Binding CpuText}" Style="{StaticResource Body}"
                                        FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1">
+                        <StackPanel Grid.Row="0" Grid.Column="1">
                             <TextBlock Text="메모리" Style="{StaticResource MetricLabel}" />
                             <TextBlock Text="{Binding MemoryText}" Style="{StaticResource Body}"
                                        FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,12,0,0">
                             <TextBlock Text="부팅 후" Style="{StaticResource MetricLabel}" />
                             <TextBlock Text="{Binding UptimeText}" Style="{StaticResource Body}"
                                        FontSize="15" FontWeight="SemiBold" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,12,0,0"
+                                    ToolTip="활성 네트워크 어댑터의 실시간 송/수신 속도">
+                            <TextBlock Text="네트워크" Style="{StaticResource MetricLabel}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                <TextBlock Text="{Binding NetworkDownText}" Style="{StaticResource Body}"
+                                           FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding NetworkUpText}" Style="{StaticResource Muted}"
+                                           FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
 

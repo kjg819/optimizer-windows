@@ -39,10 +39,29 @@ public static class RestorePointService
             }
 
             var safeDescription = description.Replace("'", "''");
-            var result = ProcessRunner.RunPowerShell(
-                $"Checkpoint-Computer -Description '{safeDescription}' -RestorePointType MODIFY_SETTINGS",
-                120_000,
-                ct);
+            var result = RunCheckpoint(safeDescription, ct);
+
+            // 커스텀 이미지·클린 설치에서 SDRSVC가 꺼져 있으면 Checkpoint-Computer가 바로 실패한다.
+            // 한 번만 서비스를 켜고 재시도한다.
+            if (!result.IsSuccess && ContainsDisabled(result.Output))
+            {
+                Log.Info("복원 서비스가 꺼져 있어 자동 시작을 시도합니다.");
+                var repair = ProcessRunner.RunPowerShell(ServiceAndProtectionScript(), 60_000, ct);
+
+                if (repair.IsSuccess)
+                {
+                    result = RunCheckpoint(safeDescription, ct);
+                    if (result.IsSuccess)
+                    {
+                        Log.Info("복원 서비스를 켠 뒤 복원 지점을 생성했습니다.");
+                        return (true, "시스템 복원 서비스를 켜고 복원 지점을 생성했습니다.");
+                    }
+                }
+                else
+                {
+                    Log.Warn($"복원 서비스 자동 시작 실패: {repair.Output}");
+                }
+            }
 
             if (result.IsSuccess)
             {
@@ -55,11 +74,27 @@ public static class RestorePointService
         }, ct);
     }
 
+    private static ProcessOutput RunCheckpoint(string safeDescription, CancellationToken ct) =>
+        ProcessRunner.RunPowerShell(
+            $"Checkpoint-Computer -Description '{safeDescription}' -RestorePointType MODIFY_SETTINGS",
+            120_000,
+            ct);
+
+    /// <summary>복원 서비스를 켜고 시스템 보호를 활성화하는 스크립트.</summary>
+    private static string ServiceAndProtectionScript()
+    {
+        var drive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
+        return
+            "Set-Service -Name SDRSVC -StartupType Automatic -ErrorAction Stop; " +
+            "Start-Service -Name SDRSVC -ErrorAction Stop; " +
+            $"Enable-ComputerRestore -Drive '{drive}\\' -ErrorAction Stop";
+    }
+
     private static string DescribeCreateFailure(string output)
     {
         if (ContainsDisabled(output))
         {
-            return "시스템 보호가 꺼져 있어 복원 지점을 만들지 못했습니다. 먼저 시스템 보호를 켜 주세요.";
+            return "시스템 복원 서비스(SDRSVC) 또는 시스템 보호가 꺼져 있어 복원 지점을 만들지 못했습니다. '시스템 보호 켜기'를 눌러 주세요.";
         }
 
         if (output.Contains("24", StringComparison.Ordinal) ||
@@ -97,7 +132,7 @@ public static class RestorePointService
                 {
                     return new RestorePointListResult(
                         Array.Empty<RestorePointInfo>(),
-                        "시스템 보호가 꺼져 있습니다. 복원 지점을 쓰려면 시스템 보호를 켜야 합니다.",
+                        "시스템 복원 서비스(SDRSVC) 또는 시스템 보호가 꺼져 있습니다. '시스템 보호 켜기'를 누르면 서비스를 켜고 다시 시도합니다.",
                         NeedsElevation: false,
                         IsDisabled: true);
                 }
@@ -127,14 +162,10 @@ public static class RestorePointService
                 return (false, "관리자 권한이 필요합니다.");
             }
 
-            var drive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
-            var result = ProcessRunner.RunPowerShell(
-                $"Enable-ComputerRestore -Drive '{drive}\\'",
-                60_000,
-                ct);
+            var result = ProcessRunner.RunPowerShell(ServiceAndProtectionScript(), 60_000, ct);
 
             return result.IsSuccess
-                ? (true, "시스템 보호를 켰습니다.")
+                ? (true, "시스템 복원 서비스를 켜고 시스템 보호를 활성화했습니다.")
                 : (false, $"시스템 보호를 켜지 못했습니다: {FirstLine(result.Output)}");
         }, ct);
     }
@@ -151,6 +182,8 @@ public static class RestorePointService
 
             var drive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
             var script =
+                "Set-Service -Name SDRSVC -StartupType Automatic -ErrorAction SilentlyContinue; " +
+                "Start-Service -Name SDRSVC -ErrorAction SilentlyContinue; " +
                 $"Disable-ComputerRestore -Drive '{drive}\\' -ErrorAction Stop; " +
                 $"Enable-ComputerRestore -Drive '{drive}\\' -ErrorAction Stop";
 
