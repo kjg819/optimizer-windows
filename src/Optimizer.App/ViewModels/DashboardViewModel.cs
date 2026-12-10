@@ -22,6 +22,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _timer;
     private readonly List<double> _cpuHistory = new(HistoryLength);
     private readonly SystemProfile _profile = SystemInfoProvider.Read();
+    private readonly MonitorMetrics _monitorInfo = MonitorLayout.Get(null);
 
     /// <summary>저널이 손상되어 복원 목록을 읽지 못했을 때의 안내 문구.</summary>
     private readonly string? _journalWarning;
@@ -120,6 +121,10 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     public string CpuName => _profile.CpuName;
 
     public string GpuName => _profile.GpuName;
+
+    public string MonitorText =>
+        $"{_monitorInfo.PixelWidth:N0} × {_monitorInfo.PixelHeight:N0} · " +
+        $"작업 영역 {_monitorInfo.WorkArea.Width:0} × {_monitorInfo.WorkArea.Height:0}";
 
     public string MachineName => _profile.MachineName;
 
@@ -246,6 +251,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
                 $"CPU: {CpuName}",
                 $"GPU: {GpuName}",
                 $"메모리: {MemoryText}",
+                $"모니터: {MonitorText}",
                 $"시스템 드라이브: {SystemDriveDetail}",
                 $"컴퓨터: {MachineName}",
                 $"부팅 후: {UptimeText}"

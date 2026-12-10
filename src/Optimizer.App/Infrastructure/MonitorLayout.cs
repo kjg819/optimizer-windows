@@ -53,9 +53,9 @@ internal static class MonitorLayout
     [DllImport("user32.dll")]
     private static extern uint GetDpiForSystem();
 
-    public static MonitorMetrics Get(Window window)
+    public static MonitorMetrics Get(Window? window)
     {
-        var handle = new WindowInteropHelper(window).Handle;
+        var handle = window is null ? IntPtr.Zero : new WindowInteropHelper(window).Handle;
         var monitor = handle != IntPtr.Zero
             ? MonitorFromWindow(handle, MonitorDefaultToNearest)
             : MonitorFromPoint(new Point32 { X = 0, Y = 0 }, MonitorDefaultToPrimary);

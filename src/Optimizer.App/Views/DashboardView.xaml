@@ -206,6 +206,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="운영체제"
@@ -228,14 +229,20 @@
                         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MemoryText}"
                                    Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,10" />
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="컴퓨터"
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="모니터"
                                    Style="{StaticResource MetricLabel}" Margin="0,0,0,10" />
-                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding MachineName}"
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding MonitorText}"
+                                   Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                   ToolTip="현재 모니터 해상도와 작업 영역입니다. 설정의 자동 창 크기 계산에 사용합니다." />
+
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="컴퓨터"
+                                   Style="{StaticResource MetricLabel}" Margin="0,0,0,10" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding MachineName}"
                                    Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,10" />
 
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="시스템 드라이브"
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="시스템 드라이브"
                                    Style="{StaticResource MetricLabel}" />
-                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding SystemDriveDetail}"
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding SystemDriveDetail}"
                                    Style="{StaticResource Body}" TextWrapping="Wrap" />
                     </Grid>
 
