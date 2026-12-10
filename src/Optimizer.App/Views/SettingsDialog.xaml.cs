@@ -52,6 +52,7 @@ public partial class SettingsDialog : Window
         UpdateStartChips();
         UpdateStartSizeChips();
         UpdateFontScaleChips();
+        UpdateRememberPositionChips();
         UpdateLogChips();
         _loading = false;
     }
@@ -133,6 +134,66 @@ public partial class SettingsDialog : Window
         var monitor = string.Equals(_settings.StartSize, "monitor", StringComparison.OrdinalIgnoreCase);
         SetChip(StartSizeLastButton, !monitor);
         SetChip(StartSizeMonitorButton, monitor);
+    }
+
+    private void RememberPositionYes_Click(object sender, RoutedEventArgs e) => SetRememberPosition(true);
+
+    private void RememberPositionNo_Click(object sender, RoutedEventArgs e) => SetRememberPosition(false);
+
+    private void SetRememberPosition(bool remember)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.RememberWindowPosition = remember;
+
+        AppSettings.Update(settings =>
+        {
+            settings.RememberWindowPosition = remember;
+
+            if (remember && _owner is not null)
+            {
+                var bounds = _owner.WindowState == WindowState.Normal
+                    ? new Rect(_owner.Left, _owner.Top, _owner.Width, _owner.Height)
+                    : _owner.RestoreBounds;
+
+                settings.WindowLeft = bounds.Left;
+                settings.WindowTop = bounds.Top;
+            }
+            else if (!remember)
+            {
+                settings.WindowLeft = null;
+                settings.WindowTop = null;
+            }
+        });
+
+        UpdateRememberPositionChips();
+        StatusText.Text = remember
+            ? "창 위치를 기억합니다."
+            : "창 위치를 기억하지 않습니다. 다음 실행 시 화면 가운데에 엽니다.";
+    }
+
+    private void UpdateRememberPositionChips()
+    {
+        SetChip(RememberPositionYesButton, _settings.RememberWindowPosition);
+        SetChip(RememberPositionNoButton, !_settings.RememberWindowPosition);
+    }
+
+    private void ResetWindowPosition_Click(object sender, RoutedEventArgs e)
+    {
+        _owner?.CenterOnMonitor();
+
+        AppSettings.Update(settings =>
+        {
+            settings.WindowLeft = null;
+            settings.WindowTop = null;
+        });
+
+        _settings = AppSettings.Load();
+        UpdateRememberPositionChips();
+        StatusText.Text = "창 위치를 초기화했습니다.";
     }
 
     private void FontSmall_Click(object sender, RoutedEventArgs e) => SetFontScale("small");

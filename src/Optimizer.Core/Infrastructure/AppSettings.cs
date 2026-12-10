@@ -11,6 +11,14 @@ public sealed class AppSettings
 
     public bool Maximized { get; set; }
 
+    /// <summary>마지막 창 위치 (DIP). 모니터가 바뀌면 시작 시 보정한다.</summary>
+    public double? WindowLeft { get; set; }
+
+    public double? WindowTop { get; set; }
+
+    /// <summary>창 위치를 기억할지. 끄면 다음 실행 시 화면 가운데에 연다.</summary>
+    public bool RememberWindowPosition { get; set; } = true;
+
     public string LastPage { get; set; } = "dashboard";
 
     /// <summary>시작 화면. "last"면 마지막 페이지, "dashboard"면 항상 대시보드.</summary>
@@ -36,6 +44,15 @@ public sealed class AppSettings
     {
         WindowWidth = Math.Clamp(WindowWidth, 800, 10000);
         WindowHeight = Math.Clamp(WindowHeight, 400, 10000);
+        WindowLeft = NormalizeCoordinate(WindowLeft);
+        WindowTop = NormalizeCoordinate(WindowTop);
+
+        if (!RememberWindowPosition)
+        {
+            WindowLeft = null;
+            WindowTop = null;
+        }
+
         LogRetentionDays = Math.Clamp(LogRetentionDays, 1, 90);
         LogMaxBytes = Math.Clamp(LogMaxBytes, 1024 * 1024, 100L * 1024 * 1024);
 
@@ -55,6 +72,11 @@ public sealed class AppSettings
             _ => "normal"
         };
     }
+
+    private static double? NormalizeCoordinate(double? value) =>
+        value is double coordinate && !double.IsNaN(coordinate) && !double.IsInfinity(coordinate)
+            ? coordinate
+            : null;
 
     /// <summary>현재 값을 읽어 일부만 바꾼 뒤 저장한다(다른 화면의 설정을 덮어쓰지 않음).</summary>
     public static void Update(Action<AppSettings> mutate)

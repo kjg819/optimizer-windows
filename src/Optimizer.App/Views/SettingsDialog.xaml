@@ -130,6 +130,25 @@
                                     <TextBlock Text="‘자동’은 작업 영역의 85%, 최대 1920×1200으로 계산합니다."
                                                Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize10_5}"
                                                TextWrapping="Wrap" Margin="0,3,0,0" />
+
+                                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,14,0,12" />
+
+                                    <TextBlock Text="창 위치 기억" FontWeight="SemiBold" FontSize="{DynamicResource FontSize13}" />
+                                    <TextBlock Text="마지막으로 사용한 모니터와 위치로 엽니다. 화면 밖이면 자동으로 보정합니다."
+                                               Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button x:Name="RememberPositionYesButton" Content="기억함"
+                                                Style="{StaticResource FilterChip}" Click="RememberPositionYes_Click"
+                                                AutomationProperties.AutomationId="RememberPositionYesButton" />
+                                        <Button x:Name="RememberPositionNoButton" Content="안 함"
+                                                Style="{StaticResource FilterChip}" Click="RememberPositionNo_Click"
+                                                AutomationProperties.AutomationId="RememberPositionNoButton" />
+                                        <Button Content="위치 초기화" Style="{StaticResource GhostButton}"
+                                                FontSize="{DynamicResource FontSize11}" Padding="10,4"
+                                                Margin="8,0,0,0" Click="ResetWindowPosition_Click"
+                                                AutomationProperties.AutomationId="ResetWindowPositionButton"
+                                                ToolTip="현재 창을 모니터 가운데로 옮기고 저장된 위치를 지웁니다." />
+                                    </WrapPanel>
                                 </StackPanel>
                             </Border>
 

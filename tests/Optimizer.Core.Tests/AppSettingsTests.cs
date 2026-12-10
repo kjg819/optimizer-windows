@@ -15,13 +15,17 @@ public sealed class AppSettingsTests
             LogMaxBytes = 1,
             StartPage = "something",
             StartSize = "something",
-            FontScale = "something"
+            FontScale = "something",
+            WindowLeft = double.NaN,
+            WindowTop = double.PositiveInfinity
         };
 
         settings.Normalize();
 
         Assert.Equal(800, settings.WindowWidth);
         Assert.Equal(400, settings.WindowHeight);
+        Assert.Null(settings.WindowLeft);
+        Assert.Null(settings.WindowTop);
         Assert.Equal(1, settings.LogRetentionDays);
         Assert.Equal(1024 * 1024, settings.LogMaxBytes);
         Assert.Equal("last", settings.StartPage);
@@ -39,18 +43,38 @@ public sealed class AppSettingsTests
             LogRetentionDays = 30,
             LogMaxBytes = 10L * 1024 * 1024,
             StartPage = "dashboard",
-            FontScale = "large"
+            FontScale = "large",
+            WindowLeft = 120,
+            WindowTop = 80
         };
 
         settings.Normalize();
 
         Assert.Equal(1400, settings.WindowWidth);
         Assert.Equal(900, settings.WindowHeight);
+        Assert.Equal(120, settings.WindowLeft);
+        Assert.Equal(80, settings.WindowTop);
         Assert.Equal(30, settings.LogRetentionDays);
         Assert.Equal(10L * 1024 * 1024, settings.LogMaxBytes);
         Assert.Equal("dashboard", settings.StartPage);
         Assert.Equal("last", settings.StartSize);
         Assert.Equal("large", settings.FontScale);
+    }
+
+    [Fact]
+    public void Normalize_ClearsWindowPosition_WhenRememberDisabled()
+    {
+        var settings = new AppSettings
+        {
+            RememberWindowPosition = false,
+            WindowLeft = 120,
+            WindowTop = 80
+        };
+
+        settings.Normalize();
+
+        Assert.Null(settings.WindowLeft);
+        Assert.Null(settings.WindowTop);
     }
 
     [Fact]
@@ -63,6 +87,9 @@ public sealed class AppSettingsTests
         Assert.Equal("last", settings.StartPage);
         Assert.Equal("last", settings.StartSize);
         Assert.Equal("normal", settings.FontScale);
+        Assert.True(settings.RememberWindowPosition);
+        Assert.Null(settings.WindowLeft);
+        Assert.Null(settings.WindowTop);
         Assert.True(settings.CreateRestorePointBeforeApply);
     }
 }

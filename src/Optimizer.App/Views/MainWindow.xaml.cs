@@ -11,6 +11,8 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel = new();
     private readonly AppSettings _settings;
+    private bool _restorePositionOnLoad;
+    private bool _fitOnLoad;
 
     public MainWindow()
     {
@@ -32,6 +34,7 @@ public partial class MainWindow : Window
         };
 
         Closing += OnClosing;
+        Loaded += OnLoaded;
     }
 
     /// <summary>미리보기 렌더링 시 설정을 저장하지 않는다.</summary>
@@ -113,12 +116,24 @@ public partial class MainWindow : Window
         Width = Math.Clamp(_settings.WindowWidth, MinWidth, maxWidth);
         Height = Math.Clamp(_settings.WindowHeight, MinHeight, maxHeight);
 
+        if (_settings.RememberWindowPosition &&
+            _settings.WindowLeft is double left &&
+            _settings.WindowTop is double top)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = left;
+            Top = top;
+            _restorePositionOnLoad = !_settings.Maximized;
+        }
+        else
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
         if (!_settings.Maximized &&
             string.Equals(_settings.StartSize, "monitor", StringComparison.OrdinalIgnoreCase))
         {
-            var (recommendedWidth, recommendedHeight) =
-                WindowSizeAdvisor.Recommend(work.Width, work.Height, MinWidth, MinHeight);
-            ApplyWindowSize(recommendedWidth, recommendedHeight, work);
+            _fitOnLoad = true;
         }
 
         if (!string.IsNullOrWhiteSpace(_settings.LastPage))
@@ -137,6 +152,51 @@ public partial class MainWindow : Window
         {
             WindowState = WindowState.Maximized;
         }
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (SuppressSettingsSave)
+        {
+            return;
+        }
+
+        if (_fitOnLoad)
+        {
+            ApplyRecommendedWindowSize();
+        }
+        else if (_restorePositionOnLoad)
+        {
+            EnsureVisibleOnMonitor();
+        }
+    }
+
+    /// <summary>저장된 위치가 현재 모니터 작업 영역 밖이면 안으로 보정한다.</summary>
+    private void EnsureVisibleOnMonitor()
+    {
+        var work = MonitorLayout.Get(this).WorkArea;
+        var width = Math.Clamp(Width, MinWidth, Math.Max(MinWidth, work.Width));
+        var height = Math.Clamp(Height, MinHeight, Math.Max(MinHeight, work.Height));
+        var maxLeft = Math.Max(work.Left, work.Right - width);
+        var maxTop = Math.Max(work.Top, work.Bottom - height);
+
+        Width = width;
+        Height = height;
+        Left = Math.Clamp(Left, work.Left, maxLeft);
+        Top = Math.Clamp(Top, work.Top, maxTop);
+    }
+
+    /// <summary>현재 모니터의 작업 영역 가운데로 이동한다.</summary>
+    public void CenterOnMonitor()
+    {
+        var work = MonitorLayout.Get(this).WorkArea;
+        var width = Math.Clamp(Width, MinWidth, Math.Max(MinWidth, work.Width));
+        var height = Math.Clamp(Height, MinHeight, Math.Max(MinHeight, work.Height));
+
+        Width = width;
+        Height = height;
+        Left = work.Left + Math.Max(0, (work.Width - width) / 2);
+        Top = work.Top + Math.Max(0, (work.Height - height) / 2);
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -180,6 +240,22 @@ public partial class MainWindow : Window
             {
                 settings.WindowWidth = bounds.Width;
                 settings.WindowHeight = bounds.Height;
+            }
+
+            var validPosition = !double.IsNaN(bounds.Left) &&
+                                !double.IsNaN(bounds.Top) &&
+                                !double.IsInfinity(bounds.Left) &&
+                                !double.IsInfinity(bounds.Top);
+
+            if (!settings.RememberWindowPosition)
+            {
+                settings.WindowLeft = null;
+                settings.WindowTop = null;
+            }
+            else if (validPosition)
+            {
+                settings.WindowLeft = bounds.Left;
+                settings.WindowTop = bounds.Top;
             }
 
             settings.Maximized = WindowState == WindowState.Maximized;
