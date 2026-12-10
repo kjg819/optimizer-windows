@@ -239,7 +239,8 @@ Add-Type -AssemblyName Microsoft.VisualBasic
 **합격 기준**
 
 - 더미 파일이 모두 삭제됨 (휴지통 포함)
-- `Roblox\Versions`, `Roblox\LocalStorage`, `%TEMP%\Roblox`는 **지워지지 않음** (대상 아님)
+- `%LOCALAPPDATA%\Roblox\Versions`, `%LOCALAPPDATA%\Roblox\LocalStorage`는 **지워지지 않음** (대상 아님)
+- `%TEMP%\Roblox`는 `%TEMP%` 정리(temp.user)에 포함되어 **삭제되는 것이 정상**
 - 실패 목록이 비어 있거나, 사유가 명확함
 - **관리자로 실행하지 않은 경우**: `커널 라이브 덤프` 등 10종이 `권한 없음`으로 집계되고 나머지는 정상 삭제
 

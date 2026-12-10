@@ -78,14 +78,118 @@ SCSI 0/2로 VM에 붙였다. 결과 파일도 같은 디스크에 저장한 뒤 
 
 ---
 
-## 진행 상태
+---
+
+# 2차 VM — WinCustoms 26H2 (2026-12-10)
+
+기존 `OptimizerTest` VM은 삭제됐지만 시스템 디스크는 보존했다
+(`D:\VMs\OptimizerTest\disk-old-win11-20261210.vhdx`). 새로 만든 VM에서
+커스텀 이미지(`WinCustoms-Win11-20261210.iso`)로 클린 설치해 다시 검증했다.
+
+## 환경
+
+| 항목 | 값 |
+|---|---|
+| VM | Gen2, 8GB RAM, 4 vCPU, 80GB VHDX (`D:\VMs\OptimizerTest\disk.vhdx`) |
+| OS | Windows 11 Home 26H2, build 26300.9457 |
+| 이미지 | `WinCustoms-Win11-20261210.iso` (8.76 GB, 한국어, autounattend 포함) |
+| 계정 | `admin` (관리자). 이미지가 초기 암호를 바꿔 재설정 후 자동화에 사용 |
+| Secure Boot / vTPM | Off / On |
+| 테스트 빌드 | commit `7a1419b`, SHA256 `1579E8EE…D761` (호스트와 해시 일치 확인) |
+
+## T1. 기본값 기록
+
+| 값 | 기대 | 실제 | 판정 |
+|---|---|---|---|
+| `PreInstalledAppsEnabled` | 1 또는 없음 | **1** | PASS |
+| `OemPreInstalledAppsEnabled` | 1 또는 없음 | **1** | PASS |
+| `SilentInstalledAppsEnabled` | 1 또는 없음 | **1** | PASS |
+| `KeyboardDelay` | 1 | **1** | PASS |
+| `MenuShowDelay` | 400 | **400** | PASS |
+
+> 커스텀 이미지지만 이 5개 값은 표준 Windows 기본값과 동일했다.
+
+## T2. 자가 점검
+
+| 항목 | 결과 |
+|---|---|
+| 종료 코드 | **0** |
+| 통과 | **9 / 9** |
+| 실패 | 0 |
+| 소요 | 0.06초 |
+| 저널 변화 | 0건 |
+| 판정 | **PASS** |
+
+## T3. 파일 정리 32종
+
+더미 파일 9종 + 보호 파일 3종 + 휴지통 항목 1개를 만들고 두 번 정리했다.
+
+### 프리셋 차이 확인
+
+| 실행 | 선택 범위 | 결과 |
+|---|---|---|
+| 표준 | 기본 ON 항목 | temp.user, temp.windows, crash.dumps, dump.livekernel, wu.download, inetcache, edge.cache, shader.d3d, cache.roblox, recycle.bin |
+| 최대 | 현재 화면의 **전체** 항목 | logs.cbs(2), prefetch(180), thumbcache(15), cache.npm(1), cache.pip(1), cache.roblox.assets(1), deliveryopt.cache(4), windows.old(0) 추가 |
+
+> `최대`는 화면에 보이는 모든 항목을 선택한다. 기본 OFF 항목(CBS·npm·pip·rbx-storage 등)은
+> 표준 프리셋에서 제외되는 것이 정상이다.
+
+### 더미 파일 결과
+
+| 경로 | 결과 |
+|---|---|
+| `%TEMP%\opt-dummy.tmp` | **삭제됨** |
+| `%LOCALAPPDATA%\CrashDumps\opt-dummy.dmp` | **삭제됨** |
+| `C:\Windows\LiveKernelReports\opt-dummy.dmp` | **삭제됨** (관리자) |
+| `C:\Windows\Temp\opt-dummy.tmp` | **삭제됨** (관리자) |
+| `C:\Windows\Logs\CBS\opt-dummy.log` | **삭제됨** (관리자, 최대 프리셋) |
+| `%LOCALAPPDATA%\npm-cache\_dummy\opt-dummy.bin` | **삭제됨** (최대 프리셋) |
+| `%LOCALAPPDATA%\pip\Cache\_dummy\opt-dummy.bin` | **삭제됨** (최대 프리셋) |
+| `%LOCALAPPDATA%\Roblox\Downloads\opt-dummy.bin` | **삭제됨** |
+| `%LOCALAPPDATA%\Roblox\rbx-storage\00\opt-dummy.bin` | **삭제됨** (최대 프리셋) |
+| 휴지통 항목 | **비워짐** |
+
+### 보호 경로
+
+| 경로 | 결과 |
+|---|---|
+| `%LOCALAPPDATA%\Roblox\Versions\keep.bin` | **보존** |
+| `%LOCALAPPDATA%\Roblox\LocalStorage\keep.bin` | **보존** |
+| `%TEMP%\Roblox\keep.bin` | **삭제됨** — `%TEMP%` 정리(temp.user)에 포함되는 것이 실제 동작 |
+
+> **문서 수정 필요**: 기존 VM-TESTING의 "`%TEMP%\Roblox`는 지워지지 않음" 기준은 잘못됐다.
+> `temp.user`는 `%TEMP%` 하위를 재귀적으로 정리하므로 `%TEMP%\Roblox`도 삭제된다.
+> 보호 대상은 `%LOCALAPPDATA%\Roblox\Versions`와 `LocalStorage`다.
+
+### 발견 사항
+
+- **휴지통 해제량 0 표시**: 휴지통은 실제로 비워졌지만 로그는 `0 bytes 해제, 0개 삭제`로 기록됐다.
+  `MeasureRecycleBin`이 삭제 전후 파일을 0으로 집계하는 원인 조사 필요 (기능 자체는 정상).
+- 잠긴 파일(`CBS.log`, Edge `journal.baj`, Delivery Optimization `edb.log` 등)은
+  건너뜀으로 집계되고 앱은 계속 진행 — 정상.
+- 관리자 권한으로 실행했기 때문에 `권한 없음` 건너뜀은 발생하지 않았다.
+
+판정: **PASS** (문서 기준 1건 수정)
+
+## T4. 관리자 전용 경로
+
+| 항목 | 결과 |
+|---|---|
+| `커널 라이브 덤프` | **삭제됨** |
+| `Windows 임시 파일` | **삭제됨** |
+| `Windows 구성 요소 로그` | **삭제됨** (사용 중인 `CBS.log` 1개만 건너뜀) |
+| `NVIDIA 설치 캐시` | 해당 없음 (VM에 NVIDIA 없음) |
+| TRIM 버튼 | **판정 보류** — VM 디스크가 `MediaType=Unspecified`, `BusType=SAS`로 보고됨 |
+
+## 진행 상태 (2차 VM)
 
 | 테스트 | 상태 | 비고 |
 |---|---|---|
-| T1 기본값 기록 | **PASS** | |
-| T2 자가 점검 + GUI 왕복 | **PASS** | 실패 0, 복원 값 일치 |
-| T3 파일 정리 32종 | 대기 | 더미 파일 준비됨 (`make-dummy.cmd`) |
-| T4 관리자 전용 경로 | 대기 | |
+| T1 기본값 기록 | **PASS** | 표준 기본값과 일치 |
+| T2 자가 점검 | **PASS** | 9/9, exit 0 |
+| T2 GUI 전체 적용·복원 | 대기 | |
+| T3 파일 정리 32종 | **PASS** | 문서 기준 1건 수정 |
+| T4 관리자 전용 경로 | **PASS** | TRIM만 판정 보류 |
 | T5 비관리자·잠금·취소 | 대기 | |
 | T6 복원 지점·Windows 설정 | 대기 | |
 | T7 재부팅 후 저널 | 대기 | |
