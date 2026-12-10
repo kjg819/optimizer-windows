@@ -5,7 +5,7 @@
         Title="{Binding WindowTitle}"
         Icon="/Assets/Optimizer.ico"
         Width="1240" Height="780"
-        MinWidth="1024" MinHeight="680"
+        MinWidth="1024" MinHeight="480"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResize"

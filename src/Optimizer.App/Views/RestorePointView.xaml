@@ -135,8 +135,8 @@
                     </Button>
                 </Grid>
 
-                <TextBlock Text="아직 저장된 복원 지점이 없습니다."
-                           Margin="0,2,0,2">
+                <TextBlock Text="아직 저장된 복원 지점이 없습니다. 위의 '새 복원 지점 만들기'로 만들 수 있으며, Windows 시스템 보호가 꺼져 있으면 먼저 켜야 합니다."
+                           Margin="0,2,0,2" TextWrapping="Wrap">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                             <Setter Property="Visibility" Value="Collapsed" />

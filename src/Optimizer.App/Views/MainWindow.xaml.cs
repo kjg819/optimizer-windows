@@ -51,15 +51,13 @@ public partial class MainWindow : Window
 
     private void ApplySettings()
     {
-        if (_settings.WindowWidth >= MinWidth && _settings.WindowWidth <= 6000)
-        {
-            Width = _settings.WindowWidth;
-        }
+        // 작은 화면(높은 배율)에서 창이 화면 밖으로 나가지 않도록 작업 영역에 맞춘다.
+        var work = SystemParameters.WorkArea;
+        var maxWidth = Math.Max(MinWidth, work.Width);
+        var maxHeight = Math.Max(MinHeight, work.Height);
 
-        if (_settings.WindowHeight >= MinHeight && _settings.WindowHeight <= 4000)
-        {
-            Height = _settings.WindowHeight;
-        }
+        Width = Math.Clamp(_settings.WindowWidth, MinWidth, maxWidth);
+        Height = Math.Clamp(_settings.WindowHeight, MinHeight, maxHeight);
 
         if (!string.IsNullOrWhiteSpace(_settings.LastPage))
         {

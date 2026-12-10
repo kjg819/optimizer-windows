@@ -157,6 +157,8 @@ public sealed class StartupViewModel : ObservableObject
         }
     }
 
+    public bool HasVisibleItems => Items.Any(Matches);
+
     public ICommand RefreshCommand { get; }
     public ICommand ToggleCommand { get; }
     public ICommand DisableSelectedCommand { get; }
@@ -251,6 +253,7 @@ public sealed class StartupViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsFiltered));
         OnPropertyChanged(nameof(VisibleCountText));
+        OnPropertyChanged(nameof(HasVisibleItems));
         ItemsView.Refresh();
     }
 
