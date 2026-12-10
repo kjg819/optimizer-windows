@@ -322,6 +322,15 @@ public partial class App : Application
                     "A fatal hardware error has occurred.", 18)
             });
         }
+        else if (string.Equals(kind, "confirm", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new ConfirmDialog(
+                "정리 확인",
+                "18개 항목, 약 1.1 GB를 삭제합니다.\n\n삭제한 파일은 복구할 수 없습니다. 계속할까요?",
+                "분류: 임시 파일 4 · 캐시 13 · 휴지통 1\n미확인 3개 항목은 제외됩니다.",
+                danger: true,
+                yesText: "삭제");
+        }
         else
         {
             return;

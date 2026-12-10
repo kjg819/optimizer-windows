@@ -8,6 +8,7 @@ using Optimizer.Core.Cleanup;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Tweaks;
 using Optimizer.Infrastructure;
+using Optimizer.Views;
 
 namespace Optimizer.ViewModels;
 
@@ -439,9 +440,12 @@ public sealed class CleanupViewModel : ObservableObject
         if (blocked.Count > 0)
         {
             var names = string.Join(", ", blocked.Select(b => b.Name));
-            var proceed = MessageBoxSafe(
-                $"관리자 권한이 필요한 항목이 포함되어 있습니다:\n{names}\n\n해당 항목은 건너뛰고 나머지만 정리할까요?",
-                "관리자 권한 필요");
+            var proceed = ConfirmSafe(
+                "관리자 권한 필요",
+                "관리자 권한이 필요한 항목이 포함되어 있습니다.\n해당 항목은 건너뛰고 나머지만 정리할까요?",
+                $"제외할 항목: {names}",
+                danger: false,
+                yesText: "계속");
             if (!proceed)
             {
                 return;
@@ -461,11 +465,13 @@ public sealed class CleanupViewModel : ObservableObject
             ? string.Empty
             : $"\n현재 보기 밖 {hiddenTargets}개 항목도 포함됩니다.";
 
-        var confirm = MessageBoxSafe(
-            $"{targets.Count}개 항목, 약 {Format.Bytes(targets.Sum(t => t.Bytes))}를 삭제합니다.\n" +
-            $"분류: {categoryText}{hiddenNote}\n" +
-            $"삭제한 파일은 복구할 수 없습니다.{unscannedNote}\n\n계속할까요?",
-            "정리 확인");
+        var confirm = ConfirmSafe(
+            "정리 확인",
+            $"{targets.Count}개 항목, 약 {Format.Bytes(targets.Sum(t => t.Bytes))}를 삭제합니다.\n\n" +
+            "삭제한 파일은 복구할 수 없습니다. 계속할까요?",
+            $"분류: {categoryText}{hiddenNote}{unscannedNote}",
+            danger: true,
+            yesText: "삭제");
         if (!confirm)
         {
             return;
@@ -918,9 +924,18 @@ public sealed class CleanupViewModel : ObservableObject
         }
     }
 
-    private static bool MessageBoxSafe(string message, string title) =>
-        System.Windows.MessageBox.Show(message, title,
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.No) ==
-        System.Windows.MessageBoxResult.Yes;
+    private static bool ConfirmSafe(
+        string title,
+        string message,
+        string? detail = null,
+        bool danger = true,
+        string yesText = "예")
+    {
+        var dialog = new ConfirmDialog(title, message, detail, danger, yesText)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        return dialog.ShowDialog() == true;
+    }
 }
