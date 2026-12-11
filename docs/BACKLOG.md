@@ -395,7 +395,13 @@
 
 ---
 
-## v1.8.0 — App 계층 테스트 + 선택한 항목만 보기 (진행 중)
+## v1.8.0 — App 계층 테스트 + 선택한 항목만 보기 (릴리스 완료)
+
+- 태그: `v1.8.0`
+- 릴리스: https://github.com/kjg819/optimizer-windows/releases/tag/v1.8.0
+- 자산: `Optimizer-v1.8.0.exe` (72,901,022 bytes)
+  - SHA256 `6CB8654AA61C875DB881CA3E0E2058416BCCBA9807C942BB93E0426261FD533C`
+  - 빌드 커밋 `aa0e3bb`, 태그 커밋 `dd48274`
 
 - 파일 정리에 **`선택한 항목만`** 토글 추가 (선택 변경 시 목록 즉시 갱신)
 - `tests/Optimizer.App.Tests` 신설 (xUnit + WPF, STA 스레드에서 뷰모델만 생성)
