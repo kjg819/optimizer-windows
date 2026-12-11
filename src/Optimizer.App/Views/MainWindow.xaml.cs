@@ -46,6 +46,7 @@ public partial class MainWindow : Window
 
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         Closed += OnClosed;
+        SizeChanged += (_, _) => ApplyCompactLayout();
 
         ApplySettings();
 
@@ -90,6 +91,21 @@ public partial class MainWindow : Window
                 checks.SearchText = query;
                 break;
         }
+    }
+
+    /// <summary>좁은 화면에서는 사이드바·여백을 줄여 본문 공간을 확보한다.</summary>
+    private void ApplyCompactLayout()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0)
+        {
+            return;
+        }
+
+        var compact = ActualWidth < 1180 || ActualHeight < 720;
+        SidebarColumn.Width = new GridLength(compact ? 190 : 220);
+        PageContent.Margin = compact
+            ? new Thickness(18, 14, 14, 18)
+            : new Thickness(28, 22, 22, 28);
     }
 
     /// <summary>지정한 크기로 창을 조정한다. 화면 작업 영역을 넘지 않게 한다.</summary>
