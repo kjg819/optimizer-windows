@@ -31,9 +31,12 @@ public sealed class MainViewModel : ObservableObject
         RecheckCommand = new RelayCommand(() =>
         {
             OnPropertyChanged(nameof(IsElevated));
+            OnPropertyChanged(nameof(NeedsElevation));
             OnPropertyChanged(nameof(AdminBadge));
             OnPropertyChanged(nameof(StatusNote));
         });
+
+        ElevateCommand = new RelayCommand(Elevate);
     }
 
     public IReadOnlyList<NavItem> NavItems { get; }
@@ -59,6 +62,11 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public bool IsElevated => AdminGuard.IsElevated;
+
+    public bool NeedsElevation => !IsElevated;
+
+    /// <summary>관리자 권한으로 앱을 다시 시작한다. 취소하면 아무 일도 하지 않는다.</summary>
+    public ICommand ElevateCommand { get; }
 
     public string AdminBadge => IsElevated ? "관리자 권한" : "읽기 전용 모드";
 
@@ -101,6 +109,14 @@ public sealed class MainViewModel : ObservableObject
     public string WindowTitle => "Optimizer " + VersionText;
 
     public ICommand RecheckCommand { get; }
+
+    private void Elevate()
+    {
+        if (Elevation.TryRestartElevated())
+        {
+            System.Windows.Application.Current?.Shutdown();
+        }
+    }
 
     /// <summary>개발/검증용: 키로 페이지를 선택한다.</summary>
     public bool SelectByKey(string key)

@@ -30,6 +30,7 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 | V10 | 기본 정의로 되돌리기 | 사용자 정의 → 백업(`cleanup.json.bak` 14,600 bytes) → 기본 37개 복귀 | **PASS** |
 | V11 | GPU 드라이버 카드 | VM은 GPU 벤더 어댑터가 없어 `확인 불가` — 호스트에서 표시 검증 | **참고** |
 | V12 | 도구 관리자 권한 안내 | 비관리자 모드에서 안내 문구 표시·버튼 비활성, 관리자 모드에서 활성 | **PASS** |
+| V13 | 사이드바 승격 버튼 | 비관리자 모드에서만 `관리자 권한으로 실행` 표시, 관리자 모드에서는 숨김 | **PASS** |
 
 ## 상세
 
@@ -93,6 +94,13 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 - 비관리자: 카드에 `관리자 권한이 필요합니다…` 문구 표시, `DNS 캐시 비우기`·`Store 캐시 초기화` 버튼 비활성, 좌측 배지 `읽기 전용 모드`.
 - 관리자: 문구 없음, 두 버튼 활성, 좌측 배지 `관리자 권한`.
 - 스크린샷: `artifacts/v14-tools-noAdmin.png`, `artifacts/v14-tools-admin.png`
+
+### V13. 사이드바 승격 버튼
+
+- 비관리자: 사이드바 하단에 파란 `관리자 권한으로 실행` 버튼 + 아래에 `읽기 전용 모드` 배지.
+- 관리자: 버튼이 숨겨지고 배지만 남음(불필요한 승격 유도 방지).
+- 동작은 기존 `Elevation.TryRestartElevated()`를 그대로 사용합니다. UAC를 취소하면 앱이 종료되지 않고 그대로 유지됩니다.
+- 스크린샷: `artifacts/v14-sidebar-noAdmin.png`, `artifacts/v14-sidebar-admin.png`
 
 ## 비고
 

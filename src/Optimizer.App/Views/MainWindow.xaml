@@ -133,25 +133,44 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <Border Grid.Row="1" Margin="14,0,14,16" Padding="10,9"
-                                Background="{StaticResource SurfaceAltBrush}" CornerRadius="8">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="7" Height="7" VerticalAlignment="Center">
-                                    <Ellipse.Style>
-                                        <Style TargetType="Ellipse">
-                                            <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsElevated}" Value="True">
-                                                    <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Ellipse.Style>
-                                </Ellipse>
-                                <TextBlock Text="{Binding AdminBadge}" Margin="8,0,0,0" FontSize="{DynamicResource FontSize11_5}"
-                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
+                        <StackPanel Grid.Row="1" Margin="14,0,14,16">
+                            <Button Content="관리자 권한으로 실행" Margin="0,0,0,8" Padding="10,7"
+                                    FontSize="{DynamicResource FontSize11_5}"
+                                    AutomationProperties.AutomationId="SidebarElevateButton"
+                                    Command="{Binding ElevateCommand}"
+                                    ToolTip="UAC 확인 후 관리자 권한으로 앱을 다시 시작합니다.">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NeedsElevation}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <Border Padding="10,9"
+                                    Background="{StaticResource SurfaceAltBrush}" CornerRadius="8">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsElevated}" Value="True">
+                                                        <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Text="{Binding AdminBadge}" Margin="8,0,0,0" FontSize="{DynamicResource FontSize11_5}"
+                                               Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </Grid>
                 </Border>
 
