@@ -100,7 +100,7 @@
                 <StackPanel Grid.Column="0" Margin="0,0,16,0">
                     <TextBlock Text="관리자 권한 없이 실행 중" FontWeight="SemiBold"
                                Foreground="{StaticResource WarningBrush}" />
-                    <TextBlock Text="TRIM·자동 유지 관리처럼 관리자 권한이 필요한 항목은 고치기 버튼이 비활성화됩니다."
+                    <TextBlock Text="TRIM·자동 유지 관리처럼 관리자 권한이 필요한 항목은 고치기·도구 버튼이 비활성화됩니다."
                                Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
                 <Button Grid.Column="1" Content="관리자 권한으로 재시작" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -190,6 +190,20 @@
                     <TextBlock Text="DNS·Store 캐시를 비웁니다. 설치한 앱과 설정은 바뀌지 않습니다."
                                Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}"
                                Margin="0,3,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="관리자 권한이 필요합니다. 앱을 관리자 권한으로 다시 실행한 뒤 사용할 수 있습니다."
+                               FontSize="{DynamicResource FontSize11_5}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{StaticResource WarningBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ToolsNeedElevation}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <TextBlock Text="{Binding ToolStatusMessage}" FontSize="{DynamicResource FontSize11_5}"
                                Margin="0,5,0,0" TextWrapping="Wrap">
                         <TextBlock.Style>
@@ -213,12 +227,12 @@
                             FontSize="{DynamicResource FontSize12}" Padding="12,6"
                             AutomationProperties.AutomationId="FlushDnsButton"
                             Command="{Binding FlushDnsCommand}"
-                            ToolTip="저장된 DNS 주소를 비웁니다. 다음 접속 때 다시 확인합니다." />
+                            ToolTip="저장된 DNS 주소를 비웁니다. 다음 접속 때 다시 확인합니다. (관리자 권한 필요)" />
                     <Button Content="Store 캐시 초기화" Style="{StaticResource GhostButton}"
                             FontSize="{DynamicResource FontSize12}" Padding="12,6" Margin="8,0,0,0"
                             AutomationProperties.AutomationId="ResetStoreCacheButton"
                             Command="{Binding ResetStoreCacheCommand}"
-                            ToolTip="Microsoft Store 캐시만 초기화합니다. 설치한 앱과 설정은 유지됩니다." />
+                            ToolTip="Microsoft Store 캐시만 초기화합니다. 설치한 앱과 설정은 유지됩니다. (관리자 권한 필요)" />
                 </StackPanel>
             </Grid>
         </Border>

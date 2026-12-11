@@ -80,8 +80,11 @@ public sealed class ChecksViewModel : ObservableObject
 
     public bool CanRun => !IsBusy;
 
-    /// <summary>DNS·Store 도구를 실행할 수 있는 상태.</summary>
-    public bool CanRunTools => !IsBusy && !_isToolRunning;
+    /// <summary>DNS·Store 도구를 실행할 수 있는 상태. 두 도구 모두 관리자 권한이 필요하다.</summary>
+    public bool CanRunTools => IsElevated && !IsBusy && !_isToolRunning;
+
+    /// <summary>도구를 쓰려면 관리자 권한이 필요한 상태인지 (안내 문구 표시용).</summary>
+    public bool ToolsNeedElevation => !IsElevated;
 
     public bool IsToolRunning
     {

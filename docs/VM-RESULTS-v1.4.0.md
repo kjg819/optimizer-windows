@@ -29,6 +29,7 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 | V9 | Store 캐시 초기화 실행 | `wsreset.exe`, exit 0, Store 창 자동 종료 확인 | **PASS** |
 | V10 | 기본 정의로 되돌리기 | 사용자 정의 → 백업(`cleanup.json.bak` 14,600 bytes) → 기본 37개 복귀 | **PASS** |
 | V11 | GPU 드라이버 카드 | VM은 GPU 벤더 어댑터가 없어 `확인 불가` — 호스트에서 표시 검증 | **참고** |
+| V12 | 도구 관리자 권한 안내 | 비관리자 모드에서 안내 문구 표시·버튼 비활성, 관리자 모드에서 활성 | **PASS** |
 
 ## 상세
 
@@ -85,6 +86,13 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 - VM은 GPU 벤더 어댑터가 없어(`Microsoft Basic Display`) 카드가 `확인 불가`로 표시됩니다. 크래시 없이 동작함만 확인했습니다.
 - 호스트(내장 AMD + 외장 RTX 5070 동시 존재)에서 `NVIDIA GeForce RTX 5070 · 621.47 · 2026-11-28 (13일 전)` 표시를 확인했습니다. 전용 메모리가 큰 외장이 선택됩니다.
 - 벤더별 변환은 단위 테스트로 검증했습니다. NVIDIA `32.0.16.2147 → 621.47`, Intel `32.0.101.9175` 유지, AMD Windows 표기 유지.
+
+### V12. 도구 관리자 권한 안내
+
+- 검증용 `--assume-standard-user` 스위치(권한을 낮추지 않고 화면만 비관리자로 렌더링)로 두 상태를 비교했습니다.
+- 비관리자: 카드에 `관리자 권한이 필요합니다…` 문구 표시, `DNS 캐시 비우기`·`Store 캐시 초기화` 버튼 비활성, 좌측 배지 `읽기 전용 모드`.
+- 관리자: 문구 없음, 두 버튼 활성, 좌측 배지 `관리자 권한`.
+- 스크린샷: `artifacts/v14-tools-noAdmin.png`, `artifacts/v14-tools-admin.png`
 
 ## 비고
 

@@ -46,6 +46,12 @@ public partial class App : Application
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
         _isAutomation = isPreview || isSelfTest || isToolRun;
 
+        // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
+        if (HasFlag(e.Args, "--assume-standard-user"))
+        {
+            Core.Infrastructure.AdminGuard.UseStandardUserPreview = true;
+        }
+
         if (!isPreview && !isSelfTest && !isToolRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
