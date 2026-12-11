@@ -45,7 +45,7 @@
 
 ## 파일
 
-- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (72,920,095 bytes / 69.6 MB)
-- SHA256: `1C738470B0915715C4460E10C146119D331F753938F8FAD568DABCB879C50099`
-- 빌드 커밋: `0409432`
+- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (72,920,142 bytes / 69.6 MB)
+- SHA256: `EA168D466E6E76389831BE2CFD9E3CC8F731FB6852E37796941503BE147D5E3B`
+- 빌드 커밋: `71ceece`
 - **게시하지 않음** (요청 시 태그·릴리스)
