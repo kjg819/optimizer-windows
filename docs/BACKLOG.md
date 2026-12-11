@@ -402,7 +402,7 @@
 - 검사 검색·필터·초기 문구, 중복/재시작 표시 문자열, 테마 해석, 설정 정규화, 선택 필터 검증
 - Core 236 + App 30 = **266개**
 - CI가 솔루션 전체 테스트 실행
-- 준비 자산: `artifacts/Optimizer-v1.8.0.exe` (72,900,445 bytes), SHA256 `1EA69582…`, 빌드 커밋 `0b02efd`
+- 준비 자산: `artifacts/Optimizer-v1.8.0.exe` (72,900,590 bytes), SHA256 `3763F8CB…`, 빌드 커밋 `4fe09e0`
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.8.0.md`](RELEASE-NOTES-v1.8.0.md)
 
 ## v1.7.0 — 중복 파일 찾기 (릴리스 완료)
