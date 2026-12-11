@@ -418,9 +418,9 @@
 - 테스트 **182개**, VM 자가 점검 **9/9 PASS**
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.4.0.md`](RELEASE-NOTES-v1.4.0.md)
 - VM 결과: [`docs/VM-RESULTS-v1.4.0.md`](VM-RESULTS-v1.4.0.md)
-- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,859,031 bytes)
-  - SHA256 `93A23BE1ECE3B2D49C0210C6A1EE7ECA077F663EDE982DB52557AB6F158E26AC`
-  - 빌드 커밋 `82198fe`
+- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,860,536 bytes)
+  - SHA256 `BFAFF5A8ED4E417F6F8B4E3C6627480B5F85A75DE1380DBF12BD311DA56A1E56`
+  - 빌드 커밋 `efc66d0`
 
 ## v1.3.0 — 릴리스 (2026-12-11)
 
@@ -539,3 +539,4 @@
 - **정보**: 버전·빌드, 데이터·설정·로그 폴더, GitHub·최신 릴리스·오픈소스 고지, 설정 초기화
 - `AppSettings`에 `StartPage`, `LogRetentionDays`, `LogMaxBytes` 추가 + 범위 보정
 - 테스트 3개 추가 (설정값 보정·기본값)
+

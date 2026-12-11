@@ -9,16 +9,16 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 | VM | Gen2, 8GB RAM, 4 vCPU |
 | OS | Windows 11 Home 26H2 (build 26300.9457) |
 | 앱 | `Optimizer-v1.4.0.exe` (배포 자산) |
-| 크기 | 72,859,031 bytes (69.5 MB) |
-| SHA256 | `93A23BE1ECE3B2D49C0210C6A1EE7ECA077F663EDE982DB52557AB6F158E26AC` |
-| 빌드 커밋 | `82198fe` |
+| 크기 | 72,860,536 bytes (69.5 MB) |
+| SHA256 | `BFAFF5A8ED4E417F6F8B4E3C6627480B5F85A75DE1380DBF12BD311DA56A1E56` |
+| 빌드 커밋 | `efc66d0` |
 | 전달 | PowerShell Direct (`Copy-Item -ToSession` → `C:\Tools`) |
 
 ## 검증 결과
 
 | ID | 항목 | 결과 | 판정 |
 |---|---|---|---|
-| V1 | 배포본 버전·해시 일치 | `1.4.0+82198fe`, SHA256 동일 | **PASS** |
+| V1 | 배포본 버전·해시 일치 | `1.4.0+efc66d0`, SHA256 동일 | **PASS** |
 | V2 | `--self-test` (배포본) | **9 / 9 통과**, exit 0, 저널 변화 0건 | **PASS** |
 | V3 | 파일 정리 대상 수·정의 버전 | **37개**, `정의 v2026.12.2 · 기본`, 1024×480 레이아웃 정상 | **PASS** |
 | V4 | 앱 캐시 5종 카드 | 5종 모두 표시·기본 선택, 스캔 결과 표시 정상 | **PASS** |
@@ -91,3 +91,4 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 - v1.4.0의 변경은 **정리 대상 추가**, **검사 표시 개선**, **일회성 도구 3종**입니다. 기존 트윅·정리 엔진의 파괴적 동작은 바뀌지 않았습니다.
 - 앱 캐시 검증용 더미 파일과 사용자 정의 픽스처는 검증 후 모두 삭제했습니다.
 - VM은 검증 후 종료했습니다.
+
