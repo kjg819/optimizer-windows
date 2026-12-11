@@ -9,16 +9,16 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 | VM | Gen2, 8GB RAM, 4 vCPU |
 | OS | Windows 11 Home 26H2 (build 26300.9457) |
 | 앱 | `Optimizer-v1.4.0.exe` (배포 자산) |
-| 크기 | 72,860,890 bytes (69.5 MB) |
-| SHA256 | `B85CA07D072240790F4752423D4FF50EF12F693ECACDA9A8242810BB7E0D7600` |
-| 빌드 커밋 | `f0cb45f` |
+| 크기 | 72,867,000 bytes (69.5 MB) |
+| SHA256 | `8E641054D9DA9EE9FD6119CBC1F3EED7FAFA0F743C07DF918587227228ED8F85` |
+| 빌드 커밋 | `c9f42eb` |
 | 전달 | PowerShell Direct (`Copy-Item -ToSession` → `C:\Tools`) |
 
 ## 검증 결과
 
 | ID | 항목 | 결과 | 판정 |
 |---|---|---|---|
-| V1 | 배포본 버전·해시 일치 | `1.4.0+f0cb45f`, SHA256 동일 | **PASS** |
+| V1 | 배포본 버전·해시 일치 | `1.4.0+c9f42eb`, SHA256 동일 | **PASS** |
 | V2 | `--self-test` (배포본) | **9 / 9 통과**, exit 0, 저널 변화 0건 | **PASS** |
 | V3 | 파일 정리 대상 수·정의 버전 | **37개**, `정의 v2026.12.2 · 기본`, 1024×480 레이아웃 정상 | **PASS** |
 | V4 | 앱 캐시 5종 카드 | 5종 모두 표시·기본 선택, 스캔 결과 표시 정상 | **PASS** |
@@ -31,6 +31,7 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 | V11 | GPU 드라이버 카드 | VM은 GPU 벤더 어댑터가 없어 `확인 불가` — 호스트에서 표시 검증 | **참고** |
 | V12 | 도구 관리자 권한 안내 | 비관리자 모드에서 안내 문구 표시·버튼 비활성, 관리자 모드에서 활성 | **PASS** |
 | V13 | 사이드바 승격 버튼 | 비관리자 모드에서만 `관리자 권한으로 실행` 표시, 관리자 모드에서는 숨김 | **PASS** |
+| V14 | 정리 카드 아이콘 | 외부 요청 0건, exe 아이콘 → 내장 브랜드 로고 → 글자 아바타 순서로 표시 | **PASS** |
 
 ## 상세
 
@@ -101,6 +102,14 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 - 관리자: 버튼이 숨겨지고 배지만 남음(불필요한 승격 유도 방지).
 - 동작은 기존 `Elevation.TryRestartElevated()`를 그대로 사용합니다. UAC를 취소하면 앱이 종료되지 않고 그대로 유지됩니다.
 - 스크린샷: `artifacts/v14-sidebar-noAdmin.png`, `artifacts/v14-sidebar-admin.png`
+
+### V14. 정리 카드 아이콘
+
+- VM에서 npm(빨강)·Python(pip)·Roblox(흰색) 로고가 정상 렌더링됐습니다. (`artifacts/v14-vm-brand-icons.png`)
+- 호스트에서 Chrome·Edge는 `App Paths` 조회로 실제 아이콘이 잡혔고, AMD·TeamViewer는 내장 로고가 표시됐습니다.
+- 아이콘을 얻지 못하는 항목은 분류별 색을 입힌 첫 글자 아바타로 표시됩니다.
+- 외부 favicon 요청은 제거되어 앱이 어떤 주소로도 아이콘을 요청하지 않습니다. (`cache\icons` 폴더도 생성하지 않음)
+- 참고: VM 검증 중 `bin\Release` 실행 파일을 그대로 복사해 실행하면 런타임이 없어 실패합니다. 배포 검증은 반드시 단일 파일 `artifacts\publish\Optimizer.exe`로 합니다.
 
 ## 비고
 
