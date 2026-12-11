@@ -28,15 +28,8 @@ public partial class OptimizeView : UserControl
         return Task.FromResult(dialog.ShowDialog() == true);
     }
 
-    private void OnBackgroundAppsClick(object sender, RoutedEventArgs e)
+    private void OnRestartDetailsClick(object sender, RoutedEventArgs e)
     {
-        new BackgroundAppsDialog
-        {
-            Owner = Window.GetWindow(this)
-        }.ShowDialog();
-    }
-
-    private void OnRestartDetailsClick(object sender, RoutedEventArgs e)    {
         new RestartDetailsDialog(_viewModel.RestartDetails)
         {
             Owner = Window.GetWindow(this)

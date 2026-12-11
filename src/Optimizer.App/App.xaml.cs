@@ -26,11 +26,7 @@ public partial class App : Application
     private const string ShareSwitch = "--share-diagnostics";
     private const string DuplicateSwitch = "--run-duplicates=";
     private const string ApplyTweakSwitch = "--apply-tweak=";
-    private const string BackgroundListSwitch = "--background-apps";
-    private const string KillProcessSwitch = "--kill-process=";
     private const string NetworkDropSwitch = "--network-drop=";
-    private const string SuspendProcessSwitch = "--suspend-process=";
-    private const string ResumeProcessSwitch = "--resume-process=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -58,21 +54,12 @@ public partial class App : Application
         var isDuplicateRun = !string.IsNullOrWhiteSpace(duplicateRoot);
         var applyTweakId = GetArgument(e.Args, ApplyTweakSwitch);
         var isApplyTweakRun = !string.IsNullOrWhiteSpace(applyTweakId);
-        var isBackgroundListRun = HasFlag(e.Args, BackgroundListSwitch);
-        var killPidArg = GetArgument(e.Args, KillProcessSwitch);
-        var isKillRun = !string.IsNullOrWhiteSpace(killPidArg);
         var networkDropArg = GetArgument(e.Args, NetworkDropSwitch);
         var isNetworkDropRun = !string.IsNullOrWhiteSpace(networkDropArg);
-        var suspendPidArg = GetArgument(e.Args, SuspendProcessSwitch);
-        var isSuspendRun = !string.IsNullOrWhiteSpace(suspendPidArg);
-        var resumePidArg = GetArgument(e.Args, ResumeProcessSwitch);
-        var isResumeRun = !string.IsNullOrWhiteSpace(resumePidArg);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
         _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun ||
-                        isShareRun || isDuplicateRun || isApplyTweakRun ||
-                        isBackgroundListRun || isKillRun || isNetworkDropRun ||
-                        isSuspendRun || isResumeRun;
+                        isShareRun || isDuplicateRun || isApplyTweakRun || isNetworkDropRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -81,8 +68,7 @@ public partial class App : Application
         }
 
         if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun &&
-            !isApplyTweakRun && !isBackgroundListRun && !isKillRun && !isNetworkDropRun &&
-            !isSuspendRun && !isResumeRun)
+            !isApplyTweakRun && !isNetworkDropRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -158,50 +144,10 @@ public partial class App : Application
             return;
         }
 
-        if (isBackgroundListRun)
-        {
-            RunBackgroundAppsList();
-            return;
-        }
-
-        if (isKillRun)
-        {
-            RunKillProcess(killPidArg!);
-            return;
-        }
-
         if (isNetworkDropRun)
         {
             RunNetworkDrop(networkDropArg!);
             return;
-        }
-
-        if (isSuspendRun)
-        {
-            RunSuspendProcess(suspendPidArg!, suspend: true);
-            return;
-        }
-
-        if (isResumeRun)
-        {
-            RunSuspendProcess(resumePidArg!, suspend: false);
-            return;
-        }
-
-        // 이전 실행에서 일시중지한 앱이 남아 있으면(크래시 포함) 창을 열기 전에 재개한다.
-        try
-        {
-            var (resumed, resumeFailed) = Core.Processes.ProcessSuspension.ResumePending();
-
-            if (resumed > 0 || resumeFailed > 0)
-            {
-                Core.Infrastructure.Log.Info(
-                    $"이전 세션 일시중지 앱 재개: {resumed}개 (실패 {resumeFailed}개)");
-            }
-        }
-        catch (Exception ex)
-        {
-            Core.Infrastructure.Log.Warn($"일시중지 앱 재개 실패: {ex.Message}");
         }
 
         var previewPath = GetArgument(e.Args, PreviewSwitch);
@@ -343,37 +289,6 @@ public partial class App : Application
         Shutdown(result?.Success == true ? 0 : 1);
     }
 
-    /// <summary>검증용: 지정한 PID를 일시중지하거나 재개한다.</summary>
-    private void RunSuspendProcess(string pidText, bool suspend)
-    {
-        if (!int.TryParse(pidText, out var pid))
-        {
-            WriteToConsole($"PID가 올바르지 않습니다: {pidText}");
-            Shutdown(1);
-            return;
-        }
-
-        string name;
-        try
-        {
-            using var process = System.Diagnostics.Process.GetProcessById(pid);
-            name = process.ProcessName;
-        }
-        catch (Exception ex)
-        {
-            WriteToConsole($"프로세스를 찾을 수 없습니다: {ex.Message}");
-            Shutdown(1);
-            return;
-        }
-
-        var (success, message) = suspend
-            ? Core.Processes.ProcessSuspender.TrySuspend(pid, name)
-            : Core.Processes.ProcessSuspender.TryResume(pid, name);
-
-        WriteToConsole(message);
-        Shutdown(success ? 0 : 1);
-    }
-
     /// <summary>검증용: 지정 시간 동안 끊김을 측정하고 결과를 출력한다.</summary>
     private void RunNetworkDrop(string secondsText)
     {
@@ -397,63 +312,6 @@ public partial class App : Application
 
         WriteToConsole(text);
         Shutdown(0);
-    }
-
-    /// <summary>검증용: 백그라운드 앱 목록을 파일로 남긴다.</summary>
-    private void RunBackgroundAppsList()
-    {
-        var outputPath = GetArgument(Environment.GetCommandLineArgs(), "--output=");
-        var list = new Core.Processes.BackgroundProcessService().List();
-
-        var text = string.Join(Environment.NewLine, list.Select(p =>
-            $"{p.Id,6} | {p.Name,-28} | {p.WorkingSetBytes / 1024 / 1024,6} MB | {p.Path}"));
-
-        var reportPath = string.IsNullOrWhiteSpace(outputPath)
-            ? Path.Combine(Core.Infrastructure.AppPaths.Logs,
-                $"background-apps-{DateTime.Now:yyyyMMdd-HHmmss}.log")
-            : Path.GetFullPath(outputPath);
-
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(reportPath) ?? Core.Infrastructure.AppPaths.Logs);
-            File.WriteAllText(reportPath, $"총 {list.Count}개{Environment.NewLine}{text}", new UTF8Encoding(false));
-        }
-        catch (Exception ex)
-        {
-            Core.Infrastructure.Log.Error($"백그라운드 목록 저장 실패: {reportPath}", ex);
-        }
-
-        Core.Infrastructure.Log.Info($"백그라운드 앱 목록: {list.Count}개");
-        WriteToConsole(text);
-        Shutdown(0);
-    }
-
-    /// <summary>검증용: 지정한 PID를 종료한다. (보호 목록 검사 포함)</summary>
-    private void RunKillProcess(string pidText)
-    {
-        if (!int.TryParse(pidText, out var pid))
-        {
-            WriteToConsole($"PID가 올바르지 않습니다: {pidText}");
-            Shutdown(1);
-            return;
-        }
-
-        string name;
-        try
-        {
-            using var process = System.Diagnostics.Process.GetProcessById(pid);
-            name = process.ProcessName;
-        }
-        catch (Exception ex)
-        {
-            WriteToConsole($"프로세스를 찾을 수 없습니다: {ex.Message}");
-            Shutdown(1);
-            return;
-        }
-
-        var (success, message) = Core.Processes.BackgroundProcessService.TryKill(pid, name);
-        WriteToConsole(message);
-        Shutdown(success ? 0 : 1);
     }
 
     /// <summary>검증용: 지정한 트윅 하나를 적용한다. (저널 기록 포함)</summary>
@@ -867,10 +725,6 @@ public partial class App : Application
         {
             dialog = new ShortcutsDialog();
         }
-        else if (string.Equals(kind, "background-apps", StringComparison.OrdinalIgnoreCase))
-        {
-            dialog = new BackgroundAppsDialog();
-        }
         else if (string.Equals(kind, "network-drop", StringComparison.OrdinalIgnoreCase))
         {
             dialog = new NetworkDropDialog();
@@ -1030,21 +884,6 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        // 수동 일시중지는 앱이 열려 있는 동안만 유지한다. 종료 시 남은 프로세스를 재개한다.
-        try
-        {
-            var (resumed, failed) = Core.Processes.ProcessSuspension.ResumePending();
-
-            if (resumed > 0 || failed > 0)
-            {
-                Core.Infrastructure.Log.Info(
-                    $"종료 시 일시중지 앱 재개: {resumed}개 (실패 {failed}개)");
-            }
-        }
-        catch (Exception ex)
-        {
-            Core.Infrastructure.Log.Warn($"종료 시 일시중지 앱 재개 실패: {ex.Message}");
-        }
         Core.Infrastructure.Log.Info("앱 종료");
 
         if (_mutex is not null)
