@@ -204,14 +204,33 @@ public sealed class OptimizeViewModel : ObservableObject
     /// <summary>재시작이 필요한 항목 = 즉시 재부팅(Boot) + 세션 재시작(Logoff).</summary>
     public int RestartNeededCount => RebootNeededCount + LogoffNeededCount;
 
-    /// <summary>자세히 보기에 표시할 항목.</summary>
+    /// <summary>
+    /// 자세히 보기 목록. 재시작·탐색기 재시작·다음 종료를 한 목록에 담아
+    /// 사용자가 "무엇을 하면 적용되는지" 한 번에 알 수 있게 한다.
+    /// </summary>
     public IReadOnlyList<RestartDetailRow> RestartDetails => Items
-        .Where(i => i.IsApplied && i.Restart is TweakRestart.Boot or TweakRestart.Logoff &&
-                    (_appliedThisSession.Contains(i.Tweak.Id) || AppliedAfterBoot(i.Tweak.Id)))
-        .Select(i => new RestartDetailRow(
-            i.Title,
-            i.Restart == TweakRestart.Boot ? "재부팅 후 적용" : "재시작 후 적용"))
+        .Where(i => i.IsApplied && NeedsUserAction(i))
+        .Select(i => i.Restart switch
+        {
+            TweakRestart.Boot => new RestartDetailRow(i.Title, "재시작 후 적용"),
+            // 로그아웃만 해도 적용되는 항목은 더 가벼운 방법을 함께 알려준다.
+            TweakRestart.Logoff => new RestartDetailRow(i.Title, "재시작 후 적용", "로그아웃만 해도 적용됩니다"),
+            TweakRestart.Explorer => new RestartDetailRow(i.Title, "탐색기 재시작 (선택)"),
+            _ => new RestartDetailRow(i.Title, "다음 종료 후 적용")
+        })
         .ToList();
+
+    private bool NeedsUserAction(TweakItemViewModel item)
+    {
+        var applied = _appliedThisSession.Contains(item.Tweak.Id) || AppliedAfterBoot(item.Tweak.Id);
+
+        return item.Restart switch
+        {
+            TweakRestart.Boot or TweakRestart.Shutdown => applied,
+            TweakRestart.Logoff or TweakRestart.Explorer => _appliedThisSession.Contains(item.Tweak.Id),
+            _ => false
+        };
+    }
 
     public bool HasRestartDetails => RestartDetails.Count > 0;
 
@@ -323,8 +342,8 @@ public sealed class OptimizeViewModel : ObservableObject
         var shutdown = ShutdownNeededCount;
 
         var parts = new List<string>();
-        if (restart > 0) parts.Add($"시스템 재시작 필요 {restart}개");
-        if (explorer > 0) parts.Add($"탐색기 재시작 필요 {explorer}개");
+        if (restart > 0) parts.Add($"PC 재시작 필요 {restart}개");
+        if (explorer > 0) parts.Add($"탐색기 재시작(선택) {explorer}개");
         if (shutdown > 0) parts.Add($"다음 종료 후 적용 {shutdown}개");
 
         _showRestartSummary = parts.Count > 0;
@@ -354,13 +373,12 @@ public sealed class OptimizeViewModel : ObservableObject
     private void RestartComputer()
     {
         var confirm = ConfirmSafe(
-            "시스템 재시작",
+            "PC 재시작",
             $"재시작하면 실행 중인 프로그램이 모두 닫힙니다.\n" +
             $"저장하지 않은 작업이 없는지 확인하세요.\n\n재시작이 필요한 항목: {RestartNeededCount}개",
             "10초 뒤 자동으로 재시작합니다. 취소하려면 창이 닫히기 전에 'shutdown /a'를 실행하세요.",
             danger: true,
             yesText: "지금 재시작");
-
         if (!confirm)
         {
             return;
@@ -840,5 +858,8 @@ public sealed class OptimizeViewModel : ObservableObject
     }
 }
 
-/// <summary>재시작이 필요한 항목 한 줄.</summary>
-public sealed record RestartDetailRow(string Title, string Action);
+/// <summary>재시작이 필요한 항목 한 줄. Note는 더 가벼운 대안 안내.</summary>
+public sealed record RestartDetailRow(string Title, string Action, string? Note = null)
+{
+    public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+}
