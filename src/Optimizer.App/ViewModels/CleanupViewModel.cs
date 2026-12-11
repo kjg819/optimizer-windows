@@ -243,17 +243,23 @@ public sealed class CleanupViewModel : ObservableObject
         private set => SetProperty(ref _driveName, value);
     }
 
-    public int SelectedCount => Items.Count(i => i.IsSelected && i.IsAvailable);
+    public int SelectedCount => Summary.SelectedCount;
 
     /// <summary>실제로 정리할 수 있는 항목 = 선택 + 경로 있음 + 이번 스캔에서 확인됨.</summary>
-    public int CleanableCount => Items.Count(i => i.IsSelected && i.IsAvailable && i.IsScanned);
+    public int CleanableCount => Summary.CleanableCount;
 
     /// <summary>선택했지만 스캔에서 확인하지 못한 항목(정리 제외).</summary>
-    public int UnscannedSelectedCount => Items.Count(i => i.IsSelected && i.IsAvailable && !i.IsScanned);
+    public int UnscannedSelectedCount => Summary.UnscannedSelectedCount;
 
-    public long SelectedBytes => Items
-        .Where(i => i.IsSelected && i.IsAvailable && i.IsScanned)
-        .Sum(i => i.Bytes);
+    public long SelectedBytes => Summary.SelectedBytes;
+
+    private CleanupSelectionSummary Summary => CleanupSelection.Summarize(Items.Select(i => new CleanupItemState(
+        i.IsSelected,
+        i.IsAvailable,
+        i.IsScanned,
+        i.Bytes,
+        i.Target.DefaultEnabled,
+        i.Risk == RiskLevel.Low)));
 
     public string SelectedSizeText => Format.Bytes(SelectedBytes);
 
@@ -932,16 +938,16 @@ public sealed class CleanupViewModel : ObservableObject
         {
             // 현재 화면에 보이는 항목에만 프리셋을 적용한다.
             // (분류 필터를 켜 둔 채 '최대'를 눌러 보이지 않는 항목까지 선택되는 것을 막는다)
+            var preset = CleanupSelection.Parse(key);
+
             foreach (var item in Items.Where(Matches))
             {
-                var selected = key switch
-                {
-                    "Safe" => item.Target.DefaultEnabled && item.Risk == RiskLevel.Low,
-                    "Max" => true,
-                    _ => item.Target.DefaultEnabled
-                };
-
-                item.IsSelected = selected && item.CanSelect && item.IsAvailable;
+                item.IsSelected = CleanupSelection.ShouldSelect(
+                    preset,
+                    item.Target.DefaultEnabled,
+                    item.Risk == RiskLevel.Low,
+                    item.CanSelect,
+                    item.IsAvailable);
             }
         }
         finally
