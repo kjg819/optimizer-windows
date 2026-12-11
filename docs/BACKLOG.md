@@ -394,7 +394,7 @@
 
 ---
 
-## v1.4.0 — 앱 캐시 5종 + 페이지 파일 표시 (진행 중)
+## v1.4.0 — 앱 캐시 5종 + 페이지 파일 표시 (준비 완료 · 릴리스 대기)
 
 - 파일 정리 32 → **37개**: `cache.vscode`, `cache.office.diag`, `cache.java`, `cache.vlc`, `cache.teamviewer.logs`
   - 모두 낮음 위험·기본 ON, 실행 중인 파일은 기존 엔진이 건너뜀
@@ -403,7 +403,12 @@
 - 페이지 파일 검사(`storage.pagefile`) 표시 개선
   - `시스템 관리 / 사용자 지정 N MB / 없음` 표시
   - 사용자 지정 최대 크기 합이 1GB 미만일 때만 경고, 고정 크기 트윅은 추가하지 않음
-- 테스트 153개
+- 테스트 **154개**, VM 자가 점검 **9/9 PASS**
+- 릴리스 노트: [`docs/RELEASE-NOTES-v1.4.0.md`](RELEASE-NOTES-v1.4.0.md)
+- VM 결과: [`docs/VM-RESULTS-v1.4.0.md`](VM-RESULTS-v1.4.0.md)
+- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,855,643 bytes)
+  - SHA256 `01DBD7F4A62A109C61C21CDDA24746F8FB220D454C4951368EE2FD763F6ED065`
+  - 빌드 커밋 `8e5ad7b`
 
 ## v1.3.0 — 릴리스 (2026-12-11)
 
