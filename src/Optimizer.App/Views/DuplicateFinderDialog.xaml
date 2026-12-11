@@ -30,7 +30,7 @@
                     <TextBlock Text="내용이 같은 파일을 찾아 목록으로 보여줍니다. 삭제하지 않으며, 탐색기에서 직접 확인하세요."
                                Style="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click" />
             </Grid>
 

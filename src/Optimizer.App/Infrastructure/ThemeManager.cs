@@ -60,6 +60,9 @@ public static class ThemeManager
     /// <summary>실제로 적용된 테마 ("dark" 또는 "light").</summary>
     public static string Current { get; private set; } = "dark";
 
+    /// <summary>테마가 바뀐 뒤 브러시를 다시 그려야 하는 화면에 알린다.</summary>
+    public static event EventHandler? ThemeChanged;
+
     /// <summary>"dark" · "light" · "system" 중 하나를 적용한다.</summary>
     public static void Apply(string? mode)
     {
@@ -70,6 +73,7 @@ public static class ThemeManager
         if (app is null)
         {
             Current = resolved;
+            ThemeChanged?.Invoke(null, EventArgs.Empty);
             return;
         }
 
@@ -80,6 +84,7 @@ public static class ThemeManager
         }
 
         Current = resolved;
+        ThemeChanged?.Invoke(null, EventArgs.Empty);
         Log.Info($"테마 적용: {resolved} (요청: {mode ?? "dark"})");
     }
 

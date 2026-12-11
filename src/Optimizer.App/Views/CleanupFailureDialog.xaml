@@ -30,7 +30,7 @@
                     <TextBlock Text="파일 이름을 두 번 누르거나 ‘열기’를 누르면 탐색기에서 위치를 엽니다."
                                Style="{StaticResource Muted}" Margin="0,5,0,0" />
                 </StackPanel>
-                <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click" />
             </Grid>
 

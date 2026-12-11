@@ -26,7 +26,7 @@
             <!-- 헤더 -->
             <Grid Grid.Row="0" Margin="20,14,14,6" MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <TextBlock Text="키보드 단축키" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize16}" />
-                <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" HorizontalAlignment="Right" VerticalAlignment="Center"
                         Width="28" Height="28" Click="Close_Click"
                         AutomationProperties.AutomationId="ShortcutsCloseButton">
                     <Button.Style>

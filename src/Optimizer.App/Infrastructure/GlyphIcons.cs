@@ -8,8 +8,20 @@ namespace Optimizer.Infrastructure;
 /// <summary>시스템 항목용 간단한 벡터 아이콘(Windows 로고, 업데이트).</summary>
 public static class GlyphIcons
 {
-    private static readonly Brush Accent = Frozen(Color.FromRgb(0, 120, 215));
     private static readonly Brush White = Frozen(Colors.White);
+
+    private static Brush Accent
+    {
+        get
+        {
+            if (System.Windows.Application.Current?.TryFindResource("AccentBrush") is SolidColorBrush resource)
+            {
+                return Frozen(resource.Color);
+            }
+
+            return Frozen(Color.FromRgb(0, 120, 215));
+        }
+    }
 
     public static ImageSource CreateWindowsUpdate() => Render(dc =>
     {

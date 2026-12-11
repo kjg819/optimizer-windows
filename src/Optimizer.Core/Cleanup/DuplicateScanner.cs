@@ -149,10 +149,18 @@ public sealed class DuplicateScanner
                 ct.ThrowIfCancellationRequested();
 
                 var byHash = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+                var seenFiles = new HashSet<(uint Volume, ulong Index)>();
 
                 foreach (var path in candidate.Paths)
                 {
                     ct.ThrowIfCancellationRequested();
+
+                    // 하드링크는 경로만 다르고 같은 파일이므로 한 번만 센다.
+                    var identity = FileIdentity.TryGet(path);
+                    if (identity is { } fileId && !seenFiles.Add(fileId))
+                    {
+                        continue;
+                    }
 
                     var hash = Hash(path, counters, ct);
                     if (hash is null)

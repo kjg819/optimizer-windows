@@ -96,6 +96,8 @@ public sealed partial class PowerSettingTweak : ITweak
             return Task.FromResult(TweakResult.Skipped(Id, "이미 적용되어 있습니다."));
         }
 
+        var scheme = PowerSchemeTweak.GetActiveScheme()?.ToString("D") ?? SchemeCurrent;
+
         var entry = new JournalEntry
         {
             TweakId = Id,
@@ -103,7 +105,8 @@ public sealed partial class PowerSettingTweak : ITweak
             Target = TargetPath,
             ExistedBefore = true,
             ValueType = "INT",
-            OriginalValue = $"{ac.Value};{dc?.ToString() ?? string.Empty}",
+            OriginalValue = $"{scheme};" +
+                            $"{ac.Value};{dc?.ToString(CultureInfo.InvariantCulture) ?? string.Empty}",
             AppliedValue = _desired.ToString(CultureInfo.InvariantCulture),
             RebootRequired = RequiresReboot
         };
@@ -114,11 +117,13 @@ public sealed partial class PowerSettingTweak : ITweak
                 "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
         }
 
+        // 적용 시점의 전원 계획 GUID를 함께 기록해, 나중에 다른 계획으로 바꿔도
+        // 원래 계획의 값만 복원할 수 있게 한다.
         var setAc = ProcessRunner.RunOem("powercfg.exe",
-            $"/setacvalueindex {SchemeCurrent} {_subgroup} {_setting} {_desired}");
+            $"/setacvalueindex {scheme} {_subgroup} {_setting} {_desired}");
         var setDc = ProcessRunner.RunOem("powercfg.exe",
-            $"/setdcvalueindex {SchemeCurrent} {_subgroup} {_setting} {_desired}");
-        var activate = ProcessRunner.RunOem("powercfg.exe", $"/setactive {SchemeCurrent}");
+            $"/setdcvalueindex {scheme} {_subgroup} {_setting} {_desired}");
+        var activate = ProcessRunner.RunOem("powercfg.exe", $"/setactive {scheme}");
 
         if (!setAc.IsSuccess || !setDc.IsSuccess || !activate.IsSuccess)
         {
@@ -140,24 +145,39 @@ public sealed partial class PowerSettingTweak : ITweak
         }
 
         var parts = entry.OriginalValue.Split(';');
-        if (!uint.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var ac))
+
+        // 새 기록: "계획 GUID;AC;DC", 예전 기록: "AC;DC".
+        var scheme = SchemeCurrent;
+        var index = 0;
+        if (parts.Length >= 3 &&
+            (Guid.TryParse(parts[0], out _) ||
+             string.Equals(parts[0], SchemeCurrent, StringComparison.OrdinalIgnoreCase)))
+        {
+            scheme = parts[0];
+            index = 1;
+        }
+
+        if (!uint.TryParse(parts[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out var ac))
         {
             return Task.FromResult(TweakResult.Failed(Id, "저장된 원래 값을 해석하지 못했습니다."));
         }
 
         var setAc = ProcessRunner.RunOem("powercfg.exe",
-            $"/setacvalueindex {SchemeCurrent} {_subgroup} {_setting} {ac}");
-        var activate = ProcessRunner.RunOem("powercfg.exe", $"/setactive {SchemeCurrent}");
+            $"/setacvalueindex {scheme} {_subgroup} {_setting} {ac}");
 
-        if (parts.Length > 1 && uint.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var dc))
+        ProcessOutput? setDc = null;
+        if (parts.Length > index + 1 &&
+            uint.TryParse(parts[index + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var dc))
         {
-            ProcessRunner.RunOem("powercfg.exe",
-                $"/setdcvalueindex {SchemeCurrent} {_subgroup} {_setting} {dc}");
+            setDc = ProcessRunner.RunOem("powercfg.exe",
+                $"/setdcvalueindex {scheme} {_subgroup} {_setting} {dc}");
         }
 
-        if (!setAc.IsSuccess || !activate.IsSuccess)
+        // 복원할 때는 활성 계획을 바꾸지 않는다. 기록된 계획의 값만 되돌린다.
+        if (!setAc.IsSuccess || setDc is { IsSuccess: false })
         {
-            return Task.FromResult(TweakResult.Failed(Id, setAc.Output + activate.Output));
+            return Task.FromResult(TweakResult.Failed(Id,
+                setAc.Output + (setDc?.Output ?? string.Empty)));
         }
 
         context.Journal.Remove(entry);

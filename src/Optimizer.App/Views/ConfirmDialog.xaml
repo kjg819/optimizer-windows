@@ -45,7 +45,7 @@
                                FontSize="{DynamicResource FontSize11}" Margin="0,3,0,0" />
                 </StackPanel>
 
-                <Button Grid.Column="2" Content="✕" Style="{StaticResource TitleBarButton}"
+                <Button Grid.Column="2" Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource TitleBarButton}"
                         Width="34" Height="30" VerticalAlignment="Top" Click="No_Click" />
             </Grid>
 

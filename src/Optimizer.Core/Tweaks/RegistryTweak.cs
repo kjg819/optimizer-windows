@@ -59,6 +59,51 @@ public sealed class RegistryTweak : ITweak
 
     internal string TargetPath => $"{RegistryValueCodec.HiveName(_hive)}\\{_keyPath}\\{_valueName}";
 
+    /// <summary>저널 항목의 대상 경로로 복원용 트윅을 재구성한다. (적용 시점에만 있던 대상)</summary>
+    internal static RegistryTweak? FromJournalEntry(JournalEntry entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry.Target))
+        {
+            return null;
+        }
+
+        var parts = entry.Target.Split('\\');
+        if (parts.Length < 3)
+        {
+            return null;
+        }
+
+        RegistryHive? hive = parts[0] switch
+        {
+            "HKLM" => RegistryHive.LocalMachine,
+            "HKCU" => RegistryHive.CurrentUser,
+            "HKCR" => RegistryHive.ClassesRoot,
+            "HKU" => RegistryHive.Users,
+            _ => null
+        };
+
+        if (hive is null)
+        {
+            return null;
+        }
+
+        var valueName = parts[^1];
+        var keyPath = string.Join("\\", parts[1..^1]);
+        var kind = RegistryValueCodec.KindFromName(entry.ValueType);
+        var original = RegistryValueCodec.Decode(entry.ValueType, entry.OriginalValue);
+
+        return new RegistryTweak(
+            entry.TweakId,
+            valueName,
+            "저널 복원",
+            hive.Value,
+            keyPath,
+            valueName,
+            kind,
+            original,
+            null);
+    }
+
     public Task<TweakState> CheckAsync(CancellationToken ct = default)
     {
         try
@@ -127,6 +172,10 @@ public sealed class RegistryTweak : ITweak
         try
         {
             using var baseKey = RegistryValueCodec.OpenBase(_hive);
+            using var existingKey = baseKey.OpenSubKey(_keyPath, writable: false);
+            var keyExisted = existingKey is not null;
+            existingKey?.Dispose();
+
             using var key = baseKey.CreateSubKey(_keyPath, writable: true);
             if (key is null)
             {
@@ -147,6 +196,7 @@ public sealed class RegistryTweak : ITweak
                 Adapter = "registry",
                 Target = TargetPath,
                 ExistedBefore = existed,
+                KeyExistedBefore = keyExisted,
                 ValueType = RegistryValueCodec.KindName(originalKind),
                 OriginalValue = RegistryValueCodec.Raw(original),
                 AppliedValue = RegistryValueCodec.Raw(_desired),
@@ -209,6 +259,15 @@ public sealed class RegistryTweak : ITweak
                 var kind = RegistryValueCodec.KindFromName(entry.ValueType);
                 var original = RegistryValueCodec.Decode(entry.ValueType, entry.OriginalValue);
                 key.SetValue(_valueName, original, kind);
+            }
+
+            // 적용하면서 새로 만든 키는 빈 키로 남기지 않는다.
+            if (entry.KeyExistedBefore == false &&
+                key.ValueCount == 0 &&
+                key.SubKeyCount == 0)
+            {
+                key.Dispose();
+                baseKey.DeleteSubKey(_keyPath, throwOnMissingSubKey: false);
             }
 
             context.Journal.Remove(entry);

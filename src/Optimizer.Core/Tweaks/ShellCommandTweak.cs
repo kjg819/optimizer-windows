@@ -248,11 +248,16 @@ public sealed class ShellCommandTweak : ITweak
 
     private sealed record ValueSnapshot(string Kind, string? Raw);
 
+    private sealed record KeySnapshot(
+        Dictionary<string, ValueSnapshot> Values,
+        Dictionary<string, KeySnapshot> SubKeys);
+
     private sealed record VerbSnapshot(
         Dictionary<string, ValueSnapshot> Values,
-        Dictionary<string, ValueSnapshot> Command);
+        Dictionary<string, ValueSnapshot> Command,
+        Dictionary<string, KeySnapshot>? SubKeys);
 
-    /// <summary>이미 존재하던 메뉴 키의 값 전체를 JSON으로 저장한다.</summary>
+    /// <summary>이미 존재하던 메뉴 키의 값과 하위 키 전체를 JSON으로 저장한다.</summary>
     private static string? CaptureSnapshot(RegistryKey baseKey, string verbPath)
     {
         try
@@ -265,22 +270,51 @@ public sealed class ShellCommandTweak : ITweak
 
             var values = CaptureValues(verb);
             var command = new Dictionary<string, ValueSnapshot>(StringComparer.OrdinalIgnoreCase);
+            var subKeys = new Dictionary<string, KeySnapshot>(StringComparer.OrdinalIgnoreCase);
 
-            using (var commandKey = verb.OpenSubKey("command", writable: false))
+            foreach (var name in verb.GetSubKeyNames())
             {
-                if (commandKey is not null)
+                using var child = verb.OpenSubKey(name, writable: false);
+                if (child is null)
                 {
-                    command = CaptureValues(commandKey);
+                    continue;
+                }
+
+                // command는 기존 형식과의 호환을 위해 따로 저장한다.
+                if (string.Equals(name, "command", StringComparison.OrdinalIgnoreCase))
+                {
+                    command = CaptureValues(child);
+                }
+                else
+                {
+                    subKeys[name] = CaptureKey(child);
                 }
             }
 
-            return JsonSerializer.Serialize(new VerbSnapshot(values, command));
+            return JsonSerializer.Serialize(new VerbSnapshot(values, command, subKeys));
         }
         catch (Exception ex)
         {
             Log.Warn($"{verbPath} 원래 값 저장 실패: {ex.Message}");
             return null;
         }
+    }
+
+    private static KeySnapshot CaptureKey(RegistryKey key)
+    {
+        var values = CaptureValues(key);
+        var subKeys = new Dictionary<string, KeySnapshot>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var name in key.GetSubKeyNames())
+        {
+            using var child = key.OpenSubKey(name, writable: false);
+            if (child is not null)
+            {
+                subKeys[name] = CaptureKey(child);
+            }
+        }
+
+        return new KeySnapshot(values, subKeys);
     }
 
     private static Dictionary<string, ValueSnapshot> CaptureValues(RegistryKey key)
@@ -325,12 +359,34 @@ public sealed class ShellCommandTweak : ITweak
                 WriteValues(commandKey, snapshot.Command);
             }
 
+            RestoreSubKeys(verb, snapshot.SubKeys);
+
             return true;
         }
         catch (Exception ex)
         {
             Log.Warn($"{verbPath} 원래 값 복원 실패: {ex.Message}");
             return false;
+        }
+    }
+
+    private static void RestoreSubKeys(RegistryKey parent, Dictionary<string, KeySnapshot>? subKeys)
+    {
+        if (subKeys is null)
+        {
+            return;
+        }
+
+        foreach (var (name, snapshot) in subKeys)
+        {
+            using var child = parent.CreateSubKey(name, writable: true);
+            if (child is null)
+            {
+                continue;
+            }
+
+            WriteValues(child, snapshot.Values);
+            RestoreSubKeys(child, snapshot.SubKeys);
         }
     }
 

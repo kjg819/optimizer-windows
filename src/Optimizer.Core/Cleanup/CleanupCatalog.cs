@@ -82,8 +82,15 @@ public static class CleanupCatalog
             category,
             definition.Id is "temp.user" or "temp.windows"
                 ? TimeSpan.FromHours(24)
-                : TimeSpan.Zero);
+                : TimeSpan.Zero,
+            definition.Id is "temp.user"
+                ? TempExcludedDirectories
+                : null);
     }
+
+    /// <summary>앱이 풀어 둔 단일 파일 실행 폴더(.net)는 정리하지 않는다.</summary>
+    private static readonly IReadOnlySet<string> TempExcludedDirectories =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".net" };
 
     /// <summary>고정 경로 + 프로필 스캔을 함께 처리한다.</summary>
     private static IReadOnlyList<string> ResolveMixed(CleanupDefinition definition)

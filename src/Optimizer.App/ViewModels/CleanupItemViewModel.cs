@@ -22,7 +22,9 @@ public sealed class CleanupItemViewModel : ObservableObject
     {
         Target = target;
         _isSelected = target.DefaultEnabled;
-        _isAvailable = target.IsAvailable;
+        // 실제 경로 확인은 CleanupViewModel이 백그라운드에서 수행한다.
+        // (첫 진입·'이 PC에 있는 항목만' 토글 때 UI가 멈추지 않도록)
+        _isAvailable = true;
     }
 
     public CleanupTarget Target { get; }
@@ -53,6 +55,18 @@ public sealed class CleanupItemViewModel : ObservableObject
         }
 
         IsAvailable = next;
+        return true;
+    }
+
+    /// <summary>백그라운드에서 확인한 경로 존재 여부를 반영한다. 값이 바뀌면 true.</summary>
+    public bool SetAvailable(bool available)
+    {
+        if (available == _isAvailable)
+        {
+            return false;
+        }
+
+        IsAvailable = available;
         return true;
     }
 
@@ -220,6 +234,24 @@ public sealed class CleanupItemViewModel : ObservableObject
         _skippedBytes = result.SkippedBytes;
         _errorCount = result.Errors.Count;
         _failureDetailsTruncated = result.FailureDetailsTruncated;
+
+        // 삭제된 만큼 남은 용량을 줄여, 취소·성공 직후에도 항목 수치가 실제와 맞게 한다.
+        var bytes = Math.Max(0, _bytes - result.FreedBytes);
+        if (bytes != _bytes)
+        {
+            _bytes = bytes;
+            OnPropertyChanged(nameof(Bytes));
+            OnPropertyChanged(nameof(SizeText));
+        }
+
+        var files = Math.Max(0, _files - result.DeletedFiles);
+        if (files != _files)
+        {
+            _files = files;
+            OnPropertyChanged(nameof(FileCount));
+            OnPropertyChanged(nameof(FileCountText));
+        }
+
         NotifyFailureState();
     }
 

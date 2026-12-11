@@ -119,7 +119,7 @@ public sealed partial class PowerSchemeTweak : ITweak
         return Task.FromResult(TweakResult.Success(Id, $"전원 관리 옵션을 '{SchemeText(scheme)}'(으)로 복원했습니다."));
     }
 
-    private static Guid? GetActiveScheme()
+    internal static Guid? GetActiveScheme()
     {
         var result = ProcessRunner.RunOem("powercfg.exe", "/getactivescheme", 8000);
         if (!result.IsSuccess)

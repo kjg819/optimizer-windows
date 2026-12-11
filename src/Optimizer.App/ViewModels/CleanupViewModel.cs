@@ -61,7 +61,7 @@ public sealed class CleanupViewModel : ObservableObject
         RetryFailedCommand = new AsyncRelayCommand(RetryFailedAsync, () => !IsBusy && HasRetryTargets);
         SelectPresetCommand = new RelayCommand<string>(SelectPreset, _ => !IsBusy);
         CategoryCommand = new RelayCommand<string>(SetCategory, _ => !IsBusy);
-        ToggleAvailableCommand = new RelayCommand(ToggleAvailableOnly, () => !IsBusy);
+        ToggleAvailableCommand = new AsyncRelayCommand(ToggleAvailableOnlyAsync, () => !IsBusy);
         ToggleSelectedCommand = new RelayCommand(ToggleSelectedOnly, () => !IsBusy);
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
         OpenDefinitionsCommand = new RelayCommand(OpenDefinitions);
@@ -70,6 +70,8 @@ public sealed class CleanupViewModel : ObservableObject
 
         UpdateAdminAvailability();
         RefreshDriveInfo();
+        ThemeManager.ThemeChanged += OnThemeChanged;
+        _ = RefreshAvailabilityAsync();
     }
 
     public ObservableCollection<CleanupItemViewModel> Items { get; }
@@ -391,7 +393,7 @@ public sealed class CleanupViewModel : ObservableObject
             RefreshSelectionSummary();
 
             // 앱을 켠 뒤에 생긴 경로(새로 설치·실행한 프로그램의 캐시 등)도 이번 스캔에서 잡는다.
-            RefreshAvailability();
+            await RefreshAvailabilityAsync();
 
             var total = Items.Count;
             var processed = 0;
@@ -607,56 +609,61 @@ public sealed class CleanupViewModel : ObservableObject
             item.SetBusy(true);
             item.Report(isRetry ? "다시 시도 중…" : "정리 중…");
 
-            var result = await _engine.ExecuteAsync(item.Target, null, ct);
-            item.SetCleanupResult(result);
+            try
+            {
+                var result = await _engine.ExecuteAsync(item.Target, null, ct);
+                item.SetCleanupResult(result);
 
-            totals.FreedBytes += result.FreedBytes;
-            totals.DeletedFiles += result.DeletedFiles;
-            totals.SkippedFiles += result.SkippedFiles;
-            totals.SkippedBytes += result.SkippedBytes;
-            totals.InUseFiles += result.InUseFiles;
-            totals.DeniedFiles += result.DeniedFiles;
-            totals.ErrorCount += result.Errors.Count;
-            totals.Canceled |= result.Canceled;
+                totals.FreedBytes += result.FreedBytes;
+                totals.DeletedFiles += result.DeletedFiles;
+                totals.SkippedFiles += result.SkippedFiles;
+                totals.SkippedBytes += result.SkippedBytes;
+                totals.InUseFiles += result.InUseFiles;
+                totals.DeniedFiles += result.DeniedFiles;
+                totals.ErrorCount += result.Errors.Count;
+                totals.Canceled |= result.Canceled;
 
-            if (result.Canceled)
+                if (result.Canceled)
+                {
+                    break;
+                }
+
+                var retryable = result.InUseFiles > 0 ||
+                                result.DeniedFiles > 0 ||
+                                result.Errors.Count > 0 ||
+                                result.FailedFiles.Any(failure =>
+                                    failure.Reason == CleanupFailureReason.Other);
+
+                if (retryable)
+                {
+                    _failedTargetIds.Add(item.Target.Id);
+                }
+                else
+                {
+                    _failedTargetIds.Remove(item.Target.Id);
+                }
+
+                foreach (var error in result.Errors.Take(3))
+                {
+                    totals.Failures.Add($"{item.Name}: {error}");
+                }
+
+                var rescan = await _engine.ScanAsync(item.Target, ct);
+                item.SetScanResult(rescan.TotalBytes, rescan.FileCount);
+
+                var itemMessage = result.DeletedFiles > 0
+                    ? result.SkippedFiles > 0
+                        ? $"{Format.Bytes(result.FreedBytes)} 정리됨 · {result.SkippedFiles:N0}개 건너뜀"
+                        : $"{Format.Bytes(result.FreedBytes)} 정리됨"
+                    : result.SkippedFiles > 0
+                        ? "일부 파일을 건너뛰었습니다."
+                        : "삭제할 파일이 없습니다.";
+                item.Report(itemMessage);
+            }
+            finally
             {
                 item.SetBusy(false);
-                break;
             }
-
-            var retryable = result.InUseFiles > 0 ||
-                            result.DeniedFiles > 0 ||
-                            result.Errors.Count > 0 ||
-                            result.FailedFiles.Any(failure =>
-                                failure.Reason == CleanupFailureReason.Other);
-
-            if (retryable)
-            {
-                _failedTargetIds.Add(item.Target.Id);
-            }
-            else
-            {
-                _failedTargetIds.Remove(item.Target.Id);
-            }
-
-            foreach (var error in result.Errors.Take(3))
-            {
-                totals.Failures.Add($"{item.Name}: {error}");
-            }
-
-            var rescan = await _engine.ScanAsync(item.Target, ct);
-            item.SetScanResult(rescan.TotalBytes, rescan.FileCount);
-            item.SetBusy(false);
-
-            var itemMessage = result.DeletedFiles > 0
-                ? result.SkippedFiles > 0
-                    ? $"{Format.Bytes(result.FreedBytes)} 정리됨 · {result.SkippedFiles:N0}개 건너뜀"
-                    : $"{Format.Bytes(result.FreedBytes)} 정리됨"
-                : result.SkippedFiles > 0
-                    ? "일부 파일을 건너뛰었습니다."
-                    : "삭제할 파일이 없습니다.";
-            item.Report(itemMessage);
         }
     }
 
@@ -959,14 +966,14 @@ public sealed class CleanupViewModel : ObservableObject
     /// <summary>분류를 바꿀 때 목록을 맨 위로 올리도록 뷰에 알린다.</summary>
     public event EventHandler? ScrollToTopRequested;
 
-    private void ToggleAvailableOnly()
+    private async Task ToggleAvailableOnlyAsync()
     {
         _showAvailableOnly = !_showAvailableOnly;
 
         if (_showAvailableOnly)
         {
             // 필터를 켤 때 경로를 다시 확인해, 그 사이 생긴 항목도 보이게 한다.
-            RefreshAvailability();
+            await RefreshAvailabilityAsync();
         }
 
         OnPropertyChanged(nameof(ShowAvailableOnly));
@@ -987,14 +994,31 @@ public sealed class CleanupViewModel : ObservableObject
         RaiseCategoryCounts();
     }
 
-    /// <summary>모든 항목의 경로 존재 여부를 다시 확인하고 필터 표시를 갱신한다.</summary>
-    private void RefreshAvailability()
+    /// <summary>경로 확인(Directory.Exists)을 UI 스레드 밖에서 실행한다. (네트워크·외장 드라이브 대비)</summary>
+    private async Task RefreshAvailabilityAsync()
     {
-        var changed = false;
+        List<(CleanupItemViewModel Item, bool Available)> results;
 
-        foreach (var item in Items)
+        try
         {
-            changed |= item.RefreshAvailability();
+            results = await Task.Run(() =>
+                Items.Select(item => (Item: item, Available: item.Target.IsAvailable)).ToList());
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"정리 경로 확인 실패: {ex.Message}");
+            return;
+        }
+
+        if (ItemsView is null)
+        {
+            return;
+        }
+
+        var changed = false;
+        foreach (var (item, available) in results)
+        {
+            changed |= item.SetAvailable(available);
         }
 
         if (!changed)
@@ -1005,6 +1029,12 @@ public sealed class CleanupViewModel : ObservableObject
         ItemsView.Refresh();
         OnPropertyChanged(nameof(VisibleCountText));
         RefreshSelectionSummary();
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        // 브랜드 아이콘은 테마에 맞는 색으로 다시 그린다.
+        _ = Task.WhenAll(Items.Select(item => item.LoadIconAsync()));
     }
 
     private void SelectPreset(string key)

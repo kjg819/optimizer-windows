@@ -112,7 +112,8 @@ public sealed class CleanupTarget
         bool recursive = true,
         string? effectNote = null,
         CleanupCategory? category = null,
-        TimeSpan minimumAge = default)
+        TimeSpan minimumAge = default,
+        IReadOnlySet<string>? excludedDirectoryNames = null)
     {
         Id = id;
         Name = name;
@@ -127,6 +128,8 @@ public sealed class CleanupTarget
         Recursive = recursive;
         EffectNote = effectNote;
         MinimumAge = minimumAge;
+        ExcludedDirectoryNames = excludedDirectoryNames ??
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     }
 
     public string Id { get; }
@@ -143,6 +146,9 @@ public sealed class CleanupTarget
 
     /// <summary>이 시간보다 최근에 수정된 파일은 건드리지 않는다. (임시 파일 보호)</summary>
     public TimeSpan MinimumAge { get; }
+
+    /// <summary>루트 바로 아래에서 건너뛸 폴더 이름. (예: %TEMP%\.net)</summary>
+    public IReadOnlySet<string> ExcludedDirectoryNames { get; }
 
     /// <summary>실제로 존재하는 경로만 반환한다.</summary>
     public Func<IReadOnlyList<string>> PathResolver { get; }

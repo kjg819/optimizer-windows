@@ -95,6 +95,21 @@ public sealed class CleanupEngine
         }
     }
 
+    /// <summary>루트 바로 아래의 제외 폴더(%TEMP%\.net 등)에 있는 파일인지 확인한다.</summary>
+    private static bool IsExcluded(string root, string file, CleanupTarget target)
+    {
+        foreach (var name in target.ExcludedDirectoryNames)
+        {
+            var prefix = Path.Combine(root, name) + Path.DirectorySeparatorChar;
+            if (file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public Task<CleanupScanResult> ScanAsync(CleanupTarget target, CancellationToken ct = default) =>
         Task.Run(() => Scan(target, ct), ct);
 
@@ -150,7 +165,8 @@ public sealed class CleanupEngine
 
                     try
                     {
-                        if (IsTooRecent(file, target.MinimumAge))
+                        if (IsExcluded(safeRoot, file, target) ||
+                            IsTooRecent(file, target.MinimumAge))
                         {
                             continue;
                         }
@@ -228,7 +244,8 @@ public sealed class CleanupEngine
 
                     try
                     {
-                        if (IsTooRecent(file, target.MinimumAge))
+                        if (IsExcluded(safeRoot, file, target) ||
+                            IsTooRecent(file, target.MinimumAge))
                         {
                             continue;
                         }
@@ -323,7 +340,8 @@ public sealed class CleanupEngine
                 {
                     ct.ThrowIfCancellationRequested();
 
-                    if (IsTooRecent(file, target.MinimumAge))
+                    if (IsExcluded(safeRoot, file, target) ||
+                        IsTooRecent(file, target.MinimumAge))
                     {
                         continue;
                     }

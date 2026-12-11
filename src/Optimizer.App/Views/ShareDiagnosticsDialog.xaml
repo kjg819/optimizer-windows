@@ -32,7 +32,7 @@
                                Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11}"
                                Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Top"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" HorizontalAlignment="Right" VerticalAlignment="Top"
                         Width="28" Height="28" Click="Close_Click">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource TitleBarButton}">

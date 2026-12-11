@@ -35,6 +35,13 @@ public sealed class RegistryTweakTests : IDisposable
         var revertResult = await tweak.RevertAsync(context);
         Assert.True(revertResult.IsSuccess);
         Assert.Null(ReadValue());
+        using (var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
+        {
+            // 적용하면서 만든 빈 키도 남기지 않는다.
+            using var key = baseKey.OpenSubKey(_keyPath);
+            Assert.Null(key);
+        }
+
         Assert.Empty(journal.Entries);
         Assert.Equal(TweakState.NotApplied, await tweak.CheckAsync());
     }
@@ -99,6 +106,15 @@ public sealed class RegistryTweakTests : IDisposable
         await tweak.RevertAsync(new TweakContext(journal));
 
         Assert.Equal(1, ReadValue());
+    }
+
+    [Fact]
+    public void Decode_EmptyMultiString_ReturnsEmptyArray()
+    {
+        var value = RegistryValueCodec.Decode("REG_MULTI_SZ", string.Empty);
+
+        var array = Assert.IsType<string[]>(value);
+        Assert.Empty(array);
     }
 
     private object? ReadValue()

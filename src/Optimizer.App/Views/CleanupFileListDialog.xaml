@@ -30,7 +30,7 @@
                     <TextBlock x:Name="SummaryText" Text="불러오는 중…"
                                Style="{StaticResource Muted}" Margin="0,5,0,0" />
                 </StackPanel>
-                <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click" />
             </Grid>
 

@@ -30,7 +30,7 @@
                     <TextBlock Text="시스템·응용 프로그램 이벤트 로그에서 찾은 최근 7일 기록입니다. 읽기 전용입니다."
                                Style="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click" />
             </Grid>
 

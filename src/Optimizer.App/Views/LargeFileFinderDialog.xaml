@@ -67,7 +67,7 @@
                     <TextBlock Text="드라이브에서 지정한 크기 이상 파일을 읽기 전용으로 찾습니다. 삭제하지 않습니다."
                                Style="{StaticResource Muted}" Margin="0,5,0,0" />
                 </StackPanel>
-                <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click" />
             </Grid>
 

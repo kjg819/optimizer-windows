@@ -14,6 +14,9 @@ public sealed class JournalEntry
     /// <summary>적용 전에 값이 존재했는지. false면 복원 시 값을 삭제한다.</summary>
     public bool ExistedBefore { get; set; }
 
+    /// <summary>적용 전에 상위 키가 존재했는지. null이면 예전 기록이라 판단하지 않는다.</summary>
+    public bool? KeyExistedBefore { get; set; }
+
     /// <summary>REG_DWORD | REG_SZ | INT | GUID 등.</summary>
     public string? ValueType { get; set; }
 

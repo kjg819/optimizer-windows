@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Optimizer.Core.Cleanup;
 
 namespace Optimizer.Core.Tests;
@@ -68,6 +69,30 @@ public sealed class DuplicateScannerTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             new DuplicateScanner().ScanAsync(_root, 1024, ct: cts.Token));
     }
+
+    [Fact]
+    public async Task Scan_CountsHardLinkOnce()
+    {
+        var source = Path.Combine(_root, "a1.bin");
+        var link = Path.Combine(_root, "hardlink.bin");
+
+        if (!CreateHardLink(link, source, IntPtr.Zero))
+        {
+            return; // FAT 등 하드링크를 지원하지 않는 볼륨
+        }
+
+        var result = await new DuplicateScanner().ScanAsync(_root, minBytes: 1024);
+
+        var group = Assert.Single(result.Groups);
+        Assert.Equal(2, group.Paths.Count);
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(
+        string fileName,
+        string existingFileName,
+        IntPtr securityAttributes);
 
     public void Dispose()
     {

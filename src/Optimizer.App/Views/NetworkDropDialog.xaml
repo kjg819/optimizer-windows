@@ -33,7 +33,7 @@
                     <TextBlock Text="공유기·국내(KT DNS)·Cloudflare에 동시에 핑을 보내 끊긴 시각을 기록합니다. 네트워크 설정은 바꾸지 않습니다."
                                Style="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click" />
             </Grid>
 

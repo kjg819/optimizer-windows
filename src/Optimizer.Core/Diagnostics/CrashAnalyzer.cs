@@ -1,4 +1,5 @@
 using System.Diagnostics.Eventing.Reader;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Optimizer.Core.Diagnostics;
@@ -92,7 +93,13 @@ public sealed class CrashAnalyzer
     {
         try
         {
-            var query = new EventLogQuery(logName, PathType.LogName)
+            // 기간 필터를 XPath로 넘겨, 로그가 많아도 7일 밖 이벤트를 읽지 않는다.
+            var cutoffUtc = cutoff.UtcDateTime.ToString(
+                "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+            var query = new EventLogQuery(
+                logName,
+                PathType.LogName,
+                $"*[System[TimeCreated[@SystemTime>='{cutoffUtc}']]]")
             {
                 ReverseDirection = true
             };

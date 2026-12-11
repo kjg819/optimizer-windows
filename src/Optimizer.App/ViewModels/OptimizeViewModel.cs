@@ -603,21 +603,33 @@ public sealed class OptimizeViewModel : ObservableObject
                 item.SetBusy(true);
                 StatusMessage = $"({index}/{targets.Count}) {item.Title} 적용 중…";
 
-                var result = await Task.Run(() => item.Tweak.ApplyAsync(_context));
-                item.Report(result.Message);
-
-                if (!result.IsSuccess)
+                try
                 {
-                    failed.Add($"{item.Title}: {result.Message}");
+                    var result = await Task.Run(() => item.Tweak.ApplyAsync(_context));
+                    item.Report(result.Message);
+
+                    if (!result.IsSuccess)
+                    {
+                        failed.Add($"{item.Title}: {result.Message}");
+                    }
+
+                    var state = await Task.Run(() => item.Tweak.CheckAsync());
+                    item.SetState(state);
+
+                    if (item.IsApplied)
+                    {
+                        _appliedThisSession.Add(item.Tweak.Id);
+                    }
                 }
-
-                var state = await Task.Run(() => item.Tweak.CheckAsync());
-                item.SetState(state);
-                item.SetBusy(false);
-
-                if (item.IsApplied)
+                catch (Exception ex)
                 {
-                    _appliedThisSession.Add(item.Tweak.Id);
+                    failed.Add($"{item.Title}: {ex.Message}");
+                    item.Report(ex.Message);
+                    Log.Warn($"{item.Title} 적용 예외: {ex.Message}");
+                }
+                finally
+                {
+                    item.SetBusy(false);
                 }
 
                 RaiseCounts();
@@ -696,21 +708,33 @@ public sealed class OptimizeViewModel : ObservableObject
                 item.SetBusy(true);
                 StatusMessage = $"({index}/{targets.Count}) {item.Title} 복원 중…";
 
-                var result = await Task.Run(() => item.Tweak.RevertAsync(_context));
-                item.Report(result.Message);
-
-                if (!result.IsSuccess)
+                try
                 {
-                    failed.Add($"{item.Title}: {result.Message}");
+                    var result = await Task.Run(() => item.Tweak.RevertAsync(_context));
+                    item.Report(result.Message);
+
+                    if (!result.IsSuccess)
+                    {
+                        failed.Add($"{item.Title}: {result.Message}");
+                    }
+
+                    var state = await Task.Run(() => item.Tweak.CheckAsync());
+                    item.SetState(state);
+
+                    if (!item.IsApplied)
+                    {
+                        _appliedThisSession.Remove(item.Tweak.Id);
+                    }
                 }
-
-                var state = await Task.Run(() => item.Tweak.CheckAsync());
-                item.SetState(state);
-                item.SetBusy(false);
-
-                if (!item.IsApplied)
+                catch (Exception ex)
                 {
-                    _appliedThisSession.Remove(item.Tweak.Id);
+                    failed.Add($"{item.Title}: {ex.Message}");
+                    item.Report(ex.Message);
+                    Log.Warn($"{item.Title} 복원 예외: {ex.Message}");
+                }
+                finally
+                {
+                    item.SetBusy(false);
                 }
 
                 RaiseCounts();
@@ -780,20 +804,32 @@ public sealed class OptimizeViewModel : ObservableObject
                 item.SetBusy(true);
                 StatusMessage = $"({index}/{targets.Count}) {item.Title} 초기화 중…";
 
-                var result = await Task.Run(() => item.Tweak.RevertAsync(_context));
-                item.Report(result.Message);
+                try
+                {
+                    var result = await Task.Run(() => item.Tweak.RevertAsync(_context));
+                    item.Report(result.Message);
 
-                if (!result.IsSuccess)
+                    if (!result.IsSuccess)
+                    {
+                        failed++;
+                    }
+
+                    item.SetState(await Task.Run(() => item.Tweak.CheckAsync()));
+
+                    if (!item.IsApplied)
+                    {
+                        _appliedThisSession.Remove(item.Tweak.Id);
+                    }
+                }
+                catch (Exception ex)
                 {
                     failed++;
+                    item.Report(ex.Message);
+                    Log.Warn($"{item.Title} 초기화 예외: {ex.Message}");
                 }
-
-                item.SetState(await Task.Run(() => item.Tweak.CheckAsync()));
-                item.SetBusy(false);
-
-                if (!item.IsApplied)
+                finally
                 {
-                    _appliedThisSession.Remove(item.Tweak.Id);
+                    item.SetBusy(false);
                 }
 
                 RaiseCounts();

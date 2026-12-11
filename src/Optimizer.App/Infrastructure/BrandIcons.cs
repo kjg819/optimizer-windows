@@ -23,7 +23,12 @@ public static partial class BrandIcons
             return null;
         }
 
-        return Render(icon.Path, icon.Color);
+        // Roblox 로고는 흰색이라 라이트 테마에서 보이지 않는다.
+        var color = brand == "roblox" && ThemeManager.Current == "light"
+            ? "#393B3D"
+            : icon.Color;
+
+        return Render(icon.Path, color);
     }
 
     /// <summary>정리 대상 ID → 브랜드 키.</summary>

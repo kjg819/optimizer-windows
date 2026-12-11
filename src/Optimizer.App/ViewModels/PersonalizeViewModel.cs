@@ -163,16 +163,28 @@ public sealed class PersonalizeViewModel : ObservableObject
                 }
 
                 item.SetBusy(true);
-                var result = await Task.Run(() => item.Tweak.RevertAsync(_context));
-                item.Report(result.Message);
+                try
+                {
+                    var result = await Task.Run(() => item.Tweak.RevertAsync(_context));
+                    item.Report(result.Message);
 
-                if (!result.IsSuccess)
+                    if (!result.IsSuccess)
+                    {
+                        failed++;
+                    }
+
+                    item.SetState(await Task.Run(() => item.Tweak.CheckAsync()));
+                }
+                catch (Exception ex)
                 {
                     failed++;
+                    item.Report(ex.Message);
+                    Log.Warn($"{item.Title} 초기화 예외: {ex.Message}");
                 }
-
-                item.SetState(await Task.Run(() => item.Tweak.CheckAsync()));
-                item.SetBusy(false);
+                finally
+                {
+                    item.SetBusy(false);
+                }
             }
 
             // 숨긴 중복 항목도 저널 기록이 있으면 함께 되돌린다.

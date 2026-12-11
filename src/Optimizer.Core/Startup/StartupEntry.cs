@@ -1,3 +1,5 @@
+using Microsoft.Win32;
+
 namespace Optimizer.Core.Startup;
 
 public enum StartupLocation
@@ -7,7 +9,10 @@ public enum StartupLocation
     RunOnceCurrentUser,
     RunOnceLocalMachine,
     FolderCurrentUser,
-    FolderAllUsers
+    FolderAllUsers,
+
+    /// <summary>32비트 앱이 쓰는 HKLM Run (WOW6432Node).</summary>
+    RunLocalMachine32
 }
 
 /// <summary>시작프로그램 항목. 사용/사용 안 함은 StartupApproved 값으로만 바꾼다.</summary>
@@ -20,7 +25,8 @@ public sealed class StartupEntry
         StartupLocation location,
         string approvedValueName,
         bool isEnabled,
-        bool requiresAdmin)
+        bool requiresAdmin,
+        RegistryView view = RegistryView.Default)
     {
         Id = id;
         Name = name;
@@ -29,6 +35,7 @@ public sealed class StartupEntry
         ApprovedValueName = approvedValueName;
         IsEnabled = isEnabled;
         RequiresAdmin = requiresAdmin;
+        View = view;
     }
 
     public string Id { get; }
@@ -46,6 +53,9 @@ public sealed class StartupEntry
 
     public bool RequiresAdmin { get; }
 
+    /// <summary>레지스트리 뷰. 32비트 Run 키를 구분한다.</summary>
+    public RegistryView View { get; }
+
     public string LocationLabel => StartupLabels.Location(Location);
 }
 
@@ -59,6 +69,7 @@ public static class StartupLabels
         StartupLocation.RunOnceLocalMachine => "HKLM RunOnce",
         StartupLocation.FolderCurrentUser => "시작 폴더",
         StartupLocation.FolderAllUsers => "공용 시작 폴더",
+        StartupLocation.RunLocalMachine32 => "HKLM Run (32비트)",
         _ => location.ToString()
     };
 }

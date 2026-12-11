@@ -9,6 +9,7 @@ namespace Optimizer.Core.Tweaks;
 public sealed class CompositeTweak : ITweak
 {
     private readonly Func<IReadOnlyList<ITweak>> _provider;
+    private readonly Func<TweakContext, IReadOnlyList<ITweak>>? _revertProvider;
 
     public CompositeTweak(
         string id,
@@ -17,7 +18,8 @@ public sealed class CompositeTweak : ITweak
         TweakCategory category,
         RiskLevel risk,
         Func<IReadOnlyList<ITweak>> provider,
-        string? effectNote = null)
+        string? effectNote = null,
+        Func<TweakContext, IReadOnlyList<ITweak>>? revertProvider = null)
     {
         Id = id;
         Title = title;
@@ -25,6 +27,7 @@ public sealed class CompositeTweak : ITweak
         Category = category;
         Risk = risk;
         _provider = provider;
+        _revertProvider = revertProvider;
         EffectNote = effectNote;
     }
 
@@ -112,7 +115,10 @@ public sealed class CompositeTweak : ITweak
         var failed = new List<string>();
         var messages = new List<string>();
 
-        foreach (var child in _provider())
+        // 어댑터처럼 적용 시점에만 존재하던 대상을 저널에서 복원한다.
+        var children = _revertProvider?.Invoke(context) ?? _provider();
+
+        foreach (var child in children)
         {
             var result = await child.RevertAsync(context, ct).ConfigureAwait(false);
             if (!result.IsSuccess)

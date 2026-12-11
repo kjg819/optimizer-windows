@@ -65,8 +65,11 @@ public sealed class RegistryKeyTweakTests : IDisposable
         await tweak.ApplyAsync(context);
         var result = await tweak.RevertAsync(context);
 
-        Assert.Equal(TweakOutcome.Skipped, result.Outcome);
-        Assert.NotNull(OpenSubKey(_root));
+        Assert.Equal(TweakOutcome.Success, result.Outcome);
+        using var restored = OpenSubKey(_root);
+        Assert.NotNull(restored);
+        Assert.Null(restored!.GetValue(string.Empty));
+        Assert.Equal(1, restored.GetValue("Marker"));
     }
 
     [Fact]

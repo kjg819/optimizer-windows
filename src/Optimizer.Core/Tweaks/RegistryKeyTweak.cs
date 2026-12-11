@@ -104,6 +104,21 @@ public sealed class RegistryKeyTweak : ITweak
 
             using var existing = baseKey.OpenSubKey(_keyPath, writable: false);
             var existed = existing is not null;
+            object? originalDefault = null;
+            var originalKind = RegistryValueKind.String;
+            var hasDefault = false;
+
+            if (existing is not null)
+            {
+                hasDefault = Array.Exists(existing.GetValueNames(), name => name.Length == 0);
+                if (hasDefault)
+                {
+                    originalDefault = existing.GetValue(
+                        string.Empty, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                    originalKind = existing.GetValueKind(string.Empty);
+                }
+            }
+
             existing?.Dispose();
 
             var entry = new JournalEntry
@@ -112,8 +127,8 @@ public sealed class RegistryKeyTweak : ITweak
                 Adapter = "registry-key",
                 Target = TargetPath,
                 ExistedBefore = existed,
-                ValueType = "REG_KEY",
-                OriginalValue = null,
+                ValueType = hasDefault ? RegistryValueCodec.KindName(originalKind) : "REG_NONE",
+                OriginalValue = RegistryValueCodec.Raw(originalDefault),
                 AppliedValue = "created"
             };
 
@@ -159,9 +174,36 @@ public sealed class RegistryKeyTweak : ITweak
             var entry = entries[0];
             if (entry.ExistedBefore)
             {
+                // 예전 기록은 원래 기본값을 저장하지 않았으므로 건드리지 않는다.
+                if (string.Equals(entry.ValueType, "REG_KEY", StringComparison.Ordinal))
+                {
+                    context.Journal.Remove(entry);
+                    context.Journal.Save();
+                    return Task.FromResult(TweakResult.Skipped(Id,
+                        "적용 전에도 존재하던 키라 그대로 두었습니다."));
+                }
+
+                using (var key = baseKey.OpenSubKey(_keyPath, writable: true))
+                {
+                    if (key is not null)
+                    {
+                        if (entry.OriginalValue is null)
+                        {
+                            key.DeleteValue(string.Empty, throwOnMissingValue: false);
+                        }
+                        else
+                        {
+                            var kind = RegistryValueCodec.KindFromName(entry.ValueType);
+                            var original = RegistryValueCodec.Decode(entry.ValueType, entry.OriginalValue);
+                            key.SetValue(string.Empty, original, kind);
+                        }
+                    }
+                }
+
                 context.Journal.Remove(entry);
                 context.Journal.Save();
-                return Task.FromResult(TweakResult.Skipped(Id, "적용 전에도 존재하던 키라 그대로 두었습니다."));
+                return Task.FromResult(TweakResult.Success(Id,
+                    "적용 전 기본값으로 되돌렸습니다. 탐색기를 다시 시작하면 반영됩니다."));
             }
 
             baseKey.DeleteSubKeyTree(_keyPath, throwOnMissingSubKey: false);

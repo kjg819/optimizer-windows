@@ -461,7 +461,13 @@ public static class TweakCatalog
             "네트워크 인터페이스마다 TcpAckFrequency/TCPNoDelay를 적용해 지연을 줄입니다.",
             TweakCategory.Network, RiskLevel.Medium,
             NagleChildren,
-            effectNote: "게임별 차이 있음 · 표준 프리셋 제외"),
+            effectNote: "게임별 차이 있음 · 표준 프리셋 제외",
+            // 적용 후 비활성화된 어댑터도 저널 기록으로 복원한다.
+            revertProvider: context => context.Journal
+                .FindAll("net.nagle")
+                .Select(RegistryTweak.FromJournalEntry)
+                .OfType<ITweak>()
+                .ToList()),
 
         // ===== 예약 작업 (1) =====
         new TelemetryTaskTweak()

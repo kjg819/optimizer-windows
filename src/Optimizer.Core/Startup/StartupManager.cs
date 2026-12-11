@@ -14,8 +14,9 @@ public sealed class StartupManager
 
     private static readonly Recording[] Recordings =
     {
-        new(RegistryHive.CurrentUser, RunKey, StartupLocation.RunCurrentUser),
-        new(RegistryHive.LocalMachine, RunKey, StartupLocation.RunLocalMachine)
+        new(RegistryHive.CurrentUser, RunKey, StartupLocation.RunCurrentUser, RegistryView.Default),
+        new(RegistryHive.LocalMachine, RunKey, StartupLocation.RunLocalMachine, RegistryView.Registry64),
+        new(RegistryHive.LocalMachine, RunKey, StartupLocation.RunLocalMachine32, RegistryView.Registry32)
     };
 
     public IReadOnlyList<StartupEntry> GetEntries()
@@ -44,7 +45,7 @@ public sealed class StartupManager
         try
         {
             var (hive, approvedSubKey) = ApprovedTarget(entry.Location);
-            using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Default);
+            using var baseKey = RegistryKey.OpenBaseKey(hive, entry.View);
             using var key = baseKey.CreateSubKey($@"{ApprovedRoot}\{approvedSubKey}", writable: true);
 
             if (key is null)
@@ -68,7 +69,7 @@ public sealed class StartupManager
     {
         try
         {
-            using var baseKey = RegistryKey.OpenBaseKey(recording.Hive, RegistryView.Default);
+            using var baseKey = RegistryKey.OpenBaseKey(recording.Hive, recording.View);
             using var key = baseKey.OpenSubKey(recording.SubKey, writable: false);
 
             if (key is null)
@@ -76,7 +77,7 @@ public sealed class StartupManager
                 return;
             }
 
-            using var approved = OpenApproved(recording.Hive, recording.Location);
+            using var approved = OpenApproved(recording.Hive, recording.Location, recording.View);
 
             foreach (var name in key.GetValueNames())
             {
@@ -98,7 +99,8 @@ public sealed class StartupManager
                     recording.Location,
                     name,
                     IsEnabled(approved, name),
-                    recording.Hive == RegistryHive.LocalMachine));
+                    recording.Hive == RegistryHive.LocalMachine,
+                    recording.View));
             }
         }
         catch (Exception ex)
@@ -124,7 +126,7 @@ public sealed class StartupManager
                 ? RegistryHive.LocalMachine
                 : RegistryHive.CurrentUser;
 
-            using var approved = OpenApproved(hive, location);
+            using var approved = OpenApproved(hive, location, RegistryView.Default);
             var requiresAdmin = location == StartupLocation.FolderAllUsers;
 
             foreach (var file in Directory.EnumerateFiles(path))
@@ -154,12 +156,15 @@ public sealed class StartupManager
         }
     }
 
-    private static RegistryKey? OpenApproved(RegistryHive hive, StartupLocation location)
+    private static RegistryKey? OpenApproved(
+        RegistryHive hive,
+        StartupLocation location,
+        RegistryView view)
     {
         try
         {
             var (_, subKey) = ApprovedTarget(location);
-            using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Default);
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
             return baseKey.OpenSubKey($@"{ApprovedRoot}\{subKey}", writable: false);
         }
         catch
@@ -174,6 +179,8 @@ public sealed class StartupManager
             => (RegistryHive.CurrentUser, "Run"),
         StartupLocation.RunLocalMachine or StartupLocation.RunOnceLocalMachine
             => (RegistryHive.LocalMachine, "Run"),
+        StartupLocation.RunLocalMachine32
+            => (RegistryHive.LocalMachine, "Run32"),
         StartupLocation.FolderCurrentUser => (RegistryHive.CurrentUser, "StartupFolder"),
         StartupLocation.FolderAllUsers => (RegistryHive.LocalMachine, "StartupFolder"),
         _ => (RegistryHive.CurrentUser, "Run")
@@ -211,5 +218,9 @@ public sealed class StartupManager
         }
     }
 
-    private sealed record Recording(RegistryHive Hive, string SubKey, StartupLocation Location);
+    private sealed record Recording(
+        RegistryHive Hive,
+        string SubKey,
+        StartupLocation Location,
+        RegistryView View);
 }

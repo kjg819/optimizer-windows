@@ -62,7 +62,7 @@ public static class RegistryValueCodec
             "REG_DWORD" => int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) ? i : 0,
             "REG_QWORD" => long.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var l) ? l : 0L,
             "REG_BINARY" => Convert.FromBase64String(raw),
-            "REG_MULTI_SZ" => raw.Split('\u0001'),
+            "REG_MULTI_SZ" => raw.Length == 0 ? Array.Empty<string>() : raw.Split('\u0001'),
             _ => raw
         };
     }

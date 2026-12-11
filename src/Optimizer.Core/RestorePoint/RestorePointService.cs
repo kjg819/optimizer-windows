@@ -52,27 +52,15 @@ public static class RestorePointService
 
             Log.Warn($"복원 지점 생성 확인 실패(exit={result.ExitCode}): {result.Output}");
 
-            var repair = ProcessRunner.RunPowerShell(ServiceAndProtectionScript(), 60_000, ct);
-            if (repair.IsSuccess)
-            {
-                result = RunCheckpoint(safeDescription, ct);
-                if (WaitForPointSince(startedAt, ct))
-                {
-                    Log.Info("복원 서비스를 켠 뒤 복원 지점을 생성했습니다.");
-                    return (true, "시스템 복원 서비스를 켜고 복원 지점을 생성했습니다.");
-                }
-            }
-            else
-            {
-                Log.Warn($"복원 서비스 자동 시작 실패: {repair.Output}");
-            }
-
+            // 시스템 보호가 꺼져 있으면 사용자가 '시스템 보호 켜기'를 먼저 실행해야 한다.
+            // 동의 없이 SDRSVC 시작 유형이나 시스템 보호를 바꾸지 않는다.
             if (HasRecentPoint(ct))
             {
                 return (false, "24시간 안에 이미 복원 지점을 만들었습니다. Windows 제한이라 잠시 후 다시 시도하세요.");
             }
 
-            return (false, "복원 지점을 만들지 못했습니다. 시스템 복원 서비스(SDRSVC)와 시스템 보호 상태를 확인하세요.");
+            return (false,
+                "복원 지점을 만들지 못했습니다. 시스템 보호가 꺼져 있으면 '시스템 보호 켜기'를 먼저 실행하세요.");
         }, ct);
     }
 
@@ -211,10 +199,14 @@ public static class RestorePointService
 
             var drive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
             var script =
+                "try { " +
                 "Set-Service -Name SDRSVC -StartupType Automatic -ErrorAction SilentlyContinue; " +
                 "Start-Service -Name SDRSVC -ErrorAction SilentlyContinue; " +
                 $"Disable-ComputerRestore -Drive '{drive}\\' -ErrorAction Stop; " +
-                $"Enable-ComputerRestore -Drive '{drive}\\' -ErrorAction Stop";
+                "} finally { " +
+                // 중간에 실패해도 시스템 보호가 꺼진 채 남지 않게 항상 다시 켠다.
+                $"Enable-ComputerRestore -Drive '{drive}\\' -ErrorAction Stop; " +
+                "}";
 
             var result = ProcessRunner.RunPowerShell(script, 180_000, ct);
 

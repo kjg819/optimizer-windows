@@ -27,7 +27,7 @@
                     <TextBlock Text="적용 전 확인" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize17}" />
                     <TextBlock x:Name="SubtitleText" Style="{StaticResource Muted}" Margin="0,5,0,0" />
                 </StackPanel>
-                <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
+                <Button Content="✕" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="Cancel_Click" />
             </Grid>
 
