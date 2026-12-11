@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace Optimizer.Core.Cleanup;
@@ -47,8 +48,9 @@ public sealed class LargeFileScanner
         int maxResults,
         bool includeWindows,
         IProgress<LargeFileScanProgress>? progress = null,
-        CancellationToken ct = default) =>
-        Task.Run(() => Scan(root, minBytes, maxResults, includeWindows, progress, ct), ct);
+        CancellationToken ct = default,
+        int maxDegreeOfParallelism = 0) =>
+        Task.Run(() => Scan(root, minBytes, maxResults, includeWindows, progress, ct, maxDegreeOfParallelism), ct);
 
     private static LargeFileScanResult Scan(
         string root,
@@ -56,7 +58,8 @@ public sealed class LargeFileScanner
         int maxResults,
         bool includeWindows,
         IProgress<LargeFileScanProgress>? progress,
-        CancellationToken ct)
+        CancellationToken ct,
+        int maxDegreeOfParallelism)
     {
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
         {
@@ -66,129 +69,211 @@ public sealed class LargeFileScanner
         minBytes = Math.Max(0, minBytes);
         maxResults = Math.Clamp(maxResults, 1, 2000);
 
-        var stopwatch = Stopwatch.StartNew();
-        var reportClock = Stopwatch.StartNew();
-        var heap = new PriorityQueue<LargeFileEntry, long>();
-        var stack = new Stack<string>();
-        stack.Push(root);
+        var workers = maxDegreeOfParallelism > 0
+            ? Math.Clamp(maxDegreeOfParallelism, 1, 16)
+            : Math.Clamp(Environment.ProcessorCount, 2, 8);
 
-        long files = 0;
-        long directories = 0;
-        long skippedDirectories = 0;
-        long errors = 0;
-        var truncated = false;
+        var stopwatch = Stopwatch.StartNew();
+        var pending = new ConcurrentQueue<string>();
+        pending.Enqueue(root);
+
+        var counters = new Counters();
+        var active = 0;
 
         var windowsRoot = Environment.GetFolderPath(Environment.SpecialFolder.Windows)
             .TrimEnd(Path.DirectorySeparatorChar);
 
-        while (stack.Count > 0)
+        // 워커마다 상위 N개만 유지하고 마지막에 합친다. (전역 잠금 없이 동작)
+        var localHeaps = new PriorityQueue<LargeFileEntry, long>[workers];
+        var reporter = new ProgressReporter(progress, () => (counters.Files, counters.Directories));
+
+        Parallel.For(0, workers, new ParallelOptions { MaxDegreeOfParallelism = workers }, worker =>
         {
-            ct.ThrowIfCancellationRequested();
-            var directory = stack.Pop();
-            directories++;
+            var heap = localHeaps[worker] = new PriorityQueue<LargeFileEntry, long>();
+            var spin = new SpinWait();
 
-            if (ShouldSkipDirectory(directory, includeWindows, windowsRoot))
+            while (true)
             {
-                skippedDirectories++;
-                continue;
-            }
+                ct.ThrowIfCancellationRequested();
 
-            try
-            {
-                foreach (var file in Directory.EnumerateFiles(directory))
+                if (pending.TryDequeue(out var directory))
                 {
-                    ct.ThrowIfCancellationRequested();
-                    files++;
-
-                    var name = Path.GetFileName(file);
-                    if (SkippedFileNames.Contains(name))
-                    {
-                        continue;
-                    }
+                    Interlocked.Increment(ref active);
 
                     try
                     {
-                        var info = new FileInfo(file);
-                        if (info.Length < minBytes)
-                        {
-                            continue;
-                        }
+                        ScanDirectory(
+                            directory, minBytes, maxResults, includeWindows, windowsRoot,
+                            pending, heap, counters, ct);
 
-                        var entry = new LargeFileEntry(
-                            info.FullName,
-                            info.Length,
-                            info.LastWriteTime);
-
-                        heap.Enqueue(entry, entry.Length);
-                        if (heap.Count > maxResults)
-                        {
-                            heap.Dequeue();
-                            truncated = true;
-                        }
+                        reporter.Report(directory);
                     }
-                    catch
+                    finally
                     {
-                        errors++;
+                        Interlocked.Decrement(ref active);
                     }
+
+                    spin.Reset();
+                    continue;
                 }
 
-                foreach (var child in Directory.EnumerateDirectories(directory))
+                // 남은 작업이 없고 다른 워커도 쉬고 있으면 종료.
+                if (Volatile.Read(ref active) == 0 && pending.IsEmpty)
                 {
-                    ct.ThrowIfCancellationRequested();
-
-                    try
-                    {
-                        if (File.GetAttributes(child).HasFlag(FileAttributes.ReparsePoint))
-                        {
-                            skippedDirectories++;
-                            continue;
-                        }
-                    }
-                    catch
-                    {
-                        errors++;
-                        continue;
-                    }
-
-                    stack.Push(child);
+                    break;
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch
-            {
-                // 접근할 수 없는 폴더는 건너뛰고 계속한다.
-                errors++;
-            }
 
-            if (reportClock.ElapsedMilliseconds >= 250)
+                spin.SpinOnce();
+            }
+        });
+
+        var merged = new PriorityQueue<LargeFileEntry, long>();
+        foreach (var heap in localHeaps)
+        {
+            while (heap.TryDequeue(out var entry, out var priority))
             {
-                progress?.Report(new LargeFileScanProgress(files, directories, directory));
-                reportClock.Restart();
+                merged.Enqueue(entry, priority);
             }
         }
 
-        var result = heap.UnorderedItems
-            .Select(item => item.Element)
+        var result = new List<LargeFileEntry>(Math.Min(maxResults, merged.Count));
+        while (merged.Count > 0)
+        {
+            result.Add(merged.Dequeue());
+        }
+
+        result = result
             .OrderByDescending(file => file.Length)
             .ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
             .Take(maxResults)
             .ToList();
 
         stopwatch.Stop();
-        progress?.Report(new LargeFileScanProgress(files, directories, root));
+        reporter.Report(root, force: true);
 
         return new LargeFileScanResult(
             result,
-            files,
-            directories,
-            skippedDirectories,
-            errors,
-            truncated,
+            counters.Files,
+            counters.Directories,
+            counters.SkippedDirectories,
+            counters.Errors,
+            counters.Qualifying > maxResults,
             stopwatch.Elapsed);
     }
+
+    private static void ScanDirectory(
+        string directory,
+        long minBytes,
+        int maxResults,
+        bool includeWindows,
+        string windowsRoot,
+        ConcurrentQueue<string> pending,
+        PriorityQueue<LargeFileEntry, long> heap,
+        Counters counters,
+        CancellationToken ct)
+    {
+        counters.AddDirectory();
+
+        if (ShouldSkipDirectory(directory, includeWindows, windowsRoot))
+        {
+            counters.AddSkippedDirectory();
+            return;
+        }
+
+        var info = new DirectoryInfo(directory);
+
+        // FileSystemInfo로 받으면 크기·속성이 열거 결과에 이미 들어 있어 파일마다 syscall이 없다.
+        try
+        {
+            foreach (var file in info.EnumerateFiles("*", Enumeration))
+            {
+                ct.ThrowIfCancellationRequested();
+                counters.AddFile();
+
+                if (SkippedFileNames.Contains(file.Name))
+                {
+                    continue;
+                }
+
+                long length;
+                DateTime modified;
+
+                try
+                {
+                    length = file.Length;
+                    modified = file.LastWriteTime;
+                }
+                catch
+                {
+                    counters.AddError();
+                    continue;
+                }
+
+                if (length < minBytes)
+                {
+                    continue;
+                }
+
+                var entry = new LargeFileEntry(file.FullName, length, modified);
+                heap.Enqueue(entry, entry.Length);
+                counters.AddQualifying();
+
+                if (heap.Count > maxResults)
+                {
+                    heap.Dequeue();
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            counters.AddError();
+        }
+
+        try
+        {
+            foreach (var child in info.EnumerateDirectories("*", Enumeration))
+            {
+                ct.ThrowIfCancellationRequested();
+
+                try
+                {
+                    if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
+                    {
+                        counters.AddSkippedDirectory();
+                        continue;
+                    }
+                }
+                catch
+                {
+                    counters.AddError();
+                    continue;
+                }
+
+                pending.Enqueue(child.FullName);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // 접근할 수 없는 폴더는 건너뛰고 계속한다.
+            counters.AddError();
+        }
+    }
+
+    private static readonly EnumerationOptions Enumeration = new()
+    {
+        IgnoreInaccessible = true,
+        RecurseSubdirectories = false,
+        ReturnSpecialDirectories = false,
+        AttributesToSkip = 0
+    };
 
     private static bool ShouldSkipDirectory(string directory, bool includeWindows, string windowsRoot)
     {
@@ -205,5 +290,66 @@ public sealed class LargeFileScanner
 
         return string.Equals(directory.TrimEnd(Path.DirectorySeparatorChar), windowsRoot, StringComparison.OrdinalIgnoreCase) ||
                directory.StartsWith(windowsRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>여러 워커가 공유하는 카운터.</summary>
+    private sealed class Counters
+    {
+        private long _files;
+        private long _directories;
+        private long _skippedDirectories;
+        private long _errors;
+        private long _qualifying;
+
+        public long Files => Interlocked.Read(ref _files);
+        public long Directories => Interlocked.Read(ref _directories);
+        public long SkippedDirectories => Interlocked.Read(ref _skippedDirectories);
+        public long Errors => Interlocked.Read(ref _errors);
+        public long Qualifying => Interlocked.Read(ref _qualifying);
+
+        public void AddFile() => Interlocked.Increment(ref _files);
+        public void AddDirectory() => Interlocked.Increment(ref _directories);
+        public void AddSkippedDirectory() => Interlocked.Increment(ref _skippedDirectories);
+        public void AddError() => Interlocked.Increment(ref _errors);
+        public void AddQualifying() => Interlocked.Increment(ref _qualifying);
+    }
+
+    /// <summary>진행률을 250ms 간격으로만 보고한다. (워커 여러 개가 공유)</summary>
+    private sealed class ProgressReporter
+    {        private readonly IProgress<LargeFileScanProgress>? _progress;
+        private readonly Func<(long Files, long Directories)> _counters;
+        private long _lastReport;
+
+        public ProgressReporter(IProgress<LargeFileScanProgress>? progress, Func<(long, long)> counters)
+        {
+            _progress = progress;
+            _counters = counters;
+        }
+
+        public void Report(string currentDirectory, bool force = false)
+        {
+            if (_progress is null)
+            {
+                return;
+            }
+
+            var now = Stopwatch.GetTimestamp();
+            if (!force)
+            {
+                var last = Interlocked.Read(ref _lastReport);
+                if (now - last < Stopwatch.Frequency / 4)
+                {
+                    return;
+                }
+
+                if (Interlocked.CompareExchange(ref _lastReport, now, last) != last)
+                {
+                    return;
+                }
+            }
+
+            var (files, directories) = _counters();
+            _progress.Report(new LargeFileScanProgress(files, directories, currentDirectory));
+        }
     }
 }

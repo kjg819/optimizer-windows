@@ -30,18 +30,30 @@ public sealed record FolderSizeScanResult(
 
 /// <summary>
 /// 선택한 폴더의 바로 아래 하위 폴더별 재귀 용량을 읽기 전용으로 계산한다.
-/// 하위 폴더는 병렬로 스캔하며, 삭제는 하지 않고 재분석 지점·접근 불가 폴더는 건너뛴다.
+/// 디렉터리 작업을 여러 스레드가 나눠 처리하며, 삭제는 하지 않고 재분석 지점·접근 불가 폴더는 건너뛴다.
 /// </summary>
 public sealed class FolderSizeScanner
 {
-    private const int DefaultParallelism = 4;
+    /// <summary>기본 병렬도. 코어 수를 활용하되 디스크 경합을 고려해 8로 제한한다.</summary>
+    private static readonly int DefaultParallelism = Math.Clamp(Environment.ProcessorCount, 2, 8);
+
+    private const int FileFlushThreshold = 2048;
+    private const int DirectoryFlushThreshold = 256;
+
+    private static readonly EnumerationOptions Enumeration = new()
+    {
+        IgnoreInaccessible = true,
+        RecurseSubdirectories = false,
+        ReturnSpecialDirectories = false,
+        AttributesToSkip = 0
+    };
 
     public Task<FolderSizeScanResult> ScanAsync(
         string root,
         int maxResults = 200,
         IProgress<FolderSizeScanProgress>? progress = null,
         CancellationToken ct = default,
-        int maxDegreeOfParallelism = DefaultParallelism) =>
+        int maxDegreeOfParallelism = 0) =>
         Task.Run(() => Scan(root, maxResults, progress, ct, maxDegreeOfParallelism), ct);
 
     private static FolderSizeScanResult Scan(
@@ -57,15 +69,13 @@ public sealed class FolderSizeScanner
         }
 
         maxResults = Math.Clamp(maxResults, 1, 1000);
-        maxDegreeOfParallelism = Math.Clamp(
-            maxDegreeOfParallelism,
-            1,
-            Math.Min(8, Math.Max(1, Environment.ProcessorCount)));
+        maxDegreeOfParallelism = maxDegreeOfParallelism > 0
+            ? Math.Clamp(maxDegreeOfParallelism, 1, Math.Min(8, Math.Max(1, Environment.ProcessorCount)))
+            : DefaultParallelism;
 
         var stopwatch = Stopwatch.StartNew();
         var state = new ScanState(progress, ct);
         var rootInfo = new DirectoryInfo(root);
-        var folders = new ConcurrentBag<FolderSizeEntry>();
         long rootFileBytes = 0;
         long rootFileCount = 0;
 
@@ -74,7 +84,7 @@ public sealed class FolderSizeScanner
         // 루트 바로 아래 파일은 폴더 목록에 포함되지 않으므로 따로 합산한다.
         try
         {
-            foreach (var file in rootInfo.EnumerateFiles())
+            foreach (var file in rootInfo.EnumerateFiles("*", Enumeration))
             {
                 ct.ThrowIfCancellationRequested();
                 state.AddFile();
@@ -101,10 +111,37 @@ public sealed class FolderSizeScanner
             state.AddError();
         }
 
-        List<DirectoryInfo> directories;
+        // 최상위 하위 폴더마다 '버킷'을 만들고, 그 아래 디렉터리 작업은
+        // 여러 스레드가 큐에서 꺼내 나눠 처리한다. (한쪽에 몰리는 편중 완화)
+        var buckets = new List<DirectoryInfo>();
+        var queue = new ConcurrentQueue<WorkItem>();
+        var totals = new List<BucketTotals>();
+
         try
         {
-            directories = rootInfo.EnumerateDirectories().ToList();
+            foreach (var directory in rootInfo.EnumerateDirectories("*", Enumeration))
+            {
+                ct.ThrowIfCancellationRequested();
+
+                try
+                {
+                    if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                    {
+                        state.AddSkippedDirectory();
+                        continue;
+                    }
+                }
+                catch
+                {
+                    state.AddError();
+                    continue;
+                }
+
+                var index = buckets.Count;
+                buckets.Add(directory);
+                totals.Add(new BucketTotals());
+                queue.Enqueue(new WorkItem(directory.FullName, index));
+            }
         }
         catch (OperationCanceledException)
         {
@@ -113,56 +150,58 @@ public sealed class FolderSizeScanner
         catch
         {
             state.AddError();
-            directories = new List<DirectoryInfo>();
         }
 
-        try
+        if (!queue.IsEmpty)
         {
-            Parallel.ForEach(
-                directories,
-                new ParallelOptions
-                {
-                    MaxDegreeOfParallelism = maxDegreeOfParallelism,
-                    CancellationToken = ct
-                },
-                directory =>
-                {
-                    ct.ThrowIfCancellationRequested();
+            var active = 0;
 
-                    try
+            Parallel.For(0, maxDegreeOfParallelism,
+                new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism },
+                _ =>
+                {
+                    var spin = new SpinWait();
+
+                    while (true)
                     {
-                        if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                        ct.ThrowIfCancellationRequested();
+
+                        if (queue.TryDequeue(out var item))
                         {
-                            state.AddSkippedDirectory();
-                            return;
-                        }
-                    }
-                    catch
-                    {
-                        state.AddError();
-                        return;
-                    }
+                            Interlocked.Increment(ref active);
 
-                    var (bytes, files, directoriesScanned) = Measure(directory, state);
-                    folders.Add(new FolderSizeEntry(
-                        directory.FullName,
-                        bytes,
-                        files,
-                        directoriesScanned));
-                    state.Report(directory.FullName);
+                            try
+                            {
+                                ScanSubtree(item, totals[item.Bucket], queue, state);
+                            }
+                            finally
+                            {
+                                Interlocked.Decrement(ref active);
+                            }
+
+                            spin.Reset();
+                            continue;
+                        }
+
+                        if (Volatile.Read(ref active) == 0 && queue.IsEmpty)
+                        {
+                            break;
+                        }
+
+                        spin.SpinOnce();
+                    }
                 });
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (AggregateException ex) when (ex.InnerExceptions.Any(
-            inner => inner is OperationCanceledException))
-        {
-            throw new OperationCanceledException(ct);
         }
 
         stopwatch.Stop();
+
+        var folders = buckets
+            .Select((directory, index) => new FolderSizeEntry(
+                directory.FullName,
+                totals[index].Bytes,
+                totals[index].Files,
+                totals[index].Directories))
+            .ToList();
 
         var totalBytes = rootFileBytes + folders.Sum(folder => folder.TotalBytes);
         var ordered = folders
@@ -187,77 +226,140 @@ public sealed class FolderSizeScanner
             stopwatch.Elapsed);
     }
 
-    private static (long Bytes, long Files, long Directories) Measure(
-        DirectoryInfo root,
+    /// <summary>한 버킷에 속한 하위 트리를 순회하며 용량을 누적한다.</summary>
+    private static void ScanSubtree(
+        WorkItem start,
+        BucketTotals totals,
+        ConcurrentQueue<WorkItem> queue,
         ScanState state)
     {
-        long bytes = 0;
-        long files = 0;
-        long directories = 0;
-        var stack = new Stack<DirectoryInfo>();
-        stack.Push(root);
+        var stack = new Stack<string>();
+        stack.Push(start.Path);
 
-        while (stack.Count > 0)
+        long pendingFiles = 0;
+        long pendingBytes = 0;
+        long pendingDirectories = 0;
+
+        try
         {
-            state.Ct.ThrowIfCancellationRequested();
-            var directory = stack.Pop();
-            directories++;
-            state.AddDirectory();
-
-            try
+            while (stack.Count > 0)
             {
-                foreach (var file in directory.EnumerateFiles())
-                {
-                    state.Ct.ThrowIfCancellationRequested();
-                    state.AddFile();
+                state.Ct.ThrowIfCancellationRequested();
+                var path = stack.Pop();
+                pendingDirectories++;
 
-                    try
-                    {
-                        var length = file.Length;
-                        bytes += length;
-                        files++;
-                        state.AddBytes(length);
-                    }
-                    catch
-                    {
-                        state.AddError();
-                    }
+                DirectoryInfo directory;
+                try
+                {
+                    directory = new DirectoryInfo(path);
+                }
+                catch
+                {
+                    state.AddError();
+                    continue;
                 }
 
-                foreach (var child in directory.EnumerateDirectories())
+                try
                 {
-                    state.Ct.ThrowIfCancellationRequested();
-
-                    try
+                    foreach (var file in directory.EnumerateFiles("*", Enumeration))
                     {
-                        if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
+                        state.Ct.ThrowIfCancellationRequested();
+
+                        long length;
+                        try
                         {
-                            state.AddSkippedDirectory();
+                            length = file.Length;
+                        }
+                        catch
+                        {
+                            state.AddError();
                             continue;
                         }
+
+                        pendingFiles++;
+                        pendingBytes += length;
+
+                        if (pendingFiles >= FileFlushThreshold)
+                        {
+                            totals.AddFiles(pendingFiles, pendingBytes);
+                            state.AddFiles(pendingFiles, pendingBytes);
+                            pendingFiles = 0;
+                            pendingBytes = 0;
+                        }
                     }
-                    catch
+
+                    foreach (var child in directory.EnumerateDirectories("*", Enumeration))
                     {
-                        state.AddError();
-                        continue;
+                        state.Ct.ThrowIfCancellationRequested();
+
+                        try
+                        {
+                            if ((child.Attributes & FileAttributes.ReparsePoint) != 0)
+                            {
+                                state.AddSkippedDirectory();
+                                continue;
+                            }
+                        }
+                        catch
+                        {
+                            state.AddError();
+                            continue;
+                        }
+
+                        queue.Enqueue(new WorkItem(child.FullName, start.Bucket));
                     }
-
-                    stack.Push(child);
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch
-            {
-                state.AddError();
-            }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    state.AddError();
+                }
 
-            state.Report(directory.FullName);
+                if (pendingDirectories >= DirectoryFlushThreshold)
+                {
+                    totals.AddDirectories(pendingDirectories);
+                    state.AddDirectories(pendingDirectories);
+                    pendingDirectories = 0;
+                }
+
+                state.Report(path);
+            }
+        }
+        finally
+        {
+            totals.AddFiles(pendingFiles, pendingBytes);
+            state.AddFiles(pendingFiles, pendingBytes);
+            totals.AddDirectories(pendingDirectories);
+            state.AddDirectories(pendingDirectories);
+        }
+    }
+
+    private readonly record struct WorkItem(string Path, int Bucket);
+
+    /// <summary>버킷(최상위 하위 폴더) 하나의 누적 값. 여러 스레드가 더한다.</summary>
+    private sealed class BucketTotals
+    {
+        private long _bytes;
+        private long _files;
+        private long _directories;
+
+        public long Bytes => Interlocked.Read(ref _bytes);
+        public long Files => Interlocked.Read(ref _files);
+        public long Directories => Interlocked.Read(ref _directories);
+
+        public void AddFiles(long files, long bytes)
+        {
+            if (files > 0) Interlocked.Add(ref _files, files);
+            if (bytes > 0) Interlocked.Add(ref _bytes, bytes);
         }
 
-        return (bytes, files, directories);
+        public void AddDirectories(long directories)
+        {
+            if (directories > 0) Interlocked.Add(ref _directories, directories);
+        }
     }
 
     private sealed class ScanState
@@ -286,7 +388,20 @@ public sealed class FolderSizeScanner
 
         public void AddFile() => Interlocked.Increment(ref _filesScanned);
         public void AddBytes(long bytes) => Interlocked.Add(ref _bytesScanned, bytes);
+
+        public void AddFiles(long files, long bytes)
+        {
+            if (files > 0) Interlocked.Add(ref _filesScanned, files);
+            if (bytes > 0) Interlocked.Add(ref _bytesScanned, bytes);
+        }
+
         public void AddDirectory() => Interlocked.Increment(ref _directoriesScanned);
+
+        public void AddDirectories(long directories)
+        {
+            if (directories > 0) Interlocked.Add(ref _directoriesScanned, directories);
+        }
+
         public void AddSkippedDirectory() => Interlocked.Increment(ref _skippedDirectories);
         public void AddError() => Interlocked.Increment(ref _errors);
 
