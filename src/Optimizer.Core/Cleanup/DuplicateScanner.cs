@@ -33,7 +33,9 @@ public sealed record DuplicateScanResult(
 public sealed class DuplicateScanner
 {
     private const int MaxGroups = 200;
-    private const int MaxFiles = 300_000;
+
+    /// <summary>용량 기준을 넘는 '후보' 파일 상한. 경로를 메모리에 보관하므로 제한한다.</summary>
+    private const int MaxCandidates = 200_000;
 
     private static readonly HashSet<string> SkippedDirectoryNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -214,7 +216,7 @@ public sealed class DuplicateScanner
 
                 if (counters.AddFile())
                 {
-                    return; // 파일 상한 도달
+                    return;
                 }
 
                 long length;
@@ -236,6 +238,11 @@ public sealed class DuplicateScanner
                 if (length < minBytes)
                 {
                     continue;
+                }
+
+                if (counters.AddCandidate())
+                {
+                    return; // 후보 상한 도달
                 }
 
                 var bag = bySize.GetOrAdd(length, _ => new ConcurrentBag<string>());
@@ -340,6 +347,7 @@ public sealed class DuplicateScanner
     {
         private readonly IProgress<DuplicateScanProgress>? _progress;
         private long _files;
+        private long _candidates;
         private long _hashed;
         private long _bytes;
         private long _errors;
@@ -361,15 +369,22 @@ public sealed class DuplicateScanner
         public void AddHashed() => Interlocked.Increment(ref _hashed);
         public void AddBytes(int count) => Interlocked.Add(ref _bytes, count);
 
-        /// <summary>파일 수를 세고, 상한을 넘었으면 true. 한 번 넘으면 계속 true.</summary>
+        /// <summary>파일 수를 센다. (진행률용, 상한 없음)</summary>
         public bool AddFile()
+        {
+            Interlocked.Increment(ref _files);
+            return Truncated;
+        }
+
+        /// <summary>용량 기준을 넘는 후보를 세고, 상한을 넘었으면 true. 한 번 넘으면 계속 true.</summary>
+        public bool AddCandidate()
         {
             if (Truncated)
             {
                 return true;
             }
 
-            if (Interlocked.Increment(ref _files) <= MaxFiles)
+            if (Interlocked.Increment(ref _candidates) <= MaxCandidates)
             {
                 return false;
             }
