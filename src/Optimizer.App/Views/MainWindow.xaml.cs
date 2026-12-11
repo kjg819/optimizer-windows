@@ -78,6 +78,20 @@ public partial class MainWindow : Window
     /// <summary>개발/검증용: 페이지 스크롤 위치를 이동한다.</summary>
     public void ScrollPage(double offset) => PageScroll.ScrollToVerticalOffset(offset);
 
+    /// <summary>개발/검증용: 현재 페이지의 검색어를 지정한다.</summary>
+    public void ApplySearch(string query)
+    {
+        switch (_viewModel.CurrentView)
+        {
+            case FrameworkElement { DataContext: CleanupViewModel cleanup }:
+                cleanup.SearchText = query;
+                break;
+            case FrameworkElement { DataContext: ChecksViewModel checks }:
+                checks.SearchText = query;
+                break;
+        }
+    }
+
     /// <summary>지정한 크기로 창을 조정한다. 화면 작업 영역을 넘지 않게 한다.</summary>
     public void ApplyWindowSize(double width, double height)
     {
@@ -115,8 +129,30 @@ public partial class MainWindow : Window
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F1)
+        {
+            e.Handled = true;
+            new ShortcutsDialog { Owner = this }.ShowDialog();
+            return;
+        }
+
         if ((Keyboard.Modifiers & ModifierKeys.Control) == 0)
         {
+            return;
+        }
+
+        // Ctrl+1 ~ Ctrl+7: 왼쪽 메뉴 순서대로 이동
+        if (e.Key is >= Key.D1 and <= Key.D7)
+        {
+            e.Handled = true;
+            NavigateTo(e.Key - Key.D1);
+            return;
+        }
+
+        if (e.Key is >= Key.NumPad1 and <= Key.NumPad7)
+        {
+            e.Handled = true;
+            NavigateTo(e.Key - Key.NumPad1);
             return;
         }
 
@@ -145,6 +181,18 @@ public partial class MainWindow : Window
                 ApplyFontScale("normal");
                 break;
         }
+    }
+
+    private void NavigateTo(int index)
+    {
+        var items = _viewModel.NavItems;
+        if (index < 0 || index >= items.Count)
+        {
+            return;
+        }
+
+        _viewModel.SelectedNav = items[index];
+        ShowToast($"{items[index].Title}  ·  Ctrl+{index + 1}");
     }
 
     private void ChangeFontScale(int direction)

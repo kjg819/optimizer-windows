@@ -36,6 +36,7 @@ public sealed class CleanupViewModel : ObservableObject
     private string _categoryFilter = "All";
     private string? _selectedPreset;
     private bool _applyingPreset;
+    private string _searchText = string.Empty;
 
     public CleanupViewModel()
     {
@@ -63,6 +64,7 @@ public sealed class CleanupViewModel : ObservableObject
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
         OpenDefinitionsCommand = new RelayCommand(OpenDefinitions);
         ResetDefinitionsCommand = new RelayCommand(ResetDefinitions, () => !IsBusy && HasUserDefinitions);
+        ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty);
 
         UpdateAdminAvailability();
         RefreshDriveInfo();
@@ -87,6 +89,30 @@ public sealed class CleanupViewModel : ObservableObject
 
     /// <summary>분류 필터 (All / Temp / Cache / Recycle).</summary>
     public string CategoryFilter => _categoryFilter;
+
+    /// <summary>항목 검색어. 이름·설명으로 찾는다.</summary>
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (!SetProperty(ref _searchText, value))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(HasSearch));
+            OnPropertyChanged(nameof(VisibleCountText));
+            OnPropertyChanged(nameof(HasNoItems));
+            ItemsView.Refresh();
+            RaiseCategoryCounts();
+        }
+    }
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(_searchText);
+
+    /// <summary>검색·필터 결과가 하나도 없는지.</summary>
+    public bool HasNoItems => Items.Count(Matches) == 0;
 
     public string AllChipText => $"전체 {CountCategory(null)}";
 
@@ -312,6 +338,9 @@ public sealed class CleanupViewModel : ObservableObject
     public ICommand OpenLogFolderCommand { get; }
 
     public ICommand OpenDefinitionsCommand { get; }
+
+    /// <summary>검색어 지우기.</summary>
+    public ICommand ClearSearchCommand { get; }
 
     /// <summary>사용자 정의 파일을 백업하고 삭제한다. 다시 시작하면 기본 정의가 적용된다.</summary>
     public ICommand ResetDefinitionsCommand { get; }
@@ -851,7 +880,20 @@ public sealed class CleanupViewModel : ObservableObject
     }
 
     private bool Matches(CleanupItemViewModel item) =>
-        MatchesAvailability(item) && MatchesCategory(item);
+        MatchesAvailability(item) && MatchesCategory(item) && MatchesSearch(item);
+
+    private bool MatchesSearch(CleanupItemViewModel item)
+    {
+        if (string.IsNullOrWhiteSpace(_searchText))
+        {
+            return true;
+        }
+
+        var query = _searchText.Trim();
+
+        return item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               item.Description.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
 
     private bool MatchesAvailability(CleanupItemViewModel item) =>
         !_showAvailableOnly || item.IsAvailable;
@@ -865,7 +907,9 @@ public sealed class CleanupViewModel : ObservableObject
     };
 
     private int CountCategory(CleanupCategory? category) =>
-        Items.Count(i => MatchesAvailability(i) && (category is null || i.Category == category));
+        Items.Count(i => MatchesAvailability(i) &&
+                         MatchesSearch(i) &&
+                         (category is null || i.Category == category));
 
     private void RaiseCategoryCounts()
     {

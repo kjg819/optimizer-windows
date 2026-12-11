@@ -334,6 +334,13 @@ public partial class App : Application
             scrollWindow.ScrollPage(offset);
         }
 
+        // 검증용: 검색어를 넣은 화면을 그린다.
+        var searchArg = GetArgument(Environment.GetCommandLineArgs(), "--search=");
+        if (window is MainWindow searchWindow && !string.IsNullOrWhiteSpace(searchArg))
+        {
+            searchWindow.ApplySearch(searchArg);
+        }
+
         var delayArg = GetArgument(Environment.GetCommandLineArgs(), "--delay=");
         var captureDelay = int.TryParse(delayArg, out var customDelay) && customDelay > 0 && customDelay <= 15000
             ? customDelay
@@ -495,6 +502,10 @@ public partial class App : Application
                     "하드웨어 오류 (WHEA)",
                     "A fatal hardware error has occurred.", 18)
             });
+        }
+        else if (string.Equals(kind, "shortcuts", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new ShortcutsDialog();
         }
         else if (string.Equals(kind, "confirm", StringComparison.OrdinalIgnoreCase))
         {

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Optimizer.ViewModels;
 
@@ -20,6 +21,30 @@ public partial class CleanupView : UserControl
 
     /// <summary>개발/검증용: 화면을 띄우지 않은 상태에서 스캔을 실행한다.</summary>
     public Task ScanNowAsync() => _viewModel.ScanNowAsync();
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            SearchInput.Focus();
+            SearchInput.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F5)
+        {
+            if (_viewModel.ScanCommand.CanExecute(null))
+            {
+                _viewModel.ScanCommand.Execute(null);
+            }
+
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && _viewModel.HasSearch)
+        {
+            _viewModel.ClearSearchCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
 
     private void OnScrollToTopRequested(object? sender, EventArgs e)
     {
