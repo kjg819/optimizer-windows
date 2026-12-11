@@ -663,13 +663,29 @@ public sealed class CleanupViewModel : ObservableObject
             ? string.Empty
             : $"\n현재 보기 밖 {hiddenTargets}개 항목도 포함됩니다.";
 
+        var recycleTargets = targets
+            .Where(t => t.Target.Kind == CleanupKind.RecycleBin)
+            .ToList();
+        var recycleWarning = CleanupSummary.BuildRecycleBinWarning(
+            recycleTargets.Count > 0,
+            recycleTargets.Sum(t => t.Bytes),
+            recycleTargets.Sum(t => t.FileCount));
+
+        var confirmMessage =
+            $"{targets.Count}개 항목, 약 {Format.Bytes(targets.Sum(t => t.Bytes))}를 삭제합니다.\n\n" +
+            "삭제한 파일은 복구할 수 없습니다. 계속할까요?";
+
+        if (recycleWarning.Length > 0)
+        {
+            confirmMessage += Environment.NewLine + Environment.NewLine + recycleWarning;
+        }
+
         var confirm = ConfirmSafe(
             "정리 확인",
-            $"{targets.Count}개 항목, 약 {Format.Bytes(targets.Sum(t => t.Bytes))}를 삭제합니다.\n\n" +
-            "삭제한 파일은 복구할 수 없습니다. 계속할까요?",
+            confirmMessage,
             $"분류: {categoryText}{hiddenNote}{unscannedNote}",
             danger: true,
-            yesText: "삭제");
+            yesText: recycleWarning.Length > 0 ? "휴지통 포함 삭제" : "삭제");
         if (!confirm)
         {
             return;

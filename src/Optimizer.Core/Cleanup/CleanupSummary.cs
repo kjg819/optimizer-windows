@@ -80,6 +80,31 @@ public static class CleanupSummary
         return string.Join(Environment.NewLine, lines);
     }
 
+    /// <summary>
+    /// 휴지통 비우기가 선택됐을 때 정리 확인 창에 넣을 경고 문구.
+    /// 선택되지 않았으면 빈 문자열을 돌려준다.
+    /// </summary>
+    public static string BuildRecycleBinWarning(bool includesRecycleBin, long bytes, int files)
+    {
+        if (!includesRecycleBin)
+        {
+            return string.Empty;
+        }
+
+        var sizeText = bytes > 0 && files > 0
+            ? $"약 {FormatBytes(bytes)} · 파일 {files:N0}개"
+            : bytes > 0
+                ? $"약 {FormatBytes(bytes)}"
+                : files > 0
+                    ? $"파일 {files:N0}개"
+                    : string.Empty;
+
+        var targetText = sizeText.Length > 0 ? $" ({sizeText})" : string.Empty;
+
+        return $"휴지통 비우기가 포함되어 있습니다{targetText}." + Environment.NewLine +
+               "휴지통에 있던 파일은 영구 삭제되며, Windows의 '삭제 취소'로도 되돌릴 수 없습니다.";
+    }
+
     private static string FormatBytes(long bytes)
     {
         string[] units = { "B", "KB", "MB", "GB", "TB" };

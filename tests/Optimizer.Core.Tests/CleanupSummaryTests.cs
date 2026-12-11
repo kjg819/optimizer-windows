@@ -48,4 +48,33 @@ public sealed class CleanupSummaryTests
         Assert.Contains("일부 항목을 정리하지 못했습니다.", text);
         Assert.Contains("다시 시작한 뒤 시도해 보세요.", text);
     }
+
+    [Fact]
+    public void BuildRecycleBinWarning_NotSelected_ReturnsEmpty()
+    {
+        var text = CleanupSummary.BuildRecycleBinWarning(false, 1024, 3);
+
+        Assert.Equal(string.Empty, text);
+    }
+
+    [Fact]
+    public void BuildRecycleBinWarning_IncludesSizeAndIrreversibleNote()
+    {
+        var text = CleanupSummary.BuildRecycleBinWarning(true, 1536L * 1024 * 1024, 1234);
+
+        Assert.Contains("휴지통 비우기", text);
+        Assert.Contains("1.5 GB", text);
+        Assert.Contains("파일 1,234개", text);
+        Assert.Contains("되돌릴 수 없습니다", text);
+    }
+
+    [Fact]
+    public void BuildRecycleBinWarning_WithoutScanData_StillWarns()
+    {
+        var text = CleanupSummary.BuildRecycleBinWarning(true, 0, 0);
+
+        Assert.Contains("휴지통 비우기", text);
+        Assert.Contains("되돌릴 수 없습니다", text);
+        Assert.DoesNotContain("(", text);
+    }
 }
