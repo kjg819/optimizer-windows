@@ -499,6 +499,20 @@
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Body}"
                                                FontWeight="SemiBold" FontSize="{DynamicResource FontSize12_5}"
                                                TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding SuspicionText, StringFormat='⚠ {0}'}"
+                                               FontSize="{DynamicResource FontSize10_5}" Margin="0,1,0,0"
+                                               Foreground="{DynamicResource DangerBrush}" TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasSuspicion}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock Text="{Binding InfoText}" FontSize="{DynamicResource FontSize10_5}"
                                                TextTrimming="CharacterEllipsis" Margin="0,1,0,0">
                                         <TextBlock.Style>

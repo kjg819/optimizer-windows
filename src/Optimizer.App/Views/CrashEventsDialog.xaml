@@ -87,6 +87,20 @@
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Body}"
                                                    FontWeight="SemiBold" FontSize="{DynamicResource FontSize12_5}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Explanation, StringFormat='원인: {0}'}"
+                                                   FontSize="{DynamicResource FontSize11}" Margin="0,4,0,0"
+                                                   TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasExplanation}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}"
                                                    FontSize="{DynamicResource FontSize11}" Margin="0,3,0,0" TextWrapping="Wrap"
                                                    MaxHeight="44" TextTrimming="CharacterEllipsis"

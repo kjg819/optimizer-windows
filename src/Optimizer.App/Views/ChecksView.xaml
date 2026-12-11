@@ -238,6 +238,11 @@
                             AutomationProperties.AutomationId="ShareDiagnosticsButton"
                             Click="OnShareDiagnosticsClick"
                             ToolTip="파일·프린터 공유에 필요한 서비스·방화벽을 읽기 전용으로 확인합니다." />
+                    <Button Content="끊김 찾기" Style="{StaticResource GhostButton}"
+                            FontSize="{DynamicResource FontSize12}" Padding="12,6" Margin="8,0,0,0"
+                            AutomationProperties.AutomationId="NetworkDropButton"
+                            Click="OnNetworkDropClick"
+                            ToolTip="공유기·국내 DNS·Cloudflare 동시 핑으로 끊김 구간을 찾습니다. (읽기 전용)" />
                 </StackPanel>
             </Grid>
         </Border>

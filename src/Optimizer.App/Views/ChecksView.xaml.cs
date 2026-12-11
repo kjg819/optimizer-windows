@@ -33,6 +33,14 @@ public partial class ChecksView : UserControl
         }.ShowDialog();
     }
 
+    private void OnNetworkDropClick(object sender, RoutedEventArgs e)
+    {
+        new NetworkDropDialog
+        {
+            Owner = Window.GetWindow(this)
+        }.ShowDialog();
+    }
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0)

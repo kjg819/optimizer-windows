@@ -9,7 +9,13 @@ public sealed record CrashEvent(
     string Source,
     string Summary,
     string Detail,
-    int EventId);
+    int EventId)
+{
+    /// <summary>블루스크린 코드 설명. 코드가 없으면 null.</summary>
+    public string? Explanation => BugCheckCatalog.DescribeFromText(Summary);
+
+    public bool HasExplanation => !string.IsNullOrWhiteSpace(Explanation);
+}
 
 /// <summary>Crash Analyzer 요약 결과.</summary>
 public sealed record CrashReport(

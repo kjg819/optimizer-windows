@@ -29,6 +29,7 @@ public partial class App : Application
     private const string GameModeSwitch = "--game-mode=";
     private const string BackgroundListSwitch = "--background-apps";
     private const string KillProcessSwitch = "--kill-process=";
+    private const string NetworkDropSwitch = "--network-drop=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -61,11 +62,13 @@ public partial class App : Application
         var isBackgroundListRun = HasFlag(e.Args, BackgroundListSwitch);
         var killPidArg = GetArgument(e.Args, KillProcessSwitch);
         var isKillRun = !string.IsNullOrWhiteSpace(killPidArg);
+        var networkDropArg = GetArgument(e.Args, NetworkDropSwitch);
+        var isNetworkDropRun = !string.IsNullOrWhiteSpace(networkDropArg);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
         _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun ||
                         isShareRun || isDuplicateRun || isApplyTweakRun || isGameModeRun ||
-                        isBackgroundListRun || isKillRun;
+                        isBackgroundListRun || isKillRun || isNetworkDropRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -74,7 +77,7 @@ public partial class App : Application
         }
 
         if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun &&
-            !isApplyTweakRun && !isGameModeRun && !isBackgroundListRun && !isKillRun)
+            !isApplyTweakRun && !isGameModeRun && !isBackgroundListRun && !isKillRun && !isNetworkDropRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -165,6 +168,12 @@ public partial class App : Application
         if (isKillRun)
         {
             RunKillProcess(killPidArg!);
+            return;
+        }
+
+        if (isNetworkDropRun)
+        {
+            RunNetworkDrop(networkDropArg!);
             return;
         }
 
@@ -324,6 +333,31 @@ public partial class App : Application
         WriteToConsole($"리포트: {reportPath}");
 
         Shutdown(result?.Success == true ? 0 : 1);
+    }
+
+    /// <summary>검증용: 지정 시간 동안 끊김을 측정하고 결과를 출력한다.</summary>
+    private void RunNetworkDrop(string secondsText)
+    {
+        if (!int.TryParse(secondsText, out var seconds))
+        {
+            seconds = 30;
+        }
+
+        seconds = Math.Clamp(seconds, 10, 300);
+        WriteToConsole($"네트워크 끊김 측정: {seconds}초");
+
+        var report = new Core.Diagnostics.NetworkDropFinder()
+            .RunAsync(TimeSpan.FromSeconds(seconds))
+            .GetAwaiter()
+            .GetResult();
+
+        var text = $"결과: {report.Verdict.Title}{Environment.NewLine}" +
+                   $"안내: {report.Verdict.Detail}{Environment.NewLine}" +
+                   $"측정: {report.TotalRounds}회 · 응답 없음 {report.LostRounds}회{Environment.NewLine}" +
+                   $"로그: {(string.IsNullOrWhiteSpace(report.LogPath) ? "(저장 실패)" : report.LogPath)}";
+
+        WriteToConsole(text);
+        Shutdown(0);
     }
 
     /// <summary>검증용: 백그라운드 앱 목록을 파일로 남긴다.</summary>
@@ -797,6 +831,9 @@ public partial class App : Application
             var now = DateTimeOffset.Now;
             dialog = new CrashEventsDialog(new List<CrashEvent>
             {
+                new(now.AddHours(-1), "WER",
+                    "블루스크린 0x0000009F",
+                    "The computer has rebooted from a bugcheck. (0x0000009f)", 1001),
                 new(now.AddHours(-3), "Kernel-Power",
                     "예기치 않은 종료 (전원 끊김/강제 종료)",
                     "이벤트 41 · BugcheckCode 0", 41),
@@ -815,6 +852,10 @@ public partial class App : Application
         else if (string.Equals(kind, "background-apps", StringComparison.OrdinalIgnoreCase))
         {
             dialog = new BackgroundAppsDialog();
+        }
+        else if (string.Equals(kind, "network-drop", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new NetworkDropDialog();
         }
         else if (string.Equals(kind, "restart-details", StringComparison.OrdinalIgnoreCase))
         {

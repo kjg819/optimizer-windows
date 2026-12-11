@@ -13,12 +13,14 @@ public sealed class StartupItemViewModel : ObservableObject
     private string? _description;
     private string? _publisher;
     private string? _executablePath;
+    private string? _suspicion;
     private StartupImpactResult _impact = StartupImpactResult.Unknown("영향도를 계산하는 중입니다.");
 
     public StartupItemViewModel(StartupEntry entry)
     {
         Entry = entry;
         _isEnabled = entry.IsEnabled;
+        _suspicion = StartupSuspicion.Describe(entry.Command);
     }
 
     public StartupEntry Entry { get; }
@@ -147,11 +149,21 @@ public sealed class StartupItemViewModel : ObservableObject
 
     public bool HasInfo => InfoText.Length > 0;
 
+    /// <summary>임시·다운로드 폴더 실행 등 흔한 위험 신호가 있는지.</summary>
+    public bool HasSuspicion => _suspicion is not null;
+
+    public string SuspicionText => _suspicion ?? string.Empty;
+
     public string ToolTipText
     {
         get
         {
             var lines = new List<string> { Command };
+
+            if (!string.IsNullOrWhiteSpace(_suspicion))
+            {
+                lines.Add($"주의: {_suspicion}");
+            }
 
             if (!string.IsNullOrWhiteSpace(_executablePath))
             {
@@ -184,12 +196,15 @@ public sealed class StartupItemViewModel : ObservableObject
         _description = details.Description;
         _publisher = details.Publisher;
         _executablePath = details.ExecutablePath;
+        _suspicion = StartupSuspicion.Describe(Entry.Command, details.ExecutablePath);
 
         OnPropertyChanged(nameof(Icon));
         OnPropertyChanged(nameof(HasIcon));
         OnPropertyChanged(nameof(ExecutablePath));
         OnPropertyChanged(nameof(InfoText));
         OnPropertyChanged(nameof(HasInfo));
+        OnPropertyChanged(nameof(HasSuspicion));
+        OnPropertyChanged(nameof(SuspicionText));
         OnPropertyChanged(nameof(ToolTipText));
     }
 }

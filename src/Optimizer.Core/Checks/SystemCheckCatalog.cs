@@ -3,6 +3,7 @@ using System.Net.NetworkInformation;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using Optimizer.Core.Cleanup;
+using Optimizer.Core.Diagnostics;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Monitoring;
 using Optimizer.Core.Startup;
@@ -704,10 +705,19 @@ public static partial class SystemCheckCatalog
             }),
 
         new SystemCheck("perf.startup", "시작프로그램 수", CheckCategory.Performance,
-            "로그인 시 자동 실행되는 항목 수를 확인합니다.",
+            "로그인 시 자동 실행되는 항목 수를 확인합니다. 임시·다운로드 폴더에서 실행되는 항목은 따로 표시합니다.",
             _ =>
             {
-                var enabled = new StartupManager().GetEntries().Count(e => e.IsEnabled);
+                var entries = new StartupManager().GetEntries();
+                var enabled = entries.Count(entry => entry.IsEnabled);
+                var suspicious = entries.Count(entry =>
+                    entry.IsEnabled && StartupSuspicion.Describe(entry.Command) is not null);
+
+                if (suspicious > 0)
+                {
+                    return Task.FromResult(CheckResult.Warn($"{enabled}개 사용 중 · 의심 {suspicious}개",
+                        "임시·다운로드 폴더에서 실행되는 시작프로그램이 있습니다. 시작프로그램 화면에서 확인하세요."));
+                }
 
                 return enabled > 15
                     ? Task.FromResult(CheckResult.Warn($"{enabled}개 사용 중", "시작프로그램에서 불필요한 항목을 끄세요."))
@@ -857,9 +867,25 @@ public static partial class SystemCheckCatalog
 
         // ===== 그래픽 (5) =====
         new SystemCheck("display.refresh", "모니터 주사율", CheckCategory.Graphics,
-            "현재 화면 주사율을 확인합니다. 모니터가 지원하는 최대 주사율로 설정되어 있는지 직접 비교하세요.",
+            "현재 주사율과 기본 디스플레이가 지원하는 최대 주사율을 비교합니다. 낮으면 디스플레이 설정에서 변경하세요.",
             async ct =>
             {
+                // 1) 실제 지원 모드(EnumDisplaySettings)를 먼저 읽는다.
+                var primary = DisplayModes.TryReadPrimary();
+                if (primary is not null)
+                {
+                    if (DisplayModeVerdict.IsBelowMax(primary.CurrentHz, primary.MaxHz))
+                    {
+                        return CheckResult.Warn(
+                            $"{primary.CurrentHz}Hz / 지원 최대 {primary.MaxHz}Hz",
+                            "디스플레이 설정에서 주사율을 모니터가 지원하는 최대치로 변경하세요.");
+                    }
+
+                    return CheckResult.Info(
+                        $"{primary.CurrentHz}Hz · {primary.Width}×{primary.Height} · 기본 디스플레이");
+                }
+
+                // 2) 실패하면 기존 WMI 경로로 대체한다. (다중 어댑터 표시)
                 var result = await PsAsync(
                     "Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentRefreshRate -gt 0 } | " +
                     "ForEach-Object { \"$($_.Name)|$($_.CurrentRefreshRate)|$($_.MaxRefreshRate)|$($_.CurrentHorizontalResolution)|$($_.CurrentVerticalResolution)\" }",
