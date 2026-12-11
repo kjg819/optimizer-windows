@@ -48,6 +48,6 @@
 
 ## 파일
 
-- 릴리스 자산: `Optimizer-v1.8.0.exe` (72,900,445 bytes / 69.5 MB)
+- 릴리스 자산: `Optimizer-v1.8.0.exe` (72,900,590 bytes / 69.5 MB)
 - SHA256: `3763F8CBF8198064E192173A578A8BB5B306BB34CCF9F06AA2264CF96ACF9C5C`
 - 빌드 기준 커밋: `4fe09e0`
