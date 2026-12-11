@@ -187,4 +187,5 @@
 - optimizerDuck: <https://github.com/itsfatduck/optimizerDuck> — GPL-3.0
 - WinUtil: <https://github.com/ChrisTitusTech/winutil> — MIT
 - BleachBit: <https://github.com/bleachbit/bleachbit> — GPL-3.0
+- Reddit 가이드 2건 평가: [`REDDIT-GUIDE-REVIEW.md`](REDDIT-GUIDE-REVIEW.md)
 - 확인일: 2026-12-11
