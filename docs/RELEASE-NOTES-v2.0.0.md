@@ -81,12 +81,15 @@
 - 단위 테스트 **358개** (Core 302 · App 56)
 - 문서 개수 일치 테스트 포함 (README ↔ 카탈로그)
 - VM `--self-test` **9 / 9 PASS**
-- CI에서도 `--self-test` 실행, 태그 릴리스 시 버전 대조
+- VM **GUI 시작·WPF 렌더 스모크** PASS
+- CI에서도 `--self-test`·렌더 스모크 실행, 태그 릴리스 시 버전 대조
+- `dotnet list package --vulnerable` **취약 패키지 0**
+- ReadyToRun은 VM GUI 시작 시 `BadImageFormatException`이 발생해 제외
 - 백그라운드 앱 버튼·다이얼로그가 화면에서 제거된 것 확인
 
 ## 파일
 
-- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (73,795,651 bytes / 70.4 MB)
-- SHA256: `9CAE88451CEC13A68550C6A08AA2F07E93C0EE00509D7A618AAD9D6D25B6F6A6`
-- 빌드 커밋: `f04fbc6`
+- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (67,609,000 bytes / 64.5 MB)
+- SHA256: `B2A541B4E68439A01616A3D9713EA8888E13622A0A54BDC39963A2450035E28D`
+- 빌드 커밋: `df473cd`
 - **게시하지 않음** (요청 시 태그·릴리스)

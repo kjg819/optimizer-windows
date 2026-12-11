@@ -436,7 +436,7 @@
 - **문서 개수 자동 점검** 테스트 (README ↔ 카탈로그, CI 실패)
 - 최종 정리: 죽은 코드·오래된 문구 제거, 버전 2.0.0
 - 테스트 **358개**
-- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (73,795,651 bytes), SHA256 `9CAE8845…`, 빌드 커밋 `f04fbc6`
+- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (67,609,000 bytes), SHA256 `B2A541B4…`, 빌드 커밋 `df473cd`
 - 릴리스 노트: [`docs/RELEASE-NOTES-v2.0.0.md`](RELEASE-NOTES-v2.0.0.md)
 - **게시하지 않음** (요청 시 태그·릴리스)
 - 이후 **유지보수 모드**: 새 기능 없음, 버그·보안 수정만
