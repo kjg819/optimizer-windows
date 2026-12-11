@@ -44,6 +44,17 @@ public sealed class SystemFileRepairTests
     }
 
     [Fact]
+    public void ParseSfc_Clean_AlternateWording()
+    {
+        // Windows 11 26H2 실제 출력
+        var (success, summary) = SystemFileRepair.ParseSfc(0,
+            "Windows 리소스 보호에서 무결성 위반을 발견하지 못했습니다.");
+
+        Assert.True(success);
+        Assert.Contains("찾지 못했습니다", summary);
+    }
+
+    [Fact]
     public void ParseSfc_Repaired_ReportsRepair()
     {
         var (success, summary) = SystemFileRepair.ParseSfc(0,

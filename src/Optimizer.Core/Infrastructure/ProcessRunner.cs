@@ -121,12 +121,22 @@ public static class ProcessRunner
         {
             while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
-                onLine?.Invoke(line);
-
-                // 로그가 무한정 커지지 않도록 1MB까지만 보관한다.
-                if (sink.Length < 1024 * 1024)
+                // SFC 진행률은 '\r'만 써서 한 줄에 수백 개가 붙는다. 조각으로 나눈다.
+                foreach (var part in line.Split('\r'))
                 {
-                    sink.AppendLine(line);
+                    var cleaned = Clean(part);
+                    if (cleaned.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    onLine?.Invoke(cleaned);
+
+                    // 로그가 무한정 커지지 않도록 1MB까지만 보관한다.
+                    if (sink.Length < 1024 * 1024)
+                    {
+                        sink.AppendLine(cleaned);
+                    }
                 }
             }
         }
@@ -134,6 +144,22 @@ public static class ProcessRunner
         {
             // 프로세스 종료로 스트림이 끊기면 무시한다.
         }
+    }
+
+    /// <summary>백스페이스·NUL 같은 제어 문자를 지운다.</summary>
+    private static string Clean(string text)
+    {
+        var builder = new StringBuilder(text.Length);
+
+        foreach (var c in text)
+        {
+            if (c >= 0x20 || c == '\t')
+            {
+                builder.Append(c);
+            }
+        }
+
+        return builder.ToString().Trim();
     }
 
     private static void WaitQuietly(Task first, Task second, int waitMs)

@@ -26,6 +26,7 @@ public static class SystemFileRepair
             "dism.exe",
             "/Online /Cleanup-Image /RestoreHealth",
             40 * 60 * 1000,
+            ConsoleEncoding(),
             ParseDism,
             progress,
             ct), ct);
@@ -38,6 +39,8 @@ public static class SystemFileRepair
             "sfc.exe",
             "/scannow",
             40 * 60 * 1000,
+            // SFC는 리디렉션 시 UTF-16LE로 쓴다. (DISM과 다르다)
+            Encoding.Unicode,
             ParseSfc,
             progress,
             ct), ct);
@@ -46,6 +49,7 @@ public static class SystemFileRepair
         string fileName,
         string arguments,
         int timeoutMs,
+        Encoding encoding,
         Func<int, string, (bool Success, string Summary)> parse,
         IProgress<string>? progress,
         CancellationToken ct)
@@ -61,10 +65,11 @@ public static class SystemFileRepair
         var stopwatch = Stopwatch.StartNew();
 
         // 콘솔 프로그램이라 한국어 Windows에서는 CP949(OEM 코드 페이지)로 출력된다.
+        // (SFC는 예외적으로 UTF-16LE를 쓴다)
         var output = ProcessRunner.RunStreaming(
             fileName,
             arguments,
-            ConsoleEncoding(),
+            encoding,
             line =>
             {
                 if (!string.IsNullOrWhiteSpace(line))
@@ -94,6 +99,24 @@ public static class SystemFileRepair
         try
         {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+            // 콘솔 프로그램은 사용자 문화권이 아니라 시스템 OEM 코드 페이지로 출력한다.
+            // (한국어 Windows에서 관리자 계정의 문화권이 en-US여도 CP949로 나온다)
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                @"SYSTEM\CurrentControlSet\Control\Nls\CodePage");
+
+            if (key?.GetValue("OEMCP") is string raw && int.TryParse(raw, out var codePage))
+            {
+                return Encoding.GetEncoding(codePage);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"콘솔 인코딩 확인 실패: {ex.Message}");
+        }
+
+        try
+        {
             return Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
         }
         catch
@@ -129,7 +152,10 @@ public static class SystemFileRepair
     /// <summary>SFC 출력에서 결과 요약을 뽑는다.</summary>
     public static (bool Success, string Summary) ParseSfc(int exitCode, string output)
     {
-        if (Contains(output, "무결성 위반을 찾지 못했습니다", "did not find any integrity violations"))
+        if (Contains(output,
+                "무결성 위반을 찾지 못했습니다",
+                "무결성 위반을 발견하지 못했습니다",
+                "did not find any integrity violations"))
         {
             return (true, "손상된 시스템 파일을 찾지 못했습니다.");
         }
@@ -139,7 +165,11 @@ public static class SystemFileRepair
             return (true, "손상된 시스템 파일을 복구했습니다.");
         }
 
-        if (Contains(output, "복구하지 못했습니다", "unable to fix", "could not perform the requested operation"))
+        if (Contains(output,
+                "복구하지 못했습니다",
+                "수행할 수 없습니다",
+                "unable to fix",
+                "could not perform the requested operation"))
         {
             return (false, "일부 파일을 복구하지 못했습니다. 로그(CBS.log)를 확인하세요.");
         }
