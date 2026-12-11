@@ -30,7 +30,7 @@ public sealed record CrashReport(
 /// </summary>
 public sealed class CrashAnalyzer
 {
-    private const int MaxScanPerLog = 400;
+    private const int MaxScanPerLog = 2000;
 
     public Task<CrashReport> AnalyzeAsync(
         TimeSpan window,

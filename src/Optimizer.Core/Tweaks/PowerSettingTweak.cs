@@ -114,11 +114,11 @@ public sealed partial class PowerSettingTweak : ITweak
                 "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
         }
 
-        var setAc = ProcessRunner.Run("powercfg.exe",
+        var setAc = ProcessRunner.RunOem("powercfg.exe",
             $"/setacvalueindex {SchemeCurrent} {_subgroup} {_setting} {_desired}");
-        var setDc = ProcessRunner.Run("powercfg.exe",
+        var setDc = ProcessRunner.RunOem("powercfg.exe",
             $"/setdcvalueindex {SchemeCurrent} {_subgroup} {_setting} {_desired}");
-        var activate = ProcessRunner.Run("powercfg.exe", $"/setactive {SchemeCurrent}");
+        var activate = ProcessRunner.RunOem("powercfg.exe", $"/setactive {SchemeCurrent}");
 
         if (!setAc.IsSuccess || !setDc.IsSuccess || !activate.IsSuccess)
         {
@@ -145,13 +145,13 @@ public sealed partial class PowerSettingTweak : ITweak
             return Task.FromResult(TweakResult.Failed(Id, "저장된 원래 값을 해석하지 못했습니다."));
         }
 
-        var setAc = ProcessRunner.Run("powercfg.exe",
+        var setAc = ProcessRunner.RunOem("powercfg.exe",
             $"/setacvalueindex {SchemeCurrent} {_subgroup} {_setting} {ac}");
-        var activate = ProcessRunner.Run("powercfg.exe", $"/setactive {SchemeCurrent}");
+        var activate = ProcessRunner.RunOem("powercfg.exe", $"/setactive {SchemeCurrent}");
 
         if (parts.Length > 1 && uint.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var dc))
         {
-            ProcessRunner.Run("powercfg.exe",
+            ProcessRunner.RunOem("powercfg.exe",
                 $"/setdcvalueindex {SchemeCurrent} {_subgroup} {_setting} {dc}");
         }
 
@@ -168,7 +168,7 @@ public sealed partial class PowerSettingTweak : ITweak
 
     private (uint? Ac, uint? Dc) ReadCurrent()
     {
-        var result = ProcessRunner.Run("powercfg.exe",
+        var result = ProcessRunner.RunOem("powercfg.exe",
             $"/query {SchemeCurrent} {_subgroup} {_setting}", 8000);
 
         if (!result.IsSuccess)

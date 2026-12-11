@@ -18,9 +18,14 @@ public static class Format
             unit++;
         }
 
-        return unit >= 3
-            ? $"{bytes:0.0} {Units[unit]}"
-            : $"{bytes:0} {Units[unit]}";
+        return unit switch
+        {
+            0 or 1 => $"{bytes:0} {Units[unit]}",
+            2 => bytes == Math.Truncate(bytes)
+                ? $"{bytes:0} {Units[unit]}"
+                : $"{bytes:0.0} {Units[unit]}",
+            _ => $"{bytes:0.0} {Units[unit]}"
+        };
     }
 
     public static string Percent(double value) => $"{Math.Clamp(value, 0, 100):0}%";

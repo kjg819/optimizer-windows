@@ -586,6 +586,8 @@ public partial class SettingsDialog : Window
         new AppSettings().Save();
         _settings = AppSettings.Load();
         FontScale.Apply(_settings.FontScale);
+        ThemeManager.Apply(_settings.Theme);
+        _owner?.RefreshDashboardLiveUpdates();
         LoadControls();
         RefreshLogStats();
         RefreshWindowSize();

@@ -528,10 +528,12 @@ public sealed class CleanupViewModel : ObservableObject
             LastResult = $"{Format.Bytes(totals.FreedBytes)} 추가 확보 · " +
                          $"파일 {totals.DeletedFiles:N0}개 삭제 · 건너뜀 {totals.SkippedFiles:N0}개";
 
-            var remaining = Items.Sum(item => item.FailureTotal);
-            StatusMessage = remaining == 0
-                ? "다시 시도 완료 · 남은 파일이 없습니다."
-                : "다시 시도 완료 · 아직 건너뛴 파일이 있습니다.";
+            var remainingFiles = Items.Sum(item => item.FailureTotal);
+            StatusMessage = totals.Canceled
+                ? "다시 시도를 취소했습니다. 이미 삭제된 파일은 복구되지 않습니다."
+                : remainingFiles == 0
+                    ? "다시 시도 완료 · 남은 파일이 없습니다."
+                    : "다시 시도 완료 · 아직 건너뛴 파일이 있습니다.";
 
             foreach (var failure in totals.Failures)
             {
@@ -615,6 +617,13 @@ public sealed class CleanupViewModel : ObservableObject
             totals.InUseFiles += result.InUseFiles;
             totals.DeniedFiles += result.DeniedFiles;
             totals.ErrorCount += result.Errors.Count;
+            totals.Canceled |= result.Canceled;
+
+            if (result.Canceled)
+            {
+                item.SetBusy(false);
+                break;
+            }
 
             var retryable = result.InUseFiles > 0 ||
                             result.DeniedFiles > 0 ||
@@ -673,6 +682,7 @@ public sealed class CleanupViewModel : ObservableObject
         public int InUseFiles;
         public int DeniedFiles;
         public int ErrorCount;
+        public bool Canceled;
         public List<string> Failures { get; } = new();
     }
 
@@ -765,9 +775,11 @@ public sealed class CleanupViewModel : ObservableObject
 
             LastResult = $"{Format.Bytes(totals.FreedBytes)} 확보 · " +
                          $"파일 {totals.DeletedFiles:N0}개 삭제 · 건너뜀 {totals.SkippedFiles:N0}개";
-            StatusMessage = totals.SkippedFiles > 0 || totals.ErrorCount > 0
-                ? "정리 완료 · 일부 파일은 건너뛰었습니다. 아래 안내를 확인하세요."
-                : "정리 완료";
+            StatusMessage = totals.Canceled
+                ? "정리를 취소했습니다. 이미 삭제된 파일은 복구되지 않습니다."
+                : totals.SkippedFiles > 0 || totals.ErrorCount > 0
+                    ? "정리 완료 · 일부 파일은 건너뛰었습니다. 아래 안내를 확인하세요."
+                    : "정리 완료";
 
             foreach (var failure in totals.Failures)
             {

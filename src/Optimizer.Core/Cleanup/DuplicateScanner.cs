@@ -53,7 +53,7 @@ public sealed class DuplicateScanner
         IgnoreInaccessible = true,
         RecurseSubdirectories = false,
         ReturnSpecialDirectories = false,
-        AttributesToSkip = 0
+        AttributesToSkip = FileAttributes.ReparsePoint
     };
 
     public Task<DuplicateScanResult> ScanAsync(
@@ -230,7 +230,7 @@ public sealed class DuplicateScanner
                 long length;
                 try
                 {
-                    if ((file.Attributes & FileAttributes.ReparsePoint) != 0)
+                    if ((file.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline)) != 0)
                     {
                         continue;
                     }

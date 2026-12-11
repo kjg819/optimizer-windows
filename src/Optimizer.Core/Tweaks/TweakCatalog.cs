@@ -265,10 +265,10 @@ public static class TweakCatalog
             RegistryHive.CurrentUser, @"Control Panel\Mouse", "MouseHoverTime", "0", "400",
             TweakRestart.Logoff, TweakCategory.Privacy),
 
-        Dword("reg.keyboard.delay", "키보드 반복 지연 줄이기",
+        Text("reg.keyboard.delay", "키보드 반복 지연 줄이기",
             "키를 누르고 있을 때 반복 입력이 시작되기까지의 지연을 줄입니다. 키 반복에만 적용되며 게임 입력 지연과는 무관합니다.",
-            RegistryHive.CurrentUser, KeyboardKey, "KeyboardDelay", 0, 1,
-            effectNote: "키 반복에만 적용", restart: TweakRestart.Logoff),
+            RegistryHive.CurrentUser, KeyboardKey, "KeyboardDelay", "0", "1",
+            restart: TweakRestart.Logoff),
 
         Dword("reg.thumbnail.cache", "썸네일 캐시 사용 안 함",
             "탐색기가 썸네일을 디스크에 저장하지 않습니다. 폴더를 열 때 느려질 수 있습니다.",

@@ -87,7 +87,7 @@ public sealed partial class PowerSchemeTweak : ITweak
                 "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
         }
 
-        var result = ProcessRunner.Run("powercfg.exe", $"/setactive {_scheme}");
+        var result = ProcessRunner.RunOem("powercfg.exe", $"/setactive {_scheme}");
 
         return Task.FromResult(result.IsSuccess
             ? TweakResult.Success(Id, $"전원 관리 옵션을 '{_schemeName}'(으)로 변경했습니다.")
@@ -104,7 +104,7 @@ public sealed partial class PowerSchemeTweak : ITweak
             scheme = BalancedScheme;
         }
 
-        var result = ProcessRunner.Run("powercfg.exe", $"/setactive {scheme}");
+        var result = ProcessRunner.RunOem("powercfg.exe", $"/setactive {scheme}");
         if (!result.IsSuccess)
         {
             return Task.FromResult(TweakResult.Failed(Id, result.Output));
@@ -121,7 +121,7 @@ public sealed partial class PowerSchemeTweak : ITweak
 
     private static Guid? GetActiveScheme()
     {
-        var result = ProcessRunner.Run("powercfg.exe", "/getactivescheme", 8000);
+        var result = ProcessRunner.RunOem("powercfg.exe", "/getactivescheme", 8000);
         if (!result.IsSuccess)
         {
             return null;

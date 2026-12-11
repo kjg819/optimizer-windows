@@ -204,6 +204,19 @@ public sealed class LargeFileScanner
                     continue;
                 }
 
+                try
+                {
+                    if ((file.Attributes & FileAttributes.Offline) != 0)
+                    {
+                        continue;
+                    }
+                }
+                catch
+                {
+                    counters.AddError();
+                    continue;
+                }
+
                 long length;
                 DateTime modified;
 
@@ -281,7 +294,7 @@ public sealed class LargeFileScanner
         IgnoreInaccessible = true,
         RecurseSubdirectories = false,
         ReturnSpecialDirectories = false,
-        AttributesToSkip = 0
+        AttributesToSkip = FileAttributes.ReparsePoint
     };
 
     private static bool ShouldSkipDirectory(string directory, bool includeWindows, string windowsRoot)

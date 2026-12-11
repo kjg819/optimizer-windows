@@ -166,7 +166,7 @@ public static partial class SystemCheckCatalog
                     return CheckResult.Unavailable("관리자 권한으로 검사하면 확인할 수 있습니다.");
                 }
 
-                var result = await Task.Run(() => ProcessRunner.Run(
+                var result = await Task.Run(() => ProcessRunner.RunOem(
                     "dism.exe", "/Online /Cleanup-Image /CheckHealth", 180000, ct), ct);
 
                 return result.IsSuccess || result.ExitCode == 3010

@@ -8,6 +8,13 @@ namespace Optimizer.App.Tests;
 public sealed class DisplayFormattingTests
 {
     [Fact]
+    public void Bytes_KeepsOneDecimalForMegabytes()
+    {
+        Assert.Equal("1.5 MB", Format.Bytes(1.5 * 1024 * 1024));
+        Assert.Equal("500 KB", Format.Bytes(500 * 1024));
+    }
+
+    [Fact]
     public void DuplicateGroupRow_SummarizesSizeCountAndWaste()
     {
         var group = new DuplicateGroup(2 * 1024 * 1024, new[] { @"C:\a.bin", @"C:\b.bin", @"C:\c.bin" });

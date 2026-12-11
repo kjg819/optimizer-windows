@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 namespace Optimizer.Core.Infrastructure;
@@ -23,6 +24,28 @@ public static class ProcessRunner
         int timeoutMs = 15000,
         CancellationToken ct = default) =>
         Run(fileName, arguments, StandardOutput, timeoutMs, ct, onLine: null);
+
+    /// <summary>콘솔 프로그램의 OEM 코드 페이지로 출력을 읽는다. (powercfg·dism 등)</summary>
+    public static ProcessOutput RunOem(
+        string fileName,
+        string arguments,
+        int timeoutMs = 15000,
+        CancellationToken ct = default)
+    {
+        Encoding encoding;
+        try
+        {
+            // .NET 8는 기본적으로 UTF-8만 지원하므로 CP949 같은 코드 페이지를 먼저 등록한다.
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            encoding = Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
+        }
+        catch
+        {
+            encoding = Encoding.Default;
+        }
+
+        return Run(fileName, arguments, encoding, timeoutMs, ct, onLine: null);
+    }
 
     /// <summary>출력 한 줄씩 콜백으로 받으며 실행한다. (DISM·SFC처럼 오래 걸리는 작업용)</summary>
     public static ProcessOutput RunStreaming(

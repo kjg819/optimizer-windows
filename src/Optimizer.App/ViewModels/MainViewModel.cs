@@ -69,6 +69,18 @@ public sealed class MainViewModel : ObservableObject
 
     public bool IsElevated => AdminGuard.IsElevated;
 
+    /// <summary>화면을 옮겨 다녀도 진행 중인 작업이 있으면 닫기 전에 확인한다.</summary>
+    public bool HasRunningWork => _viewCache.Values.Any(view => view switch
+    {
+        OptimizeView { DataContext: OptimizeViewModel optimize } => optimize.IsBusy,
+        CleanupView { DataContext: CleanupViewModel cleanup } => cleanup.IsBusy,
+        ChecksView { DataContext: ChecksViewModel checks } => checks.IsBusy,
+        StartupView { DataContext: StartupViewModel startup } => startup.IsBusy,
+        PersonalizeView { DataContext: PersonalizeViewModel personalize } => personalize.IsBusy,
+        RestorePointView { DataContext: RestorePointViewModel restore } => restore.IsBusy,
+        _ => false
+    });
+
     public bool NeedsElevation => !IsElevated;
 
     /// <summary>관리자 권한으로 앱을 다시 시작한다. 취소하면 아무 일도 하지 않는다.</summary>

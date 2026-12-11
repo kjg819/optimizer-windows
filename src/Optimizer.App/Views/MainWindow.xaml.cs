@@ -453,30 +453,14 @@ public partial class MainWindow : Window
         // 먼저 취소해 두고, 사용자가 동의하면 다시 닫는다.
         e.Cancel = true;
 
-        if (_viewModel.CurrentView is FrameworkElement element)
+        if (_viewModel.HasRunningWork)
         {
-            // 파일 정리 중에는 부분 삭제를 막기 위해 한 번 확인한다.
-            if (element.DataContext is CleanupViewModel { IsBusy: true })
+            if (!ConfirmClose(
+                    "일부 작업이 진행 중입니다. 지금 닫으면 결과가 저장되지 않거나 일부만 처리됩니다.",
+                    "작업 진행 중",
+                    "그래도 닫기"))
             {
-                if (!ConfirmClose(
-                        "정리 작업이 진행 중입니다. 지금 닫으면 일부 파일만 삭제됩니다.",
-                        "정리 중",
-                        "그래도 닫기"))
-                {
-                    return;
-                }
-            }
-
-            // 검사 중에 닫으면 결과가 조용히 사라진다.
-            if (element.DataContext is ChecksViewModel { IsBusy: true })
-            {
-                if (!ConfirmClose(
-                        "검사가 진행 중입니다. 지금 닫으면 결과가 저장되지 않습니다.",
-                        "검사 중",
-                        "그래도 닫기"))
-                {
-                    return;
-                }
+                return;
             }
         }
 

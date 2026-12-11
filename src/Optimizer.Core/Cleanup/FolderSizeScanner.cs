@@ -45,7 +45,7 @@ public sealed class FolderSizeScanner
         IgnoreInaccessible = true,
         RecurseSubdirectories = false,
         ReturnSpecialDirectories = false,
-        AttributesToSkip = 0
+        AttributesToSkip = FileAttributes.ReparsePoint
     };
 
     public Task<FolderSizeScanResult> ScanAsync(
@@ -91,6 +91,11 @@ public sealed class FolderSizeScanner
 
                 try
                 {
+                    if ((file.Attributes & FileAttributes.Offline) != 0)
+                    {
+                        continue;
+                    }
+
                     var length = file.Length;
                     rootFileBytes += length;
                     rootFileCount++;
@@ -275,6 +280,11 @@ public sealed class FolderSizeScanner
                         long length;
                         try
                         {
+                            if ((file.Attributes & FileAttributes.Offline) != 0)
+                            {
+                                continue;
+                            }
+
                             length = file.Length;
                         }
                         catch

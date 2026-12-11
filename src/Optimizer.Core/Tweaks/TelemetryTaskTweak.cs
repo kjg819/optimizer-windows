@@ -204,6 +204,20 @@ public sealed class TelemetryTaskTweak : ITweak
             .Select(task => task.Name)
             .ToList();
 
+        // 다시 켜진 작업의 저널 항목만 지운다. 실패한 항목은 다음 복원을 위해 남긴다.
+        var stillDisabledNames = stillDisabled.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var restoredTargets = targets
+            .Where(task => !stillDisabledNames.Contains(task.Name))
+            .Select(task => task.Target)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entry in entries.Where(entry => restoredTargets.Contains(entry.Target)))
+        {
+            context.Journal.Remove(entry);
+        }
+
+        context.Journal.Save();
+
         if (stillDisabled.Count == 0)
         {
             Log.Info($"텔레메트리 예약 작업 {targets.Count}개를 다시 사용으로 변경했습니다.");

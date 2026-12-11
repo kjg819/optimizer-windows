@@ -40,9 +40,10 @@ public sealed record CleanupExecuteResult(
     int InUseFiles = 0,
     int DeniedFiles = 0,
     IReadOnlyList<CleanupFailure>? FailureDetails = null,
-    bool FailureDetailsTruncated = false)
+    bool FailureDetailsTruncated = false,
+    bool Canceled = false)
 {
-    public bool IsSuccess => Errors.Count == 0;
+    public bool IsSuccess => !Canceled && Errors.Count == 0;
 
     /// <summary>지우지 못한 파일이 있는지.</summary>
     public bool HasSkips => SkippedFiles > 0;
@@ -275,6 +276,7 @@ public sealed class CleanupEngine
         var errors = new List<string>();
         var failureDetails = new List<CleanupFailure>();
         var failureDetailsTruncated = false;
+        var canceled = false;
 
         const int failureDetailLimit = 300;
 
@@ -290,118 +292,126 @@ public sealed class CleanupEngine
             }
         }
 
-        foreach (var root in target.ExistingPaths)
+        try
         {
-            ct.ThrowIfCancellationRequested();
-
-            if (!PathGuard.TryNormalizeRoot(root, out var safeRoot))
-            {
-                Log.Warn($"안전하지 않은 정리 루트를 건너뜁니다({target.Id}): {root}");
-                errors.Add($"{root}: 보호된 경로이거나 정션·심볼릭 링크입니다.");
-                AddFailure(root, CleanupFailureReason.Protected);
-                continue;
-            }
-
-            IReadOnlyList<string> files;
-            try
-            {
-                files = Directory.EnumerateFiles(safeRoot, target.Pattern, Options(target.Recursive)).ToList();
-            }
-            catch (Exception ex)
-            {
-                Log.Warn($"삭제 대상 열거 실패({target.Id}): {ex.Message}");
-                errors.Add($"{root}: {ex.Message}");
-                AddFailure(root, CleanupFailureReason.Other);
-                continue;
-            }
-
-            foreach (var file in files)
+            foreach (var root in target.ExistingPaths)
             {
                 ct.ThrowIfCancellationRequested();
 
-                if (IsTooRecent(file, target.MinimumAge))
+                if (!PathGuard.TryNormalizeRoot(root, out var safeRoot))
                 {
+                    Log.Warn($"안전하지 않은 정리 루트를 건너뜁니다({target.Id}): {root}");
+                    errors.Add($"{root}: 보호된 경로이거나 정션·심볼릭 링크입니다.");
+                    AddFailure(root, CleanupFailureReason.Protected);
                     continue;
                 }
 
-                long length = 0;
+                IReadOnlyList<string> files;
                 try
                 {
-                    length = new FileInfo(file).Length;
-                }
-                catch
-                {
-                    // 길이를 못 읽어도 삭제는 시도한다.
-                }
-
-                if (!PathGuard.IsSafeToDelete(safeRoot, file))
-                {
-                    skippedFiles++;
-                    skippedBytes += length;
-                    AddFailure(file, CleanupFailureReason.Protected);
-                    continue;
-                }
-
-                try
-                {
-                    File.Delete(file);
-                    deletedFiles++;
-                    freedBytes += length;
-                    progress?.Report((freedBytes, deletedFiles));
+                    files = Directory.EnumerateFiles(safeRoot, target.Pattern, Options(target.Recursive)).ToList();
                 }
                 catch (Exception ex)
                 {
-                    // 읽기 전용 속성 때문에 막힌 경우 한 번만 속성을 지우고 재시도한다.
-                    if (ex is UnauthorizedAccessException && TryClearReadOnly(file))
+                    Log.Warn($"삭제 대상 열거 실패({target.Id}): {ex.Message}");
+                    errors.Add($"{root}: {ex.Message}");
+                    AddFailure(root, CleanupFailureReason.Other);
+                    continue;
+                }
+
+                foreach (var file in files)
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    if (IsTooRecent(file, target.MinimumAge))
                     {
-                        try
+                        continue;
+                    }
+
+                    long length = 0;
+                    try
+                    {
+                        length = new FileInfo(file).Length;
+                    }
+                    catch
+                    {
+                        // 길이를 못 읽어도 삭제는 시도한다.
+                    }
+
+                    if (!PathGuard.IsSafeToDelete(safeRoot, file))
+                    {
+                        skippedFiles++;
+                        skippedBytes += length;
+                        AddFailure(file, CleanupFailureReason.Protected);
+                        continue;
+                    }
+
+                    try
+                    {
+                        File.Delete(file);
+                        deletedFiles++;
+                        freedBytes += length;
+                        progress?.Report((freedBytes, deletedFiles));
+                    }
+                    catch (Exception ex)
+                    {
+                        // 읽기 전용 속성 때문에 막힌 경우 한 번만 속성을 지우고 재시도한다.
+                        if (ex is UnauthorizedAccessException && TryClearReadOnly(file))
                         {
-                            File.Delete(file);
-                            deletedFiles++;
-                            freedBytes += length;
-                            progress?.Report((freedBytes, deletedFiles));
-                            continue;
+                            try
+                            {
+                                File.Delete(file);
+                                deletedFiles++;
+                                freedBytes += length;
+                                progress?.Report((freedBytes, deletedFiles));
+                                continue;
+                            }
+                            catch (Exception retryEx)
+                            {
+                                ex = retryEx;
+                            }
                         }
-                        catch (Exception retryEx)
+
+                        skippedFiles++;
+                        skippedBytes += length;
+
+                        if (ex is UnauthorizedAccessException)
                         {
-                            ex = retryEx;
+                            deniedFiles++;
+                            AddFailure(file, CleanupFailureReason.AccessDenied);
                         }
-                    }
+                        else if (ex is IOException)
+                        {
+                            // 다른 프로그램이 잡고 있는 파일이 대부분이다.
+                            inUseFiles++;
+                            AddFailure(file, CleanupFailureReason.InUse);
+                        }
+                        else
+                        {
+                            AddFailure(file, CleanupFailureReason.Other);
+                        }
 
-                    skippedFiles++;
-                    skippedBytes += length;
-
-                    if (ex is UnauthorizedAccessException)
-                    {
-                        deniedFiles++;
-                        AddFailure(file, CleanupFailureReason.AccessDenied);
-                    }
-                    else if (ex is IOException)
-                    {
-                        // 다른 프로그램이 잡고 있는 파일이 대부분이다.
-                        inUseFiles++;
-                        AddFailure(file, CleanupFailureReason.InUse);
-                    }
-                    else
-                    {
-                        AddFailure(file, CleanupFailureReason.Other);
-                    }
-
-                    if (errors.Count < 5)
-                    {
-                        errors.Add($"{Path.GetFileName(file)}: {ex.Message}");
+                        if (errors.Count < 5)
+                        {
+                            errors.Add($"{Path.GetFileName(file)}: {ex.Message}");
+                        }
                     }
                 }
             }
         }
+        catch (OperationCanceledException)
+        {
+            canceled = true;
+        }
 
         Log.Info(
             $"정리 완료({target.Id}): {deletedFiles}개, {freedBytes} bytes, " +
-            $"건너뜀 {skippedFiles}개({skippedBytes} bytes, 사용 중 {inUseFiles} · 권한 없음 {deniedFiles})");
+            $"건너뜀 {skippedFiles}개({skippedBytes} bytes, 사용 중 {inUseFiles} · 권한 없음 {deniedFiles})" +
+            (canceled ? " · 취소됨" : string.Empty));
 
         return new CleanupExecuteResult(
             target.Id, freedBytes, deletedFiles, skippedFiles, errors, skippedBytes,
-            inUseFiles, deniedFiles, failureDetails, failureDetailsTruncated);
+            inUseFiles, deniedFiles, failureDetails, failureDetailsTruncated, canceled);
     }
 
     /// <summary>모든 고정/이동식 드라이브의 휴지통 사용량을 드라이브별로 조회한다.</summary>

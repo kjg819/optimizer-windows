@@ -94,16 +94,28 @@ public sealed class AppSettings
             ? coordinate
             : null;
 
+    /// <summary>설정 파일을 읽지 못해 기본값을 사용 중인지. 이 상태에서는 덮어쓰지 않는다.</summary>
+    public static bool LastLoadFailed { get; private set; }
+
     /// <summary>현재 값을 읽어 일부만 바꾼 뒤 저장한다(다른 화면의 설정을 덮어쓰지 않음).</summary>
     public static void Update(Action<AppSettings> mutate)
     {
         var settings = Load();
+
+        if (LastLoadFailed)
+        {
+            Log.Warn("설정 파일을 읽지 못해 저장을 건너뜁니다. 기존 파일을 덮어쓰지 않습니다.");
+            return;
+        }
+
         mutate(settings);
         settings.Save();
     }
 
     public static AppSettings Load()
     {
+        LastLoadFailed = false;
+
         try
         {
             if (!File.Exists(AppPaths.SettingsFile))
@@ -116,10 +128,46 @@ public sealed class AppSettings
             settings.Normalize();
             return settings;
         }
+        catch (JsonException ex)
+        {
+            Log.Warn($"설정 JSON이 손상되었습니다. .bad로 보관합니다: {ex.Message}");
+            TryBackupCorrupt();
+            return new AppSettings();
+        }
+        catch (IOException ex)
+        {
+            LastLoadFailed = true;
+            Log.Warn($"설정 파일을 읽지 못했습니다(일시적 IO): {ex.Message}");
+            return new AppSettings();
+        }
         catch (Exception ex)
         {
+            LastLoadFailed = true;
             Log.Warn($"설정 파일을 읽지 못했습니다: {ex.Message}");
             return new AppSettings();
+        }
+    }
+
+    private static void TryBackupCorrupt()
+    {
+        try
+        {
+            if (!File.Exists(AppPaths.SettingsFile))
+            {
+                return;
+            }
+
+            var backup = AppPaths.SettingsFile + ".bad";
+            if (File.Exists(backup))
+            {
+                backup = AppPaths.SettingsFile + $".{DateTime.Now:yyyyMMdd-HHmmss}.bad";
+            }
+
+            File.Move(AppPaths.SettingsFile, backup, overwrite: false);
+        }
+        catch
+        {
+            // 백업 실패는 원본을 건드리지 않는다.
         }
     }
 

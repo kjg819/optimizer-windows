@@ -22,7 +22,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _timer;
     private readonly List<double> _cpuHistory = new(HistoryLength);
     private readonly SystemProfile _profile = SystemInfoProvider.Read();
-    private readonly MonitorMetrics _monitorInfo = MonitorLayout.Get(null);
+    private MonitorMetrics _monitorInfo = MonitorLayout.Get(null);
 
     /// <summary>저널이 손상되어 복원 목록을 읽지 못했을 때의 안내 문구.</summary>
     private readonly string? _journalWarning;
@@ -329,6 +329,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
 
     private void Refresh()
     {
+        RefreshMonitorInfo();
         var metrics = _monitor.Sample();
 
         _cpuPercent = metrics.CpuPercent;
@@ -369,11 +370,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(NetworkUpText));
 
         _ticks++;
-        if (_ticks % 3 == 0)
-        {
-            _journal.Reload();
-        }
-
+        // 공유 저널을 쓰므로 주기적 Reload가 필요 없다. 다른 화면의 적용이 즉시 반영된다.
         if (_ticks % 30 == 0)
         {
             RefreshMaintenance();
@@ -392,6 +389,27 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(OptimizationDetail));
             OnPropertyChanged(nameof(OptimizationPercent));
             OnPropertyChanged(nameof(LastOptimizedText));
+        }
+    }
+
+    private void RefreshMonitorInfo()
+    {
+        try
+        {
+            var current = MonitorLayout.Get(System.Windows.Application.Current?.MainWindow);
+            if (current.PixelWidth == _monitorInfo.PixelWidth &&
+                current.PixelHeight == _monitorInfo.PixelHeight &&
+                current.WorkArea == _monitorInfo.WorkArea)
+            {
+                return;
+            }
+
+            _monitorInfo = current;
+            OnPropertyChanged(nameof(MonitorText));
+        }
+        catch
+        {
+            // 모니터 정보 갱신 실패는 대시보드 표시를 막지 않는다.
         }
     }
 

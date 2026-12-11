@@ -14,6 +14,7 @@ public sealed class StartupViewModel : ObservableObject
 {
     private readonly StartupManager _manager = new();
     private bool _isBusy;
+    private bool _activated;
     private string _stateFilter = "All";
     private string _impactFilter = "All";
     private string _searchText = string.Empty;
@@ -257,7 +258,16 @@ public sealed class StartupViewModel : ObservableObject
         ItemsView.Refresh();
     }
 
-    public async Task ActivateAsync() => await RefreshAsync();
+    public async Task ActivateAsync()
+    {
+        if (_activated || IsBusy)
+        {
+            return;
+        }
+
+        _activated = true;
+        await RefreshAsync();
+    }
 
     private async Task RefreshAsync()
     {

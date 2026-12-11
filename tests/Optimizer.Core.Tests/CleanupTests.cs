@@ -188,6 +188,20 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void Execute_SyncWithCanceledToken_ReturnsCanceledResult()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        var result = new CleanupEngine().Execute(CreateTarget(), null, cts.Token);
+
+        Assert.True(result.Canceled);
+        Assert.False(result.IsSuccess);
+        Assert.Equal(0, result.DeletedFiles);
+        Assert.True(File.Exists(Path.Combine(_root, "a.tmp")));
+    }
+
+    [Fact]
     public async Task Execute_ReportsSkippedBytes_ForLockedFile()
     {
         var target = CreateTarget();
