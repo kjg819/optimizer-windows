@@ -425,10 +425,11 @@
 - **업데이트 링크**: GitHub HTTPS 호스트 검증
 - **경로 확인**: 파일 정리 경로 확인 비동기화
 - **테마 아이콘**: 라이트/다크 테마별 Roblox·강조색
-- **실행 최적화**: ReadyToRun 적용, 단일 파일 압축 유지 (약 73.8MB)
+- **실행 최적화**: 단일 파일 압축·위성 리소스 한국어·BinaryFormatter 비활성 (R2R은 VM GUI 실패로 제외)
 - **리소스 정리**: 위성 리소스 한국어만 포함, BinaryFormatter 비활성화
-- **CI 검증**: `--self-test` 실행, 태그·csproj 버전·`ProductVersion` 대조
+- **CI 검증**: `--self-test` + WPF 렌더 스모크, 태그·csproj 버전·`ProductVersion` 대조
 - **테스트 보강**: 저널 동시성, AsyncRelayCommand, Main·Dashboard·Startup·Personalize·RestorePoint
+- **의존성 감사**: 테스트 SDK·xUnit·coverlet 최신화, 취약 패키지 0
 - **성능 최적화 정렬**: 카테고리 안에서 권장 → 주의 → 위험
 - **노트북 해상도 대응**: 작은 화면에서 사이드바·여백 축소, 최소 창 크기 900×420
 - **접근성 정리** (초기 포커스, AutomationId, 툴팁)

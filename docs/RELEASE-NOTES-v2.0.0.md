@@ -45,10 +45,11 @@
 | 중복 찾기 | 하드링크를 파일 ID로 한 번만 집계, 정션·오프라인 파일 제외 |
 | 경로 확인 | 파일 정리 경로 존재 확인을 백그라운드로 옮겨 첫 진입 멈춤 방지 |
 | 테마 아이콘 | Roblox 아이콘·강조색을 라이트/다크 테마에 맞춤 |
-| 실행 최적화 | **ReadyToRun** 적용, 단일 파일 압축 유지로 배포 크기 약 73.8MB |
+| 실행 최적화 | 단일 파일 압축 유지, 위성 리소스 한국어, BinaryFormatter 비활성 (R2R은 VM GUI 시작 실패로 제외) |
 | 리소스 정리 | 위성 리소스를 한국어만 포함, **BinaryFormatter 비활성화** |
-| CI 검증 | 배포본 `--self-test` 실행, 태그·csproj 버전·`ProductVersion` 대조 |
+| CI 검증 | 배포본 `--self-test` + **WPF 렌더 스모크**, 태그·csproj 버전·`ProductVersion` 대조 |
 | 테스트 보강 | 저널 동시성, `AsyncRelayCommand`, Main·Dashboard·Startup·Personalize·RestorePoint 뷰모델 |
+| 의존성 감사 | 테스트 SDK·xUnit·coverlet 최신화, `dotnet list package --vulnerable` 취약 패키지 0 |
 | 접근성 | 다이얼로그 초기 포커스, 모든 ✕ 버튼 이름·툴팁, 목록·버튼 AutomationId, 기본/고스트 버튼 포커스 표시, 검색 단축키 |
 | 문서 자동 점검 | README 기능 개수와 코드 카탈로그가 다르면 **CI 실패** |
 | 최종 정리 | 죽은 코드·오래된 문구 제거, 버전 2.0.0 |

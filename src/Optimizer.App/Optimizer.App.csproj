@@ -16,7 +16,6 @@
     <NeutralLanguage>ko-KR</NeutralLanguage>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
     <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
-    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
   <ItemGroup>

@@ -74,6 +74,20 @@ jobs:
             throw "ProductVersion=$product does not start with $version+"
           }
 
+      - name: Render smoke (WPF)
+        shell: pwsh
+        run: |
+          $preview = "artifacts/preview.png"
+          $process = Start-Process -FilePath "artifacts/ci-publish/Optimizer.exe" `
+            -ArgumentList "--render-preview=$preview" -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "render preview failed with exit code $($process.ExitCode)"
+          }
+          if (-not (Test-Path $preview)) {
+            throw "render preview output missing"
+          }
+          Write-Host "preview: $((Get-Item $preview).Length) bytes"
+
       - name: Self-test (apply and revert)
         shell: pwsh
         run: |

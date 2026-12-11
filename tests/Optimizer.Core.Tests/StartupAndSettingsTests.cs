@@ -25,7 +25,7 @@ public sealed class StartupAndSettingsTests
     [InlineData("set.context.terminal")]
     public void SettingsCatalog_ContainsExplorerTweaks(string id)
     {
-        var item = Assert.Single(SettingsCatalog.CreateAll().Where(i => i.Id == id));
+        var item = Assert.Single(SettingsCatalog.CreateAll(), i => i.Id == id);
 
         Assert.False(item.RequiresAdmin);
         Assert.Equal(TweakRestart.Explorer, item.Restart);
