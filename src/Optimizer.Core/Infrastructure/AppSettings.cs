@@ -33,6 +33,9 @@ public sealed class AppSettings
     /// <summary>앱 테마. "dark", "light", "system".</summary>
     public string Theme { get; set; } = "dark";
 
+    /// <summary>대시보드의 1초 실시간 갱신(CPU·메모리·속도)을 켤지.</summary>
+    public bool DashboardLiveUpdates { get; set; } = true;
+
     /// <summary>시작할 때 GitHub에서 새 버전을 확인할지.</summary>
     public bool CheckForUpdates { get; set; } = true;
 

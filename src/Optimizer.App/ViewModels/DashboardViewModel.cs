@@ -48,6 +48,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private string _crashHeadline = "최근 크래시 확인 중…";
     private string _crashDetail = "이벤트 로그를 읽는 중입니다.";
     private bool _crashBusy;
+    private bool _isVisible;
 
     public DashboardViewModel()
     {
@@ -67,23 +68,61 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         Refresh();
         SeedHistory();
         _ = RefreshCrashAsync();
-        _timer.Start();
+
+        // 타이머는 화면에 보일 때(Loaded)만 시작한다. 여기서 켜면 숨은 뒤에도 계속 돈다.
     }
 
     /// <summary>대시보드가 화면에 보일 때만 1초 갱신을 켠다.</summary>
     public void StartLiveUpdates()
     {
+        _isVisible = true;
+
         if (_timer.IsEnabled)
         {
             return;
         }
 
+        // 설정에서 끄면 페이지에 들어올 때 한 번만 갱신하고 멈춘다.
         Refresh();
-        _timer.Start();
+
+        var enabled = AppSettings.Load().DashboardLiveUpdates;
+        Log.Info($"dashboard live updates: {(enabled ? "on" : "off")}");
+        OnPropertyChanged(nameof(LiveUpdateHint));
+
+        if (enabled)
+        {
+            _timer.Start();
+        }
     }
 
+    /// <summary>설정에 따라 달라지는 대시보드 안내 문구.</summary>
+    public string LiveUpdateHint => AppSettings.Load().DashboardLiveUpdates
+        ? "실시간 사용률 · 1초 갱신"
+        : "갱신 꺼짐 · 설정에서 켜기";
+
     /// <summary>다른 페이지로 이동하면 갱신을 멈춘다. (숨은 화면을 계속 새로 고치지 않음)</summary>
-    public void StopLiveUpdates() => _timer.Stop();
+    public void StopLiveUpdates()
+    {
+        _isVisible = false;
+        _timer.Stop();
+    }
+
+    /// <summary>설정에서 실시간 갱신을 바꿨을 때 즉시 반영한다.</summary>
+    public void ApplyLiveUpdateSetting()
+    {
+        var enabled = AppSettings.Load().DashboardLiveUpdates;
+        Log.Info($"dashboard live updates changed: {(enabled ? "on" : "off")} (visible: {_isVisible})");
+        OnPropertyChanged(nameof(LiveUpdateHint));
+
+        if (_isVisible && enabled)
+        {
+            Refresh();
+            _timer.Start();
+            return;
+        }
+
+        _timer.Stop();
+    }
 
     private void SeedHistory()
     {

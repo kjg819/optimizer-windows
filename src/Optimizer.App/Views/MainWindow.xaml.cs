@@ -479,6 +479,9 @@ public partial class MainWindow : Window
         return dialog.ShowDialog() == true;
     }
 
+    /// <summary>설정에서 대시보드 실시간 갱신을 바꿨을 때 즉시 반영한다.</summary>
+    public void RefreshDashboardLiveUpdates() => _viewModel.Dashboard?.ApplyLiveUpdateSetting();
+
     private void SaveSettings()
     {
         if (SuppressSettingsSave)

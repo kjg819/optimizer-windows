@@ -62,6 +62,7 @@ public partial class SettingsDialog : Window
         UpdateStartSizeChips();
         UpdateFontScaleChips();
         UpdateThemeChips();
+        UpdateDashboardLiveChips();
         UpdateRememberPositionChips();
         UpdateCheckForUpdatesChips();
         UpdateLogChips();
@@ -285,7 +286,6 @@ public partial class SettingsDialog : Window
     }
 
     private void ThemeDark_Click(object sender, RoutedEventArgs e) => SetTheme("dark");
-
     private void ThemeLight_Click(object sender, RoutedEventArgs e) => SetTheme("light");
 
     private void ThemeSystem_Click(object sender, RoutedEventArgs e) => SetTheme("system");
@@ -315,6 +315,35 @@ public partial class SettingsDialog : Window
         SetChip(ThemeDarkButton, _settings.Theme == "dark");
         SetChip(ThemeLightButton, _settings.Theme == "light");
         SetChip(ThemeSystemButton, _settings.Theme == "system");
+    }
+
+    private void DashboardLiveOn_Click(object sender, RoutedEventArgs e) => SetDashboardLiveUpdates(true);
+
+    private void DashboardLiveOff_Click(object sender, RoutedEventArgs e) => SetDashboardLiveUpdates(false);
+
+    private void SetDashboardLiveUpdates(bool enabled)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.DashboardLiveUpdates = enabled;
+        AppSettings.Update(settings => settings.DashboardLiveUpdates = enabled);
+        UpdateDashboardLiveChips();
+
+        // 열려 있는 대시보드에 즉시 반영한다.
+        _owner?.RefreshDashboardLiveUpdates();
+
+        StatusText.Text = enabled
+            ? "대시보드 실시간 갱신을 켰습니다."
+            : "대시보드 실시간 갱신을 껐습니다. 페이지에 들어갈 때 한 번만 갱신합니다.";
+    }
+
+    private void UpdateDashboardLiveChips()
+    {
+        SetChip(DashboardLiveOnButton, _settings.DashboardLiveUpdates);
+        SetChip(DashboardLiveOffButton, !_settings.DashboardLiveUpdates);
     }
 
     private void FontSmall_Click(object sender, RoutedEventArgs e) => SetFontScale("small");

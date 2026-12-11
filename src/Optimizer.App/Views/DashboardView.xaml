@@ -72,7 +72,7 @@
                     </Grid>
                     <TextBlock Text="프로세서" Style="{StaticResource H2}" HorizontalAlignment="Center"
                                Margin="0,14,0,0" />
-                    <TextBlock Text="실시간 사용률 · 1초 갱신" Style="{StaticResource Muted}"
+                    <TextBlock Text="{Binding LiveUpdateHint}" Style="{StaticResource Muted}"
                                HorizontalAlignment="Center" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>

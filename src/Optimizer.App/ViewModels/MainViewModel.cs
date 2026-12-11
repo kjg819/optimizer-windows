@@ -61,6 +61,12 @@ public sealed class MainViewModel : ObservableObject
         private set => SetProperty(ref _currentView, value);
     }
 
+    /// <summary>대시보드가 이미 만들어졌으면 그 뷰 모델. (설정 변경 즉시 반영용)</summary>
+    public DashboardViewModel? Dashboard =>
+        _viewCache.TryGetValue("dashboard", out var view) && view is Optimizer.Views.DashboardView dashboard
+            ? dashboard.DataContext as DashboardViewModel
+            : null;
+
     public bool IsElevated => AdminGuard.IsElevated;
 
     public bool NeedsElevation => !IsElevated;

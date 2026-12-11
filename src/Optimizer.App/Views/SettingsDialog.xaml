@@ -124,6 +124,22 @@
 
                             <Border Style="{StaticResource Card}" Margin="0,10,0,0">
                                 <StackPanel>
+                                    <TextBlock Text="대시보드 실시간 갱신" FontWeight="SemiBold" FontSize="{DynamicResource FontSize13}" />
+                                    <TextBlock Text="켜면 대시보드에서 CPU·메모리·네트워크를 1초마다 새로 읽습니다. 끄면 들어갈 때 한 번만 갱신합니다."
+                                               Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button x:Name="DashboardLiveOnButton" Content="켜기"
+                                                Style="{StaticResource FilterChip}" Click="DashboardLiveOn_Click"
+                                                AutomationProperties.AutomationId="DashboardLiveOnButton" />
+                                        <Button x:Name="DashboardLiveOffButton" Content="끄기"
+                                                Style="{StaticResource FilterChip}" Click="DashboardLiveOff_Click"
+                                                AutomationProperties.AutomationId="DashboardLiveOffButton" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                                <StackPanel>
                                     <TextBlock Text="창 크기" FontWeight="SemiBold" FontSize="{DynamicResource FontSize13}" />
                                     <TextBlock x:Name="WindowSizeText" Style="{StaticResource Muted}"
                                                Margin="0,4,0,0" />
