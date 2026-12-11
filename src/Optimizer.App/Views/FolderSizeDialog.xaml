@@ -11,7 +11,8 @@
         Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
         TextOptions.TextFormattingMode="Ideal"
-        KeyDown="OnKeyDown">
+        KeyDown="OnKeyDown"
+        MouseDown="OnMouseDown">
 
     <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10"
             Background="{DynamicResource SurfaceBrush}">
@@ -54,8 +55,12 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BackButton" Content="← 뒤로" Style="{StaticResource GhostButton}"
+                                Padding="12,6" Click="Back_Click" IsEnabled="False"
+                                ToolTip="이전에 보던 폴더로 돌아갑니다. (Alt+←, 마우스 뒤로 가기)"
+                                AutomationProperties.AutomationId="FolderSizeBackButton" />
                         <Button x:Name="UpButton" Content="상위로" Style="{StaticResource GhostButton}"
-                                Padding="12,6" Click="Up_Click"
+                                Padding="12,6" Margin="8,0,0,0" Click="Up_Click"
                                 AutomationProperties.AutomationId="FolderSizeUpButton" />
                         <Button x:Name="PickButton" Content="폴더 선택" Style="{StaticResource GhostButton}"
                                 Padding="12,6" Margin="8,0,0,0" Click="PickFolder_Click"

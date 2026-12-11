@@ -47,6 +47,7 @@ public partial class FolderSizeDialog : Window
 
     private readonly FolderSizeScanner _scanner = new();
     private readonly ObservableCollection<FolderSizeRow> _rows = new();
+    private readonly Stack<string> _history = new();
     private CancellationTokenSource? _cts;
     private string _root;
     private bool _isScanning;
@@ -77,6 +78,36 @@ public partial class FolderSizeDialog : Window
 
         var parent = Directory.GetParent(Path.GetFullPath(_root));
         UpButton.IsEnabled = !_isScanning && parent is not null;
+        BackButton.IsEnabled = !_isScanning && _history.Count > 0;
+    }
+
+    /// <summary>폴더로 이동하고 이전 위치를 뒤로 가기 기록에 남긴다.</summary>
+    private async Task NavigateAsync(string path)
+    {
+        var full = Path.GetFullPath(path);
+        if (string.Equals(full.TrimEnd(Path.DirectorySeparatorChar),
+                Path.GetFullPath(_root).TrimEnd(Path.DirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _history.Push(_root);
+        _root = full;
+        UpdatePath();
+        await ScanAsync();
+    }
+
+    private async Task GoBackAsync()
+    {
+        if (_history.Count == 0)
+        {
+            return;
+        }
+
+        _root = _history.Pop();
+        UpdatePath();
+        await ScanAsync();
     }
 
     private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
@@ -183,6 +214,7 @@ public partial class FolderSizeDialog : Window
         ScanButton.Content = busy ? "스캔 중…" : "스캔";
         PickButton.IsEnabled = !busy;
         UpButton.IsEnabled = !busy && Directory.GetParent(Path.GetFullPath(_root)) is not null;
+        BackButton.IsEnabled = !busy && _history.Count > 0;
         CancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         ScanProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -219,10 +251,10 @@ public partial class FolderSizeDialog : Window
             return;
         }
 
-        _root = parent.FullName;
-        UpdatePath();
-        await ScanAsync();
+        await NavigateAsync(parent.FullName);
     }
+
+    private async void Back_Click(object sender, RoutedEventArgs e) => await GoBackAsync();
 
     private async void FolderList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -231,9 +263,7 @@ public partial class FolderSizeDialog : Window
             return;
         }
 
-        _root = row.Path;
-        UpdatePath();
-        await ScanAsync();
+        await NavigateAsync(row.Path);
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
@@ -282,6 +312,28 @@ public partial class FolderSizeDialog : Window
         {
             _cts?.Cancel();
             Close();
+            return;
+        }
+
+        // 뒤로 가기: Alt+←, Backspace
+        var altLeft = e.Key == Key.Left && (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
+        if (altLeft || e.Key == Key.Back)
+        {
+            if (BackButton.IsEnabled)
+            {
+                _ = GoBackAsync();
+                e.Handled = true;
+            }
+        }
+    }
+
+    /// <summary>마우스의 '뒤로' 버튼도 뒤로 가기로 동작한다.</summary>
+    private void OnMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.XButton1 && BackButton.IsEnabled)
+        {
+            _ = GoBackAsync();
+            e.Handled = true;
         }
     }
 }
