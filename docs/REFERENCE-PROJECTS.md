@@ -87,24 +87,32 @@
 ## 3. WinUtil — 프리셋·복구 순서 참고
 
 - 저장소: <https://github.com/ChrisTitusTech/winutil> (MIT)
+- 최신 릴리스: **26.11.13** (2026-11-13), GitHub 6.7만+ stars.
 - PowerShell + XAML GUI. 관리자 권한 필수.
+- 실행 방식: 관리자 PowerShell에서 `irm https://christitus.com/win | iex`로 **원격 스크립트를 바로 실행**
+  - 편하지만 **공급망·버전 고정·서명 검증** 위험이 있어 우리 앱은 이 실행 모델을 채택하지 않음
 - 기능: Install(WinGet), Tweaks, Config(업데이트·네트워크·winget 수리), Updates, AppX, System Repair, Preset, Import/Export, Undo All.
 
 ### 참고할 것
+- **카테고리 구조**: Install / Tweaks / Config / Updates / AppX / System Repair로 역할을 나눈 점
 - **프리셋**: `config/preset.json`처럼 "Standard / Minimal / Advanced"를 ID 목록으로 정의
   - 우리 앱의 안전/표준/전체 프리셋과 같은 방향. **선택 항목 내보내기/가져오기**는 아직 없음
-- **선택 항목 Import/Export**: 체크한 트윅·앱 목록을 JSON으로 저장하고 다시 불러오기
+- **선택 항목 Import/Export**: 체크한 **앱·트윅·토글·기능·AppX** 목록을 JSON으로 저장하고 다시 불러오기
   - 시스템 상태가 아니라 **선택 목록**만 저장하므로 위험이 낮음
   - 새 PC·재설치 후 같은 구성을 적용할 때 유용
+- **Config 수리**: Windows Update 초기화, 네트워크 초기화, winget 수리 같은 **문제별 복구 동작**
+  - 우리 시스템 검사의 "고치기"와 v1.4.0 복구 도구에 참고
 - **System Repair 순서**: `chkdsk /scan /perf` → `sfc /scannow` → `DISM /RestoreHealth`, 단계별 진행·종료 코드 처리
   - 우리 v1.4.0 DISM/SFC 설계에 참고
   - Microsoft 권장 순서는 보통 **DISM → SFC**이므로, 우리 앱은 `chkdsk /scan`(읽기 전용) → DISM → SFC로 설계
 - **실패한 단계에서 멈추기**: 앞 단계가 실패하면 뒤 단계를 실행하지 않는 구조
 
 ### 가져오지 않을 것
+- **`irm | iex` 원격 실행 모델** — 관리자 권한으로 최신 스크립트를 바로 실행하는 방식은 우리 앱의 로컬·검증·저널 원칙과 맞지 않음
 - WinGet 앱 설치·AppX 제거 자동화 — 범위 밖, 보안·지원 부담
 - Windows Update 끄기·서비스 일괄 조정 — 기존 정책과 충돌
 - `Undo All` 무조건 실행 — 우리 앱은 항목별 되돌리기와 복원 지점을 유지
+- WinUtil 이름·로고·문구 — MIT는 코드 라이선스이고, 브랜드 사용 허가는 별개
 - PowerShell 스크립트 통째 복사 — MIT라 가능하지만, 우리 C# 구조에 맞게 독자 구현하는 편이 안전
 
 ## 4. BleachBit — 정리 UX 참고
