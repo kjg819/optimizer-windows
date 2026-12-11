@@ -51,6 +51,10 @@
                         Click="OnFolderSizeClick"
                         AutomationProperties.AutomationId="FolderSizeButton"
                         ToolTip="폴더별 실제 사용량을 읽기 전용으로 분석합니다." />
+                <Button Content="중복 파일" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                        Click="OnDuplicatesClick"
+                        AutomationProperties.AutomationId="DuplicateFilesButton"
+                        ToolTip="내용이 같은 파일을 읽기 전용으로 찾습니다." />
                 <Button Content="안전" FontSize="{DynamicResource FontSize12}" Padding="12,6"
                         Margin="8,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Safe"
                         AutomationProperties.AutomationId="PresetSafeButton"

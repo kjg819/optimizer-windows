@@ -78,6 +78,14 @@ public partial class CleanupView : UserControl
         }.ShowDialog();
     }
 
+    private void OnDuplicatesClick(object sender, RoutedEventArgs e)
+    {
+        new DuplicateFinderDialog
+        {
+            Owner = Window.GetWindow(this)
+        }.ShowDialog();
+    }
+
     private void OnShowDetailsClick(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: CleanupItemViewModel item })

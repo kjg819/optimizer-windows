@@ -637,6 +637,25 @@ public partial class App : Application
                 new Core.Checks.ShareDiagnostic("fw.sharing", "파일 및 프린터 공유 방화벽", "정상", "공유 허용 규칙 3개가 켜져 있습니다.", "ms-settings:network-status")
             }));
         }
+        else if (string.Equals(kind, "duplicates", StringComparison.OrdinalIgnoreCase))
+        {
+            var root = Path.Combine(Path.GetTempPath(), "optimizer-preview-dupes");
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+
+            Directory.CreateDirectory(root);
+
+            for (var i = 0; i < 3; i++)
+            {
+                File.WriteAllBytes(Path.Combine(root, $"same_{i:00}.bin"), new byte[2 * 1024 * 1024]);
+            }
+
+            File.WriteAllBytes(Path.Combine(root, "unique.bin"), new byte[3 * 1024 * 1024]);
+
+            dialog = new DuplicateFinderDialog(root, autoScan: true);
+        }
         else if (string.Equals(kind, "confirm", StringComparison.OrdinalIgnoreCase))
         {
             dialog = new ConfirmDialog(
