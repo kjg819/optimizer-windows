@@ -156,9 +156,11 @@ public sealed class FolderSizeScanner
         {
             var active = 0;
 
-            Parallel.For(0, maxDegreeOfParallelism,
-                new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism },
-                _ =>
+            try
+            {
+                Parallel.For(0, maxDegreeOfParallelism,
+                    new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism, CancellationToken = ct },
+                    _ =>
                 {
                     var spin = new SpinWait();
 
@@ -191,6 +193,11 @@ public sealed class FolderSizeScanner
                         spin.SpinOnce();
                     }
                 });
+            }
+            catch (AggregateException ex) when (ex.Flatten().InnerExceptions.All(inner => inner is OperationCanceledException))
+            {
+                throw new OperationCanceledException(ex.Message, ex, ct);
+            }
         }
 
         stopwatch.Stop();

@@ -165,6 +165,10 @@ public partial class FolderSizeDialog : Window
             var result = await _scanner.ScanAsync(_root, MaxResults, progress, _cts.Token);
             CacheAndApply(result);
         }
+        catch (AggregateException ex) when (ex.Flatten().InnerExceptions.All(inner => inner is OperationCanceledException))
+        {
+            StatusText.Text = "스캔을 취소했습니다.";
+        }
         catch (OperationCanceledException)
         {
             StatusText.Text = "스캔을 취소했습니다.";

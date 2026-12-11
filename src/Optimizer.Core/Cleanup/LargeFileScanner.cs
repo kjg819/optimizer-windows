@@ -87,8 +87,12 @@ public sealed class LargeFileScanner
         var localHeaps = new PriorityQueue<LargeFileEntry, long>[workers];
         var reporter = new ProgressReporter(progress, () => (counters.Files, counters.Directories));
 
-        Parallel.For(0, workers, new ParallelOptions { MaxDegreeOfParallelism = workers }, worker =>
+        try
         {
+            Parallel.For(0, workers,
+                new ParallelOptions { MaxDegreeOfParallelism = workers, CancellationToken = ct },
+                worker =>
+            {
             var heap = localHeaps[worker] = new PriorityQueue<LargeFileEntry, long>();
             var spin = new SpinWait();
 
@@ -125,7 +129,12 @@ public sealed class LargeFileScanner
 
                 spin.SpinOnce();
             }
-        });
+            });
+        }
+        catch (AggregateException ex) when (ex.Flatten().InnerExceptions.All(inner => inner is OperationCanceledException))
+        {
+            throw new OperationCanceledException(ex.Message, ex, ct);
+        }
 
         var merged = new PriorityQueue<LargeFileEntry, long>();
         foreach (var heap in localHeaps)

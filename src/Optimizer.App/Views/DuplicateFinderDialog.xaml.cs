@@ -156,6 +156,10 @@ public partial class DuplicateFinderDialog : Window
                 EmptyText.Visibility = Visibility.Visible;
             }
         }
+        catch (AggregateException ex) when (ex.Flatten().InnerExceptions.All(inner => inner is OperationCanceledException))
+        {
+            StatusText.Text = "스캔을 취소했습니다.";
+        }
         catch (OperationCanceledException)
         {
             StatusText.Text = "스캔을 취소했습니다.";

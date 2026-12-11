@@ -91,8 +91,11 @@ public sealed class DuplicateScanner
         var pending = new ConcurrentQueue<string>();
         pending.Enqueue(root);
 
-        Parallel.For(0, workers, new ParallelOptions { MaxDegreeOfParallelism = workers }, _ =>
+        try
         {
+            Parallel.For(0, workers,
+                new ParallelOptions { MaxDegreeOfParallelism = workers, CancellationToken = ct }, _ =>
+            {
             var spin = new SpinWait();
 
             while (true)
@@ -123,7 +126,12 @@ public sealed class DuplicateScanner
 
                 spin.SpinOnce();
             }
-        });
+            });
+        }
+        catch (AggregateException ex) when (ex.Flatten().InnerExceptions.All(inner => inner is OperationCanceledException))
+        {
+            throw new OperationCanceledException(ex.Message, ex, ct);
+        }
 
         // 2단계: 같은 크기 후보만 해시로 확인한다.
         var candidates = bySize
