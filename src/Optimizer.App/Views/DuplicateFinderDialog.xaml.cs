@@ -26,6 +26,12 @@ public sealed class DuplicateGroupRow
     public IReadOnlyList<string> Paths { get; }
     public long WastedBytes { get; }
 
+    private const int MaxPathsShown = 50;
+
+    public IReadOnlyList<string> DisplayPaths => Paths.Take(MaxPathsShown).ToList();
+    public bool HasMorePaths => Paths.Count > MaxPathsShown;
+    public string MorePathsText => HasMorePaths ? $"외 {Paths.Count - MaxPathsShown:N0}개" : string.Empty;
+
     public string FolderPath => Path.GetDirectoryName(Paths.FirstOrDefault() ?? string.Empty) ?? string.Empty;
 
     public string SummaryText =>
@@ -120,7 +126,7 @@ public partial class DuplicateFinderDialog : Window
             if (_isScanning)
             {
                 StatusText.Text =
-                    $"스캔 중… 파일 {value.FilesScanned:N0}개 · 해시 {value.FilesHashed:N0}개 · {Format.Bytes(value.BytesHashed)}";
+                    $"스캔 중… 후보 {value.FilesScanned:N0}개 · 해시 {value.FilesHashed:N0}개 · {Format.Bytes(value.BytesHashed)}";
             }
         });
 

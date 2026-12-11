@@ -43,20 +43,20 @@
                 <Button Content="로그 폴더" Style="{StaticResource GhostButton}"
                         Command="{Binding OpenLogFolderCommand}"
                         ToolTip="{Binding LogFolderHint}" />
-                <Button Content="큰 파일" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                <Button Content="큰 파일" Style="{StaticResource GhostButton}" Margin="6,0,0,0"
                         Click="OnFindLargeFilesClick"
                         AutomationProperties.AutomationId="FindLargeFilesButton"
                         ToolTip="드라이브에서 큰 파일을 읽기 전용으로 찾습니다." />
-                <Button Content="폴더 용량" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                <Button Content="폴더 용량" Style="{StaticResource GhostButton}" Margin="6,0,0,0"
                         Click="OnFolderSizeClick"
                         AutomationProperties.AutomationId="FolderSizeButton"
                         ToolTip="폴더별 실제 사용량을 읽기 전용으로 분석합니다." />
-                <Button Content="중복 파일" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                <Button Content="중복 파일" Style="{StaticResource GhostButton}" Margin="6,0,0,0"
                         Click="OnDuplicatesClick"
                         AutomationProperties.AutomationId="DuplicateFilesButton"
                         ToolTip="내용이 같은 파일을 읽기 전용으로 찾습니다." />
                 <Button Content="안전" FontSize="{DynamicResource FontSize12}" Padding="12,6"
-                        Margin="8,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Safe"
+                        Margin="6,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Safe"
                         AutomationProperties.AutomationId="PresetSafeButton"
                         ToolTip="현재 화면에 보이는 항목 중 기본 선택 + 위험도 낮음 항목만 선택합니다.">
                     <Button.Style>
@@ -72,7 +72,7 @@
                     </Button.Style>
                 </Button>
                 <Button Content="표준" FontSize="{DynamicResource FontSize12}" Padding="12,6"
-                        Margin="4,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Standard"
+                        Margin="3,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Standard"
                         AutomationProperties.AutomationId="PresetStandardButton"
                         ToolTip="현재 화면에 보이는 항목 중 기본으로 권장되는 항목을 선택합니다.">
                     <Button.Style>
@@ -88,7 +88,7 @@
                     </Button.Style>
                 </Button>
                 <Button Content="최대" FontSize="{DynamicResource FontSize12}" Padding="12,6"
-                        Margin="4,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Max"
+                        Margin="3,0,0,0" Command="{Binding SelectPresetCommand}" CommandParameter="Max"
                         AutomationProperties.AutomationId="PresetMaxButton"
                         ToolTip="현재 화면에 보이는 항목 중 선택 가능한 모든 항목을 선택합니다. 위험 항목이 포함될 수 있습니다.">
                     <Button.Style>
@@ -103,7 +103,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Content="취소" Margin="8,0,0,0" Command="{Binding CancelScanCommand}"
+                <Button Content="취소" Margin="6,0,0,0" Command="{Binding CancelScanCommand}"
                         AutomationProperties.AutomationId="CancelScanButton"
                         ToolTip="진행 중인 스캔·정리를 중단합니다.">
                     <Button.Style>
@@ -117,7 +117,7 @@
                         </Style>
                     </Button.Style>
                 </Button>
-                <Button Content="{Binding ScanButtonText}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                <Button Content="{Binding ScanButtonText}" Style="{StaticResource PrimaryButton}" Margin="6,0,0,0"
                         AutomationProperties.AutomationId="ScanJunkButton"
                         Command="{Binding ScanCommand}" IsEnabled="{Binding CanInteract}" />
             </StackPanel>
@@ -399,7 +399,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <TextBlock Text="{Binding Message}" Style="{StaticResource Muted}"
-                                                   FontSize="{DynamicResource FontSize11}" Margin="8,0,0,0" />
+                                                   FontSize="{DynamicResource FontSize11}" Margin="6,0,0,0" />
                                     </StackPanel>
 
                                     <Button Content="세부 정보" Tag="{Binding}" Click="OnShowDetailsClick"

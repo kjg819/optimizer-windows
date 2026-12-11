@@ -146,6 +146,24 @@ Optimizer.exe --self-test
 - 서명되지 않은 배포본이므로 SmartScreen·백신에서 경고가 표시될 수 있습니다.
 - 이 도구의 사용으로 발생한 문제에 대한 책임은 사용자에게 있습니다.
 
+## 개발 · 검증용 실행 스위치
+
+릴리스 빌드에도 포함되어 있으며, 창 없이 동작을 확인할 때 씁니다.
+
+| 스위치 | 용도 |
+|---|---|
+| `--render-preview=<png>` | 화면을 PNG로 렌더링 (창은 화면 밖) |
+| `--page=<key>`, `--width`, `--height`, `--scroll`, `--delay` | 렌더링 대상·크기·스크롤 |
+| `--search=<검색어>` | 파일 정리·검사 화면 검색 상태로 렌더 |
+| `--theme=dark\|light`, `--font-scale=normal\|large\|xlarge` | 테마·글자 크기 강제 |
+| `--assume-standard-user` | 비관리자 화면으로 렌더 (실제 권한은 그대로) |
+| `--render-dialog=<kind>` | 다이얼로그 렌더 (`confirm`, `share-diagnostics`, `duplicates`, `restart-details` 등) |
+| `--self-test[=파일]` | 엔진 자가 점검 (9단계 적용·확인·복원) |
+| `--run-tool=dns\|store\|reset-definitions` | DNS·Store 캐시, 정의 초기화 실행 |
+| `--run-repair=sfc\|dism` | 시스템 파일 복구 실행 (5~30분) |
+| `--share-diagnostics` | 네트워크 공유 진단 실행 |
+| `--run-duplicates=<폴더>` | 중복 파일 스캔 (`--min-mb`, `--output` 함께 사용) |
+
 ## 라이선스
 
 MIT License — Copyright (c) 2026 kjg819. 자세한 내용은 [`LICENSE`](LICENSE)를 참고합니다.

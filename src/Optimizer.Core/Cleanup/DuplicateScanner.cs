@@ -43,8 +43,7 @@ public sealed class DuplicateScanner
         "$WinREAgent",
         "Config.Msi",
         "$SysReset",
-        "Recovery",
-        "Windows"
+        "Recovery"
     };
 
     private static readonly EnumerationOptions Enumeration = new()
@@ -283,15 +282,24 @@ public sealed class DuplicateScanner
                 FileShare.ReadWrite | FileShare.Delete, 1024 * 1024, FileOptions.SequentialScan);
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
-            var buffer = new byte[1024 * 1024];
-            int read;
+            // 파일마다 1MB를 새로 할당하면 LOH 압박이 생긴다. 풀에서 빌려 쓰고 돌려준다.
+            var buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(1024 * 1024);
 
-            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                hash.AppendData(buffer, 0, read);
-                counters.AddBytes(read);
-                counters.Report(path);
+                int read;
+
+                while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    hash.AppendData(buffer, 0, read);
+                    counters.AddBytes(read);
+                    counters.Report(path);
+                }
+            }
+            finally
+            {
+                System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
             }
 
             return Convert.ToHexString(hash.GetHashAndReset());
@@ -319,10 +327,12 @@ public sealed class DuplicateScanner
             return false;
         }
 
-        return string.Equals(directory.TrimEnd(Path.DirectorySeparatorChar), windowsRoot,
-                   StringComparison.OrdinalIgnoreCase) ||
-               directory.StartsWith(windowsRoot + Path.DirectorySeparatorChar,
-                   StringComparison.OrdinalIgnoreCase);
+        // 이름이 아니라 실제 Windows 경로만 제외한다.
+        // (D:\Games\Windows 같은 일반 폴더는 검색해야 한다)
+        var trimmed = directory.TrimEnd(Path.DirectorySeparatorChar);
+
+        return string.Equals(trimmed, windowsRoot, StringComparison.OrdinalIgnoreCase) ||
+               trimmed.StartsWith(windowsRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>여러 스레드가 공유하는 카운터·진행률.</summary>
@@ -351,10 +361,22 @@ public sealed class DuplicateScanner
         public void AddHashed() => Interlocked.Increment(ref _hashed);
         public void AddBytes(int count) => Interlocked.Add(ref _bytes, count);
 
-        /// <summary>파일 수를 세고, 상한을 넘었으면 true.</summary>
-        public bool AddFile() =>
-            Interlocked.Increment(ref _files) > MaxFiles &&
-            Interlocked.Exchange(ref _truncated, 1) == 0;
+        /// <summary>파일 수를 세고, 상한을 넘었으면 true. 한 번 넘으면 계속 true.</summary>
+        public bool AddFile()
+        {
+            if (Truncated)
+            {
+                return true;
+            }
+
+            if (Interlocked.Increment(ref _files) <= MaxFiles)
+            {
+                return false;
+            }
+
+            Interlocked.Exchange(ref _truncated, 1);
+            return true;
+        }
 
         public void Report(string currentPath, bool force = false)
         {

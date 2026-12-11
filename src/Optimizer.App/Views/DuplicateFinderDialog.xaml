@@ -131,7 +131,7 @@
                                                 Click="OpenFolder_Click" />
                                     </Grid>
 
-                                    <ItemsControl ItemsSource="{Binding Paths}" Margin="0,4,0,0">
+                                    <ItemsControl ItemsSource="{Binding DisplayPaths}" Margin="0,4,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding}" Style="{StaticResource Muted}"
@@ -141,6 +141,20 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+
+                                    <TextBlock Text="{Binding MorePathsText}"
+                                               FontSize="{DynamicResource FontSize10_5}" Margin="0,3,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasMorePaths}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
