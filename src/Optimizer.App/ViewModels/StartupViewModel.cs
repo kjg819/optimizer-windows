@@ -10,9 +10,9 @@ using Optimizer.Infrastructure;
 
 namespace Optimizer.ViewModels;
 
-public sealed class StartupViewModel : ObservableObject
+public sealed class StartupViewModel : ObservableObject, IRunningWorkSource
 {
-    private readonly StartupManager _manager = new();
+    private readonly IStartupManager _manager;
     private bool _isBusy;
     private bool _activated;
     private string _stateFilter = "All";
@@ -20,8 +20,13 @@ public sealed class StartupViewModel : ObservableObject
     private string _searchText = string.Empty;
     private string _statusMessage = "시작프로그램 목록을 불러오는 중…";
 
-    public StartupViewModel()
+    public StartupViewModel() : this(new StartupManager())
     {
+    }
+
+    internal StartupViewModel(IStartupManager manager)
+    {
+        _manager = manager;
         Items = new ObservableCollection<StartupItemViewModel>();
 
         ItemsView = CollectionViewSource.GetDefaultView(Items);

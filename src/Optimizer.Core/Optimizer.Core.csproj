@@ -16,4 +16,8 @@
     <EmbeddedResource Include="Cleanup\Definitions\cleanup.schema.json" LogicalName="Optimizer.Cleanup.Definitions.cleanup.schema.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Optimizer.Core.Tests" />
+  </ItemGroup>
+
 </Project>

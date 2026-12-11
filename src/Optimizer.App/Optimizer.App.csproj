@@ -14,10 +14,17 @@
     <Product>Optimizer</Product>
     <Company>Optimizer</Company>
     <NeutralLanguage>ko-KR</NeutralLanguage>
+    <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Optimizer.Core\Optimizer.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Optimizer.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>

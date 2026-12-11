@@ -144,20 +144,7 @@ public sealed partial class PowerSettingTweak : ITweak
             return Task.FromResult(TweakResult.Skipped(Id, "복원할 기록이 없습니다."));
         }
 
-        var parts = entry.OriginalValue.Split(';');
-
-        // 새 기록: "계획 GUID;AC;DC", 예전 기록: "AC;DC".
-        var scheme = SchemeCurrent;
-        var index = 0;
-        if (parts.Length >= 3 &&
-            (Guid.TryParse(parts[0], out _) ||
-             string.Equals(parts[0], SchemeCurrent, StringComparison.OrdinalIgnoreCase)))
-        {
-            scheme = parts[0];
-            index = 1;
-        }
-
-        if (!uint.TryParse(parts[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out var ac))
+        if (!TryParseOriginalValue(entry.OriginalValue, out var scheme, out var ac, out var dc))
         {
             return Task.FromResult(TweakResult.Failed(Id, "저장된 원래 값을 해석하지 못했습니다."));
         }
@@ -166,11 +153,10 @@ public sealed partial class PowerSettingTweak : ITweak
             $"/setacvalueindex {scheme} {_subgroup} {_setting} {ac}");
 
         ProcessOutput? setDc = null;
-        if (parts.Length > index + 1 &&
-            uint.TryParse(parts[index + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var dc))
+        if (dc is { } dcValue)
         {
             setDc = ProcessRunner.RunOem("powercfg.exe",
-                $"/setdcvalueindex {scheme} {_subgroup} {_setting} {dc}");
+                $"/setdcvalueindex {scheme} {_subgroup} {_setting} {dcValue}");
         }
 
         // 복원할 때는 활성 계획을 바꾸지 않는다. 기록된 계획의 값만 되돌린다.
@@ -186,8 +172,48 @@ public sealed partial class PowerSettingTweak : ITweak
         return Task.FromResult(TweakResult.Success(Id, "원래 전원 설정 값으로 되돌렸습니다."));
     }
 
-    private (uint? Ac, uint? Dc) ReadCurrent()
+    /// <summary>저장된 원래 값("계획 GUID;AC;DC" 또는 예전 "AC;DC")을 해석한다.</summary>
+    internal static bool TryParseOriginalValue(
+        string? raw,
+        out string scheme,
+        out uint ac,
+        out uint? dc)
     {
+        scheme = SchemeCurrent;
+        ac = 0;
+        dc = null;
+
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return false;
+        }
+
+        var parts = raw.Split(';');
+        var index = 0;
+
+        if (parts.Length >= 3 &&
+            (Guid.TryParse(parts[0], out _) ||
+             string.Equals(parts[0], SchemeCurrent, StringComparison.OrdinalIgnoreCase)))
+        {
+            scheme = parts[0];
+            index = 1;
+        }
+
+        if (!uint.TryParse(parts[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out ac))
+        {
+            return false;
+        }
+
+        if (parts.Length > index + 1 &&
+            uint.TryParse(parts[index + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedDc))
+        {
+            dc = parsedDc;
+        }
+
+        return true;
+    }
+
+    private (uint? Ac, uint? Dc) ReadCurrent()    {
         var result = ProcessRunner.RunOem("powercfg.exe",
             $"/query {SchemeCurrent} {_subgroup} {_setting}", 8000);
 

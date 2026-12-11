@@ -177,6 +177,50 @@ public sealed class JournalStoreTests
     }
 
     [Fact]
+    public void ConcurrentRecordAndSave_KeepsAllEntries()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "optimizer-journal-" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            var store = new JournalStore(directory);
+
+            Parallel.For(0, 100, i =>
+            {
+                store.Record(new JournalEntry
+                {
+                    TweakId = $"test.{i}",
+                    Adapter = "registry",
+                    Target = $@"HKCU\Test\{i}",
+                    OriginalValue = "1"
+                });
+
+                if (i % 10 == 0)
+                {
+                    store.Save();
+                }
+            });
+
+            Assert.True(store.Save());
+
+            var reloaded = new JournalStore(directory);
+            Assert.Equal(100, reloaded.Count);
+            Assert.Equal(100, reloaded.Entries.Select(e => e.Key).Distinct().Count());
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch
+            {
+                // 무시
+            }
+        }
+    }
+
+    [Fact]
     public void Shared_ReturnsSameInstance()
     {
         Assert.Same(JournalStore.Shared, JournalStore.Shared);

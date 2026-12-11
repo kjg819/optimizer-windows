@@ -117,6 +117,36 @@ public sealed class RegistryTweakTests : IDisposable
         Assert.Empty(array);
     }
 
+    [Fact]
+    public async Task FromJournalEntry_RestoresOriginalValue()
+    {
+        WriteValue(5);
+
+        var journal = new JournalStore(_journalDir);
+        var entry = new JournalEntry
+        {
+            TweakId = "test.registry",
+            Adapter = "registry",
+            Target = $@"HKCU\{_keyPath}\Value",
+            ExistedBefore = true,
+            ValueType = "REG_DWORD",
+            OriginalValue = "5"
+        };
+        journal.Record(entry);
+
+        WriteValue(0);
+        Assert.Equal(0, ReadValue());
+
+        var tweak = RegistryTweak.FromJournalEntry(entry);
+        Assert.NotNull(tweak);
+
+        var result = await tweak!.RevertAsync(new TweakContext(journal));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(5, ReadValue());
+        Assert.Empty(journal.Entries);
+    }
+
     private object? ReadValue()
     {
         using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);

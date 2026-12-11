@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Windows;
 using System.Windows.Input;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Infrastructure;
@@ -12,19 +13,13 @@ public sealed class MainViewModel : ObservableObject
     private NavItem _selectedNav;
     private object? _currentView;
 
-    public MainViewModel()
+    public MainViewModel() : this(CreateDefaultNavItems())
     {
-        NavItems = new List<NavItem>
-        {
-            new("dashboard", "대시보드", () => new DashboardView(new DashboardViewModel())),
-            new("optimize", "성능 최적화", () => new OptimizeView()),
-            new("cleanup", "파일 정리", () => new CleanupView()),
-            new("startup", "시작프로그램", () => new StartupView()),
-            new("personalize", "Windows 설정", () => new PersonalizeView()),
-            new("checks", "시스템 검사", () => new ChecksView()),
-            new("restore", "복원 지점", () => new RestorePointView())
-        };
+    }
 
+    internal MainViewModel(IReadOnlyList<NavItem> navItems)
+    {
+        NavItems = navItems;
         _selectedNav = NavItems[0];
         _currentView = Resolve(_selectedNav);
 
@@ -38,6 +33,17 @@ public sealed class MainViewModel : ObservableObject
 
         ElevateCommand = new RelayCommand(Elevate);
     }
+
+    private static IReadOnlyList<NavItem> CreateDefaultNavItems() => new List<NavItem>
+    {
+        new("dashboard", "대시보드", () => new DashboardView(new DashboardViewModel())),
+        new("optimize", "성능 최적화", () => new OptimizeView()),
+        new("cleanup", "파일 정리", () => new CleanupView()),
+        new("startup", "시작프로그램", () => new StartupView()),
+        new("personalize", "Windows 설정", () => new PersonalizeView()),
+        new("checks", "시스템 검사", () => new ChecksView()),
+        new("restore", "복원 지점", () => new RestorePointView())
+    };
 
     public IReadOnlyList<NavItem> NavItems { get; }
 
@@ -70,16 +76,10 @@ public sealed class MainViewModel : ObservableObject
     public bool IsElevated => AdminGuard.IsElevated;
 
     /// <summary>화면을 옮겨 다녀도 진행 중인 작업이 있으면 닫기 전에 확인한다.</summary>
-    public bool HasRunningWork => _viewCache.Values.Any(view => view switch
-    {
-        OptimizeView { DataContext: OptimizeViewModel optimize } => optimize.IsBusy,
-        CleanupView { DataContext: CleanupViewModel cleanup } => cleanup.IsBusy,
-        ChecksView { DataContext: ChecksViewModel checks } => checks.IsBusy,
-        StartupView { DataContext: StartupViewModel startup } => startup.IsBusy,
-        PersonalizeView { DataContext: PersonalizeViewModel personalize } => personalize.IsBusy,
-        RestorePointView { DataContext: RestorePointViewModel restore } => restore.IsBusy,
-        _ => false
-    });
+    public bool HasRunningWork => HasRunningWorkIn(_viewCache.Values);
+
+    internal static bool HasRunningWorkIn(IEnumerable<object> views) =>
+        views.Any(view => view is FrameworkElement { DataContext: IRunningWorkSource { IsBusy: true } });
 
     public bool NeedsElevation => !IsElevated;
 

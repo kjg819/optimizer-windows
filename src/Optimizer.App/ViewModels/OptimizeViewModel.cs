@@ -12,7 +12,7 @@ using Optimizer.Views;
 
 namespace Optimizer.ViewModels;
 
-public sealed class OptimizeViewModel : ObservableObject
+public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
 {
     private sealed class TweakSortComparer : System.Collections.IComparer
     {

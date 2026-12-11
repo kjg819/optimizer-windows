@@ -8,19 +8,24 @@ using Optimizer.Infrastructure;
 
 namespace Optimizer.ViewModels;
 
-public sealed class PersonalizeViewModel : ObservableObject
+public sealed class PersonalizeViewModel : ObservableObject, IRunningWorkSource
 {
-    private readonly JournalStore _journal = JournalStore.Shared;
+    private readonly JournalStore _journal;
     private readonly TweakContext _context;
     private readonly IReadOnlyList<ITweak> _settings;
     private bool _isBusy;
     private bool _initialized;
     private string _statusMessage = "항목 상태를 확인하는 중…";
 
-    public PersonalizeViewModel()
+    public PersonalizeViewModel() : this(SettingsCatalog.CreateAll(), JournalStore.Shared)
     {
+    }
+
+    internal PersonalizeViewModel(IReadOnlyList<ITweak> settings, JournalStore journal)
+    {
+        _journal = journal;
         _context = new TweakContext(_journal);
-        _settings = SettingsCatalog.CreateAll();
+        _settings = settings;
         Items = new ObservableCollection<TweakItemViewModel>(
             _settings
                 .Where(t => !SettingsCatalog.HiddenIds.Contains(t.Id))
@@ -28,7 +33,7 @@ public sealed class PersonalizeViewModel : ObservableObject
 
         RefreshCommand = new AsyncRelayCommand(() => RefreshStatesAsync(true), () => !IsBusy);
         ToggleCommand = new AsyncRelayCommand<TweakItemViewModel>(ToggleAsync, item => item.CanToggle && !IsBusy);
-        ResetAllCommand = new AsyncRelayCommand(ResetAllAsync, () => !IsBusy);
+        ResetAllCommand = new AsyncRelayCommand(() => ResetAllAsync(), () => !IsBusy);
     }
 
     public ObservableCollection<TweakItemViewModel> Items { get; }
@@ -137,17 +142,22 @@ public sealed class PersonalizeViewModel : ObservableObject
         }
     }
 
-    private async Task ResetAllAsync()
-    {
-        var confirm = System.Windows.MessageBox.Show(
-            "모든 Windows 설정 항목을 Windows 기본값으로 되돌립니다.\n이 앱으로 바꾼 값은 기록된 원래 값으로 복원됩니다.\n\n계속할까요?",
-            "Windows 기본값으로 초기화",
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.No);
+    public async Task ResetAllAsync() => await ResetAllAsync(confirm: true);
 
-        if (confirm != System.Windows.MessageBoxResult.Yes)
+    internal async Task ResetAllAsync(bool confirm)
+    {
+        if (confirm)
         {
-            return;
+            var answer = System.Windows.MessageBox.Show(
+                "모든 Windows 설정 항목을 Windows 기본값으로 되돌립니다.\n이 앱으로 바꾼 값은 기록된 원래 값으로 복원됩니다.\n\n계속할까요?",
+                "Windows 기본값으로 초기화",
+                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
+                System.Windows.MessageBoxResult.No);
+
+            if (answer != System.Windows.MessageBoxResult.Yes)
+            {
+                return;
+            }
         }
 
         IsBusy = true;

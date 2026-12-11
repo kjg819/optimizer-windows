@@ -3,11 +3,19 @@ using Optimizer.Core.Infrastructure;
 
 namespace Optimizer.Core.Startup;
 
+/// <summary>시작프로그램 조회·전환을 테스트에서 대체할 수 있는 최소 인터페이스.</summary>
+public interface IStartupManager
+{
+    IReadOnlyList<StartupEntry> GetEntries();
+
+    (bool Success, string Message) SetEnabled(StartupEntry entry, bool enabled);
+}
+
 /// <summary>
 /// 시작프로그램 조회와 사용/사용 안 함 전환.
 /// 항목을 삭제하지 않고 Explorer\StartupApproved 값만 바꾼다 (작업 관리자와 동일한 방식).
 /// </summary>
-public sealed class StartupManager
+public sealed class StartupManager : IStartupManager
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ApprovedRoot = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";

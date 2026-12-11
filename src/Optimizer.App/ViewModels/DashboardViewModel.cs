@@ -17,8 +17,8 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private readonly SystemMonitor _monitor = new();
     private readonly NetworkSpeedMonitor _network = new();
     private readonly CrashAnalyzer _crashAnalyzer = new();
-    private readonly JournalStore _journal = JournalStore.Shared;
-    private readonly int _totalTweaks = TweakCatalog.CreateAll().Count;
+    private readonly JournalStore _journal;
+    private readonly int _totalTweaks;
     private readonly DispatcherTimer _timer;
     private readonly List<double> _cpuHistory = new(HistoryLength);
     private readonly SystemProfile _profile = SystemInfoProvider.Read();
@@ -50,8 +50,14 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private bool _crashBusy;
     private bool _isVisible;
 
-    public DashboardViewModel()
+    public DashboardViewModel() : this(JournalStore.Shared)
     {
+    }
+
+    internal DashboardViewModel(JournalStore journal, bool initialize = true)
+    {
+        _journal = journal;
+        _totalTweaks = TweakCatalog.CreateAll().Count;
         _timer = new DispatcherTimer(DispatcherPriority.Background)
         {
             Interval = TimeSpan.FromSeconds(1)
@@ -62,6 +68,11 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         _journalWarning = _journal.LoadFailed
             ? "저널 파일이 손상되어 복원 기록을 읽지 못했습니다. 손상된 파일은 journal.json.corrupt 로 보관했습니다. 이후에 적용한 항목만 복원할 수 있습니다."
             : null;
+
+        if (!initialize)
+        {
+            return;
+        }
 
         RefreshMaintenance();
         Refresh();

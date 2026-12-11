@@ -11,9 +11,10 @@ using Optimizer.Views;
 namespace Optimizer.ViewModels;
 
 /// <summary>시스템 복원 지점 생성·조회·삭제.</summary>
-public sealed class RestorePointViewModel : ObservableObject
+public sealed class RestorePointViewModel : ObservableObject, IRunningWorkSource
 {
-    private readonly JournalStore _journal = JournalStore.Shared;
+    private readonly IRestorePointService _service;
+    private readonly JournalStore _journal;
     private readonly TweakContext _context;
     private readonly IReadOnlyDictionary<string, ITweak> _tweaks;
     private readonly IReadOnlyDictionary<string, string> _checkTitles;
@@ -26,8 +27,14 @@ public sealed class RestorePointViewModel : ObservableObject
     private bool _isDisabled;
     private RestorePointInfo? _selected;
 
-    public RestorePointViewModel()
+    public RestorePointViewModel() : this(new RestorePointServiceAdapter(), JournalStore.Shared)
     {
+    }
+
+    internal RestorePointViewModel(IRestorePointService service, JournalStore journal)
+    {
+        _service = service;
+        _journal = journal;
         _context = new TweakContext(_journal);
         _tweaks = TweakCatalog.CreateAll().ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
         _checkTitles = SystemCheckCatalog.CreateAll()
@@ -244,7 +251,7 @@ public sealed class RestorePointViewModel : ObservableObject
 
         try
         {
-            var result = await RestorePointService.ListAsync();
+            var result = await _service.ListAsync();
 
             Points.Clear();
             foreach (var point in result.Points)
@@ -294,7 +301,7 @@ public sealed class RestorePointViewModel : ObservableObject
         try
         {
             StatusMessage = "복원 지점을 만드는 중… (수십 초 걸릴 수 있습니다)";
-            var (success, message) = await RestorePointService.TryCreateAsync(name);
+            var (success, message) = await _service.TryCreateAsync(name);
             StatusMessage = message;
 
             if (success)
@@ -332,7 +339,7 @@ public sealed class RestorePointViewModel : ObservableObject
         try
         {
             StatusMessage = "복원 지점을 삭제하는 중…";
-            var (success, message) = await RestorePointService.DeleteAllAsync();
+            var (success, message) = await _service.DeleteAllAsync();
             StatusMessage = message;
 
             if (success)
@@ -357,7 +364,7 @@ public sealed class RestorePointViewModel : ObservableObject
 
         try
         {
-            var (success, message) = await RestorePointService.EnableAsync();
+            var (success, message) = await _service.EnableAsync();
             StatusMessage = message;
 
             if (success)

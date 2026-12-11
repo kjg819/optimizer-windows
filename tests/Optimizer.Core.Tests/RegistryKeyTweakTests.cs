@@ -125,6 +125,28 @@ public sealed class RegistryKeyTweakTests : IDisposable
         Assert.Empty(context.Journal.Entries);
     }
 
+    [Fact]
+    public async Task ShellTweak_RestoresNestedSubKeys()
+    {
+        var verbPath = $@"{ShellRoot}\Dir\shell\OptimizerTestVerb";
+
+        using (var baseKey = CreateBaseKey())
+        using (var key = baseKey.CreateSubKey(verbPath, writable: true))
+        using (var nested = key!.CreateSubKey("Nested", writable: true))
+        {
+            nested!.SetValue("Keep", "yes", RegistryValueKind.String);
+        }
+
+        var tweak = CreateShellTweak();
+        var context = new TweakContext(new JournalStore(_journalDir));
+
+        Assert.True((await tweak.ApplyAsync(context)).IsSuccess);
+        Assert.True((await tweak.RevertAsync(context)).IsSuccess);
+
+        Assert.Equal("yes", ReadValue(verbPath + @"\Nested", "Keep"));
+        Assert.Empty(context.Journal.Entries);
+    }
+
     private static string? ReadValue(string path, string name)
     {
         using var key = OpenSubKey(path);

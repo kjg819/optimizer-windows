@@ -12,7 +12,7 @@ using Optimizer.Views;
 
 namespace Optimizer.ViewModels;
 
-public sealed class CleanupViewModel : ObservableObject
+public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
 {
     private readonly CleanupEngine _engine = new();
     private readonly LoadedCleanupDefinitions _definitions = CleanupDefinitions.Current;

@@ -13,7 +13,7 @@ using Optimizer.Views;
 
 namespace Optimizer.ViewModels;
 
-public sealed class ChecksViewModel : ObservableObject
+public sealed class ChecksViewModel : ObservableObject, IRunningWorkSource
 {
     private readonly List<CheckItemViewModel> _items;
     private readonly JournalStore _journal = JournalStore.Shared;
