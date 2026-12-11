@@ -36,6 +36,7 @@
 - 시스템(`lsass`·`svchost`·`explorer`·`dwm` 등), 보안(Defender), 안티치트(Vanguard·Easy Anti-Cheat·BattlEye), Store 앱(`WindowsApps`)은 **목록에서 제외**합니다.
 - 종료는 **개별 확인 창**을 거칩니다. (기본 `취소`)
 - **일괄 종료 버튼은 없습니다.** 되돌릴 수 없는 동작이라 저널에 기록하지 않습니다.
+- Optimizer 자신은 목록에서 제외합니다.
 - 새로 고침으로 목록을 다시 읽습니다.
 
 ### 왜 일괄 종료를 넣지 않았나
@@ -73,6 +74,6 @@
 
 ## 파일
 
-- 릴리스 자산: `Optimizer-v1.9.0.exe` (72,913,052 bytes / 69.5 MB)
-- SHA256: `4F00C590BE8E08627F40AD36C392DE25DAA1BDCCDBE41B9C625B3BFF36295987`
-- 빌드 기준 커밋: `119232b`
+- 릴리스 자산: `Optimizer-v1.9.0.exe` (72,913,083 bytes / 69.5 MB)
+- SHA256: `3873A6038EFEBE0644AD0F9A5803132F1DAE1AE3BA64EB3DFD2BA826562BA12D`
+- 빌드 기준 커밋: `94e19da`
