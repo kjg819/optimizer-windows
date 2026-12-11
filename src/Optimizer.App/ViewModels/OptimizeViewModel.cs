@@ -24,7 +24,14 @@ public sealed class OptimizeViewModel : ObservableObject
             }
 
             var category = left.CategoryOrder.CompareTo(right.CategoryOrder);
-            return category != 0 ? category : left.SortIndex.CompareTo(right.SortIndex);
+            if (category != 0)
+            {
+                return category;
+            }
+
+            // 같은 카테고리 안에서는 권장 → 주의 → 위험 순으로 보여준다.
+            var risk = left.Risk.CompareTo(right.Risk);
+            return risk != 0 ? risk : left.SortIndex.CompareTo(right.SortIndex);
         }
     }
 

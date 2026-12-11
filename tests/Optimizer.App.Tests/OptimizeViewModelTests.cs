@@ -72,4 +72,21 @@ public sealed class OptimizeViewModelTests
             Assert.Equal(0, vm.AppliedCount);
         });
     }
+
+    [Fact]
+    public void Items_AreSortedByRiskWithinCategory()
+    {
+        StaRunner.Run(() =>
+        {
+            var vm = new OptimizeViewModel();
+            var items = vm.ItemsView.Cast<TweakItemViewModel>().ToList();
+
+            foreach (var group in items.GroupBy(item => item.CategoryLabel))
+            {
+                var risks = group.Select(item => item.Risk).ToList();
+                Assert.True(risks.SequenceEqual(risks.OrderBy(risk => risk)),
+                    $"{group.Key} 카테고리가 권장 → 주의 → 위험 순이 아닙니다.");
+            }
+        });
+    }
 }
