@@ -512,6 +512,25 @@ public partial class App : Application
         {
             dialog = new ShortcutsDialog();
         }
+        else if (string.Equals(kind, "restart-details", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new RestartDetailsDialog(new[]
+            {
+                new RestartDetailRow("마우스 가속 끄기", "재시작 후 적용"),
+                new RestartDetailRow("전원 계획: 최고 성능", "재부팅 후 적용")
+            });
+        }
+        else if (string.Equals(kind, "restart-confirm", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new ConfirmDialog(
+                "시스템 재시작",
+                "재시작하면 실행 중인 프로그램이 모두 닫힙니다.\n" +
+                "저장하지 않은 작업이 없는지 확인하세요.\n\n" +
+                "재시작이 필요한 항목: 2개",
+                "10초 뒤 자동으로 재시작합니다. 취소하려면 창이 닫히기 전에 'shutdown /a'를 실행하세요.",
+                danger: true,
+                yesText: "지금 재시작");
+        }
         else if (string.Equals(kind, "confirm", StringComparison.OrdinalIgnoreCase))
         {
             dialog = new ConfirmDialog(

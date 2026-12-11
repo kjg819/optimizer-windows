@@ -87,7 +87,6 @@ public sealed class OptimizeViewModel : ObservableObject
         FilterCommand = new RelayCommand<string>(SetFilter);
         ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty);
         RestartCommand = new RelayCommand(RestartComputer);
-        LogoffCommand = new RelayCommand(LogoffComputer);
         RestartExplorerCommand = new AsyncRelayCommand(RestartExplorerAsync);
         DismissRestartCommand = new RelayCommand(DismissRestartSummary);
     }
@@ -196,13 +195,25 @@ public sealed class OptimizeViewModel : ObservableObject
 
     public bool ShowRestartSummary => _showRestartSummary;
 
-    public bool RestartAfterApply => _showRestartSummary && RebootNeededCount > 0;
-
-    public bool LogoffAfterApply => _showRestartSummary && LogoffNeededCount > 0;
+    public bool RestartAfterApply => _showRestartSummary && RestartNeededCount > 0;
 
     public bool ExplorerAfterApply => _showRestartSummary && ExplorerNeededCount > 0;
 
     public string RestartSummary => _restartSummary;
+
+    /// <summary>재시작이 필요한 항목 = 즉시 재부팅(Boot) + 세션 재시작(Logoff).</summary>
+    public int RestartNeededCount => RebootNeededCount + LogoffNeededCount;
+
+    /// <summary>자세히 보기에 표시할 항목.</summary>
+    public IReadOnlyList<RestartDetailRow> RestartDetails => Items
+        .Where(i => i.IsApplied && i.Restart is TweakRestart.Boot or TweakRestart.Logoff &&
+                    (_appliedThisSession.Contains(i.Tweak.Id) || AppliedAfterBoot(i.Tweak.Id)))
+        .Select(i => new RestartDetailRow(
+            i.Title,
+            i.Restart == TweakRestart.Boot ? "재부팅 후 적용" : "재시작 후 적용"))
+        .ToList();
+
+    public bool HasRestartDetails => RestartDetails.Count > 0;
 
     public int RebootNeededCount => Items.Count(i =>
         i.IsApplied && i.Restart == TweakRestart.Boot &&
@@ -235,8 +246,6 @@ public sealed class OptimizeViewModel : ObservableObject
     public ICommand ClearSearchCommand { get; }
 
     public ICommand RestartCommand { get; }
-
-    public ICommand LogoffCommand { get; }
 
     public ICommand RestartExplorerCommand { get; }
 
@@ -309,14 +318,12 @@ public sealed class OptimizeViewModel : ObservableObject
 
     private void UpdateRestartSummary()
     {
-        var reboot = RebootNeededCount;
-        var logoff = LogoffNeededCount;
+        var restart = RestartNeededCount;
         var explorer = ExplorerNeededCount;
         var shutdown = ShutdownNeededCount;
 
         var parts = new List<string>();
-        if (reboot > 0) parts.Add($"재부팅 필요 {reboot}개");
-        if (logoff > 0) parts.Add($"로그오프 필요 {logoff}개");
+        if (restart > 0) parts.Add($"시스템 재시작 필요 {restart}개");
         if (explorer > 0) parts.Add($"탐색기 재시작 필요 {explorer}개");
         if (shutdown > 0) parts.Add($"다음 종료 후 적용 {shutdown}개");
 
@@ -325,9 +332,11 @@ public sealed class OptimizeViewModel : ObservableObject
 
         OnPropertyChanged(nameof(ShowRestartSummary));
         OnPropertyChanged(nameof(RestartAfterApply));
-        OnPropertyChanged(nameof(LogoffAfterApply));
         OnPropertyChanged(nameof(ExplorerAfterApply));
         OnPropertyChanged(nameof(RestartSummary));
+        OnPropertyChanged(nameof(RestartNeededCount));
+        OnPropertyChanged(nameof(RestartDetails));
+        OnPropertyChanged(nameof(HasRestartDetails));
         OnPropertyChanged(nameof(RebootNeededCount));
         OnPropertyChanged(nameof(LogoffNeededCount));
         OnPropertyChanged(nameof(ExplorerNeededCount));
@@ -339,18 +348,18 @@ public sealed class OptimizeViewModel : ObservableObject
         _showRestartSummary = false;
         OnPropertyChanged(nameof(ShowRestartSummary));
         OnPropertyChanged(nameof(RestartAfterApply));
-        OnPropertyChanged(nameof(LogoffAfterApply));
         OnPropertyChanged(nameof(ExplorerAfterApply));
     }
 
     private void RestartComputer()
     {
         var confirm = ConfirmSafe(
-            "재부팅",
-            "재부팅하면 실행 중인 프로그램이 닫힙니다.\n저장하지 않은 작업이 없는지 확인하세요.",
-            null,
+            "시스템 재시작",
+            $"재시작하면 실행 중인 프로그램이 모두 닫힙니다.\n" +
+            $"저장하지 않은 작업이 없는지 확인하세요.\n\n재시작이 필요한 항목: {RestartNeededCount}개",
+            "10초 뒤 자동으로 재시작합니다. 취소하려면 창이 닫히기 전에 'shutdown /a'를 실행하세요.",
             danger: true,
-            yesText: "재부팅");
+            yesText: "지금 재시작");
 
         if (!confirm)
         {
@@ -361,49 +370,18 @@ public sealed class OptimizeViewModel : ObservableObject
         {
             Process.Start(new ProcessStartInfo(
                 "shutdown.exe",
-                "/r /t 10 /c \"Optimizer: 설정 적용을 위해 재부팅합니다.\"")
+                "/r /t 10 /c \"Optimizer: 설정 적용을 위해 재시작합니다.\"")
             {
                 CreateNoWindow = true,
                 UseShellExecute = false
             });
 
-            StatusMessage = "10초 후 재부팅합니다. 취소하려면 'shutdown /a'를 실행하세요.";
+            StatusMessage = "10초 후 재시작합니다. 취소하려면 'shutdown /a'를 실행하세요.";
         }
         catch (Exception ex)
         {
-            Log.Error("재부팅 예약 실패", ex);
-            StatusMessage = $"재부팅을 예약하지 못했습니다: {ex.Message}";
-        }
-    }
-
-    private void LogoffComputer()
-    {
-        var confirm = ConfirmSafe(
-            "로그오프",
-            "로그오프하면 실행 중인 프로그램이 닫힙니다.",
-            null,
-            danger: true,
-            yesText: "로그오프");
-
-        if (!confirm)
-        {
-            return;
-        }
-
-        try
-        {
-            Process.Start(new ProcessStartInfo("shutdown.exe", "/l")
-            {
-                CreateNoWindow = true,
-                UseShellExecute = false
-            });
-
-            StatusMessage = "곧 로그오프합니다.";
-        }
-        catch (Exception ex)
-        {
-            Log.Error("로그오프 실패", ex);
-            StatusMessage = $"로그오프하지 못했습니다: {ex.Message}";
+            Log.Error("재시작 예약 실패", ex);
+            StatusMessage = $"재시작을 예약하지 못했습니다: {ex.Message}";
         }
     }
 
@@ -861,3 +839,6 @@ public sealed class OptimizeViewModel : ObservableObject
         return dialog.ShowDialog() == true;
     }
 }
+
+/// <summary>재시작이 필요한 항목 한 줄.</summary>
+public sealed record RestartDetailRow(string Title, string Action);

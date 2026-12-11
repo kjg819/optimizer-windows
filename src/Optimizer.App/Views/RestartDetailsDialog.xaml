@@ -1,0 +1,73 @@
+<Window x:Class="Optimizer.Views.RestartDetailsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="재시작이 필요한 항목"
+        Width="560"
+        SizeToContent="Height"
+        MaxHeight="560"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="{DynamicResource SurfaceBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10"
+            Background="{DynamicResource SurfaceBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="20,14,14,4" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <TextBlock Text="재시작이 필요한 항목" Style="{StaticResource H2}"
+                           FontSize="{DynamicResource FontSize16}" />
+                <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Width="28" Height="28" Click="Close_Click">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource TitleBarButton}">
+                            <Setter Property="Width" Value="28" />
+                            <Setter Property="Height" Value="28" />
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" Margin="20,4,20,10" VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="RowsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8"
+                                    Padding="12,9" Margin="0,0,0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Title}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" />
+                                    <Border Grid.Column="1" Background="{DynamicResource ChipWarningBg}"
+                                            CornerRadius="6" Padding="8,3" Margin="10,0,0,0">
+                                        <TextBlock Text="{Binding Action}" FontSize="{DynamicResource FontSize11}"
+                                                   Foreground="{DynamicResource WarningBrush}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2" Margin="20,0,20,18">
+                <TextBlock Text="재시작하면 실행 중인 프로그램이 모두 닫힙니다. 저장하지 않은 작업이 없는지 확인하세요."
+                           Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                <Button Content="닫기" HorizontalAlignment="Right" MinWidth="88" Padding="16,7"
+                        Style="{StaticResource PrimaryButton}" IsCancel="True" Click="Close_Click" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

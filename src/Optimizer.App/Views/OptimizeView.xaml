@@ -263,29 +263,32 @@
                     <TextBlock Text="{Binding RestartSummary}" Style="{StaticResource Muted}"
                                Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="520"
                                HorizontalAlignment="Left" />
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Content="지금 재시작" Padding="14,7" Command="{Binding RestartCommand}"
-                            AutomationProperties.AutomationId="RestartNowButton">
+                    <Button Content="자세히 보기" Margin="0,6,0,0" HorizontalAlignment="Left"
+                            Click="OnRestartDetailsClick"
+                            AutomationProperties.AutomationId="RestartDetailsButton">
                         <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                            <Style TargetType="Button" BasedOn="{StaticResource LinkButton}">
+                                <Setter Property="FontSize" Value="{DynamicResource FontSize11_5}" />
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding RestartAfterApply}" Value="True">
+                                    <DataTrigger Binding="{Binding HasRestartDetails}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button Content="지금 로그오프" Margin="8,0,0,0"
-                            Command="{Binding LogoffCommand}">
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="지금 재시작" Padding="14,7" Command="{Binding RestartCommand}"
+                            AutomationProperties.AutomationId="RestartNowButton"
+                            ToolTip="재시작이 필요한 항목을 적용합니다. 다시 한 번 확인합니다.">
                         <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding LogoffAfterApply}" Value="True">
+                                    <DataTrigger Binding="{Binding RestartAfterApply}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>

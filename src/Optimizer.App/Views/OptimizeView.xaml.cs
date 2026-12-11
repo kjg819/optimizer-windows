@@ -28,6 +28,14 @@ public partial class OptimizeView : UserControl
         return Task.FromResult(dialog.ShowDialog() == true);
     }
 
+    private void OnRestartDetailsClick(object sender, RoutedEventArgs e)
+    {
+        new RestartDetailsDialog(_viewModel.RestartDetails)
+        {
+            Owner = Window.GetWindow(this)
+        }.ShowDialog();
+    }
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0)

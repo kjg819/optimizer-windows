@@ -102,7 +102,7 @@ public static class TweakLabels
     public static string Restart(TweakRestart restart) => restart switch
     {
         TweakRestart.Explorer => "탐색기 재시작 후 적용",
-        TweakRestart.Logoff => "로그오프 후 적용",
+        TweakRestart.Logoff => "재시작 후 적용",
         TweakRestart.Shutdown => "다음 종료 후 적용",
         TweakRestart.Boot => "재부팅 후 적용",
         _ => string.Empty
