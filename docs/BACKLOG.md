@@ -404,6 +404,7 @@
 - 결과 파서: 한국어·영어 메시지, 오류 코드(0x…), 재시작 필요(3010)
   - SFC는 UTF-16LE, DISM은 OEM 코드 페이지로 출력 → 각각 맞춰 읽음
 - 테스트 **220개**, VM SFC 실측 75.8초 통과
+- 준비 자산: `artifacts/Optimizer-v1.6.0.exe` (72,882,676 bytes), SHA256 `05618EF2…`, 빌드 커밋 `b6dc92b`
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.6.0.md`](RELEASE-NOTES-v1.6.0.md)
 
 ## v1.5.0 — 편의성 (검색·단축키·테마) (릴리스 완료)
