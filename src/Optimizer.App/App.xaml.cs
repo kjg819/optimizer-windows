@@ -30,6 +30,8 @@ public partial class App : Application
     private const string BackgroundListSwitch = "--background-apps";
     private const string KillProcessSwitch = "--kill-process=";
     private const string NetworkDropSwitch = "--network-drop=";
+    private const string SuspendProcessSwitch = "--suspend-process=";
+    private const string ResumeProcessSwitch = "--resume-process=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -64,11 +66,16 @@ public partial class App : Application
         var isKillRun = !string.IsNullOrWhiteSpace(killPidArg);
         var networkDropArg = GetArgument(e.Args, NetworkDropSwitch);
         var isNetworkDropRun = !string.IsNullOrWhiteSpace(networkDropArg);
+        var suspendPidArg = GetArgument(e.Args, SuspendProcessSwitch);
+        var isSuspendRun = !string.IsNullOrWhiteSpace(suspendPidArg);
+        var resumePidArg = GetArgument(e.Args, ResumeProcessSwitch);
+        var isResumeRun = !string.IsNullOrWhiteSpace(resumePidArg);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
         _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun ||
                         isShareRun || isDuplicateRun || isApplyTweakRun || isGameModeRun ||
-                        isBackgroundListRun || isKillRun || isNetworkDropRun;
+                        isBackgroundListRun || isKillRun || isNetworkDropRun ||
+                        isSuspendRun || isResumeRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -77,7 +84,8 @@ public partial class App : Application
         }
 
         if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun &&
-            !isApplyTweakRun && !isGameModeRun && !isBackgroundListRun && !isKillRun && !isNetworkDropRun)
+            !isApplyTweakRun && !isGameModeRun && !isBackgroundListRun && !isKillRun && !isNetworkDropRun &&
+            !isSuspendRun && !isResumeRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -177,6 +185,18 @@ public partial class App : Application
             return;
         }
 
+        if (isSuspendRun)
+        {
+            RunSuspendProcess(suspendPidArg!, suspend: true);
+            return;
+        }
+
+        if (isResumeRun)
+        {
+            RunSuspendProcess(resumePidArg!, suspend: false);
+            return;
+        }
+
         // 지난 세션이 게임 모드인 채로 끝났으면(크래시 포함) 창을 열기 전에 원래 설정으로 되돌린다.
         // (검증용 --keep-game-mode가 있으면 유지한다)
         if (!HasFlag(e.Args, "--keep-game-mode"))
@@ -193,6 +213,23 @@ public partial class App : Application
             catch (Exception ex)
             {
                 Core.Infrastructure.Log.Warn($"게임 모드 복원 실패: {ex.Message}");
+            }
+
+            // 게임 모드 상태 파일이 없어도 일시중지된 앱이 남아 있으면 재개한다.
+            try
+            {
+                var (resumed, resumeFailed) =
+                    Core.GameMode.GameModeService.ResumePendingProcesses();
+
+                if (resumed > 0 || resumeFailed > 0)
+                {
+                    Core.Infrastructure.Log.Info(
+                        $"이전 세션 일시중지 앱 재개: {resumed}개 (실패 {resumeFailed}개)");
+                }
+            }
+            catch (Exception ex)
+            {
+                Core.Infrastructure.Log.Warn($"일시중지 앱 재개 실패: {ex.Message}");
             }
         }
 
@@ -333,6 +370,37 @@ public partial class App : Application
         WriteToConsole($"리포트: {reportPath}");
 
         Shutdown(result?.Success == true ? 0 : 1);
+    }
+
+    /// <summary>검증용: 지정한 PID를 일시중지하거나 재개한다.</summary>
+    private void RunSuspendProcess(string pidText, bool suspend)
+    {
+        if (!int.TryParse(pidText, out var pid))
+        {
+            WriteToConsole($"PID가 올바르지 않습니다: {pidText}");
+            Shutdown(1);
+            return;
+        }
+
+        string name;
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(pid);
+            name = process.ProcessName;
+        }
+        catch (Exception ex)
+        {
+            WriteToConsole($"프로세스를 찾을 수 없습니다: {ex.Message}");
+            Shutdown(1);
+            return;
+        }
+
+        var (success, message) = suspend
+            ? Core.Processes.ProcessSuspender.TrySuspend(pid, name)
+            : Core.Processes.ProcessSuspender.TryResume(pid, name);
+
+        WriteToConsole(message);
+        Shutdown(success ? 0 : 1);
     }
 
     /// <summary>검증용: 지정 시간 동안 끊김을 측정하고 결과를 출력한다.</summary>
@@ -947,7 +1015,13 @@ public partial class App : Application
         dialog.Top = -32000;
         dialog.ShowInTaskbar = false;
 
-        CaptureWindow(dialog, path, 600);
+        var dialogDelayArg = GetArgument(Environment.GetCommandLineArgs(), "--delay=");
+        var dialogDelay = int.TryParse(dialogDelayArg, out var customDialogDelay) &&
+                          customDialogDelay > 0 && customDialogDelay <= 30000
+            ? customDialogDelay
+            : 600;
+
+        CaptureWindow(dialog, path, dialogDelay);
     }
 
     private void CaptureWindow(Window window, string path, int delayMs)

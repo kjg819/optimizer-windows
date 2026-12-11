@@ -155,7 +155,7 @@
                         </Border>
                     </StackPanel>
 
-                    <TextBlock Text="고성능 전원과 알림 끄기를 켜는 동안만 적용합니다. 끄면 원래 설정으로 되돌립니다."
+                    <TextBlock Text="고성능 전원·알림 끄기를 적용하고, 고른 백그라운드 앱을 일시중지합니다. 끄면 모두 되돌립니다."
                                Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}"
                                Margin="0,4,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding GameModeStatus}" FontSize="{DynamicResource FontSize11_5}"
@@ -176,12 +176,19 @@
                     </TextBlock>
                 </StackPanel>
 
-                <Button Grid.Column="1" Content="{Binding GameModeButtonText}"
-                        Style="{StaticResource PrimaryButton}" Padding="16,8"
-                        VerticalAlignment="Center"
-                        AutomationProperties.AutomationId="GameModeToggleButton"
-                        Command="{Binding ToggleGameModeCommand}"
-                        ToolTip="게임이 끝나면 다시 눌러 원래 설정으로 되돌리세요." />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="일시중지 앱 선택" Style="{StaticResource GhostButton}" Padding="12,8"
+                            Margin="0,0,8,0"
+                            Click="OnSelectPauseAppsClick"
+                            AutomationProperties.AutomationId="GameModePauseAppsButton"
+                            ToolTip="게임 모드를 켜면 일시중지할 백그라운드 앱을 고릅니다. 끄면 다시 재개됩니다." />
+                    <Button Content="{Binding GameModeButtonText}"
+                            Style="{StaticResource PrimaryButton}" Padding="16,8"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="GameModeToggleButton"
+                            Command="{Binding ToggleGameModeCommand}"
+                            ToolTip="게임이 끝나면 다시 눌러 원래 설정으로 되돌리세요." />
+                </StackPanel>
             </Grid>
         </Border>
 

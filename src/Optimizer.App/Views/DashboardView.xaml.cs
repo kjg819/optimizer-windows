@@ -16,6 +16,14 @@ public partial class DashboardView : UserControl
         Unloaded += (_, _) => viewModel.StopLiveUpdates();
     }
 
+    private void OnSelectPauseAppsClick(object sender, RoutedEventArgs e)
+    {
+        new BackgroundAppsDialog
+        {
+            Owner = Window.GetWindow(this)
+        }.ShowDialog();
+    }
+
     private void OnShowCrashEventsClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is DashboardViewModel viewModel)

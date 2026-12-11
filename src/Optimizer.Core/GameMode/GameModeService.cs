@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Journal;
+using Optimizer.Core.Processes;
 using Optimizer.Core.Tweaks;
 
 namespace Optimizer.Core.GameMode;
@@ -124,7 +126,10 @@ public sealed class GameModeService
 
         journal.Save();
 
-        if (applied.Count == 0 && failed.Count == 0)
+        // 사용자가 고른 백그라운드 앱을 일시중지한다. (종료와 달리 끄면 재개 가능)
+        var suspended = SuspendConfiguredApps(ct);
+
+        if (applied.Count == 0 && failed.Count == 0 && suspended.Count == 0)
         {
             TryDeleteSession();
             return new GameModeResult(true,
@@ -132,7 +137,7 @@ public sealed class GameModeService
                 applied, failed);
         }
 
-        if (applied.Count == 0)
+        if (applied.Count == 0 && suspended.Count == 0)
         {
             TryDeleteSession();
             return new GameModeResult(false,
@@ -143,16 +148,49 @@ public sealed class GameModeService
         File.WriteAllText(StatePath,
             new GameModeState(DateTimeOffset.Now, applied).ToJson());
 
-        Log.Info($"게임 모드 켜짐: {string.Join(", ", applied)}" +
-                 (already.Count > 0 ? $" (이미 적용: {string.Join(", ", already)})" : string.Empty));
-
-        var message = $"게임 모드를 켰습니다. ({applied.Count}개 적용";
-        if (already.Count > 0)
+        if (suspended.Count > 0)
         {
-            message += $", {already.Count}개는 이미 적용됨";
+            var store = new GameModeSuspensionStore();
+            var pending = store.Load();
+
+            foreach (var process in suspended)
+            {
+                if (pending.All(item => item.Id != process.Id))
+                {
+                    pending.Add(process);
+                }
+            }
+
+            store.Save(pending);
         }
 
-        message += ")";
+        Log.Info($"게임 모드 켜짐: {string.Join(", ", applied)}" +
+                 (already.Count > 0 ? $" (이미 적용: {string.Join(", ", already)})" : string.Empty) +
+                 (suspended.Count > 0 ? $" · 일시중지: {string.Join(", ", suspended.Select(item => item.Name))}" : string.Empty));
+
+        var parts = new List<string>();
+
+        if (applied.Count > 0)
+        {
+            parts.Add($"{applied.Count}개 적용");
+        }
+
+        if (already.Count > 0)
+        {
+            parts.Add($"{already.Count}개는 이미 적용됨");
+        }
+
+        if (suspended.Count > 0)
+        {
+            parts.Add($"{suspended.Count}개 일시중지");
+        }
+
+        var message = $"게임 모드를 켰습니다. ({string.Join(", ", parts)})";
+
+        if (failed.Count > 0)
+        {
+            message += $" · 설정 {failed.Count}개 실패";
+        }
 
         return new GameModeResult(true, message, applied, failed);
     }
@@ -203,15 +241,153 @@ public sealed class GameModeService
         }
 
         journal.Save();
+
+        // 일시중지했던 앱을 먼저 되살린다. (프로세스가 이미 종료됐으면 조용히 넘어감)
+        var (resumed, resumeFailed) = ResumePendingProcesses();
         TryDeleteSession();
 
-        Log.Info($"게임 모드 꺼짐: 복원 {restored.Count}개, 실패 {failed.Count}개");
+        Log.Info($"게임 모드 꺼짐: 복원 {restored.Count}개, 실패 {failed.Count}개, " +
+                 $"앱 재개 {resumed}개, 재개 실패 {resumeFailed}개");
 
-        return failed.Count == 0
-            ? new GameModeResult(true, "게임 모드를 끄고 원래 설정으로 되돌렸습니다.", restored, failed)
-            : new GameModeResult(false,
-                $"{failed.Count}개 항목을 되돌리지 못했습니다. 앱을 관리자 권한으로 실행한 뒤 다시 시도하세요.",
+        if (failed.Count > 0 || resumeFailed > 0)
+        {
+            var parts = new List<string>();
+            if (failed.Count > 0) parts.Add($"설정 {failed.Count}개");
+            if (resumeFailed > 0) parts.Add($"앱 {resumeFailed}개");
+
+            return new GameModeResult(false,
+                $"일부 항목을 되돌리지 못했습니다 ({string.Join(", ", parts)}). " +
+                "앱을 관리자 권한으로 실행한 뒤 다시 시도하세요.",
                 restored, failed);
+        }
+
+        var message = "게임 모드를 끄고 원래 설정으로 되돌렸습니다.";
+        if (restored.Count > 0 || resumed > 0)
+        {
+            message += $" (설정 {restored.Count}개 복원, 앱 {resumed}개 재개)";
+        }
+
+        return new GameModeResult(true, message, restored, failed);
+    }
+
+    /// <summary>일시중지된 앱을 재개한다. 앱이 비정상 종료된 뒤 다음 실행에서도 호출한다.</summary>
+    public static (int Resumed, int Failed) ResumePendingProcesses()
+    {
+        var store = new GameModeSuspensionStore();
+        var pending = store.Load();
+
+        if (pending.Count == 0)
+        {
+            return (0, 0);
+        }
+
+        var remaining = new List<GameModeSuspendedProcess>();
+        var resumed = 0;
+        var failed = 0;
+
+        foreach (var item in pending)
+        {
+            Process? process = null;
+
+            try
+            {
+                process = Process.GetProcessById(item.Id);
+            }
+            catch (ArgumentException)
+            {
+                // 이미 종료됨 → 재개할 필요 없음
+                continue;
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                remaining.Add(item);
+                Log.Warn($"일시중지 앱 확인 실패({item.Name}, {item.Id}): {ex.Message}");
+                continue;
+            }
+
+            try
+            {
+                if (!string.Equals(
+                        BackgroundProcessService.NormalizeName(process.ProcessName),
+                        BackgroundProcessService.NormalizeName(item.Name),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    // PID가 다른 프로세스에 재사용됨 → 건드리지 않는다.
+                    Log.Warn($"PID {item.Id}가 다른 프로세스에 재사용되어 재개를 건너뜁니다.");
+                    continue;
+                }
+
+                var (success, message) = ProcessSuspender.TryResume(item.Id, process.ProcessName);
+
+                if (success)
+                {
+                    resumed++;
+                }
+                else
+                {
+                    failed++;
+                    remaining.Add(item);
+                    Log.Warn($"일시중지 앱 재개 실패({item.Name}): {message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                remaining.Add(item);
+                Log.Warn($"일시중지 앱 재개 예외({item.Name}): {ex.Message}");
+            }
+            finally
+            {
+                process.Dispose();
+            }
+        }
+
+        store.Save(remaining);
+        return (resumed, failed);
+    }
+
+    private static List<GameModeSuspendedProcess> SuspendConfiguredApps(CancellationToken ct)
+    {
+        var targets = new GameModePauseList().Targets;
+
+        if (targets.Count == 0)
+        {
+            return new List<GameModeSuspendedProcess>();
+        }
+
+        var running = new BackgroundProcessService().List(200);
+        var suspended = new List<GameModeSuspendedProcess>();
+
+        foreach (var target in targets)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var process = running.FirstOrDefault(item =>
+                string.Equals(
+                    BackgroundProcessService.NormalizeName(item.Name),
+                    BackgroundProcessService.NormalizeName(target.Name),
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (process is null)
+            {
+                Log.Info($"게임 모드 일시중지 대상이 실행 중이 아닙니다: {target.Name}");
+                continue;
+            }
+
+            var (success, message) = ProcessSuspender.TrySuspend(process.Id, process.Name);
+
+            if (success)
+            {
+                suspended.Add(new GameModeSuspendedProcess(process.Id, process.Name, process.Path));
+            }
+            else
+            {
+                Log.Warn($"게임 모드 일시중지 실패({target.Name}): {message}");
+            }
+        }
+
+        return suspended;
     }
 
     private GameModeState? ReadState()
