@@ -62,6 +62,7 @@ public sealed class CleanupViewModel : ObservableObject
         ToggleAvailableCommand = new RelayCommand(ToggleAvailableOnly, () => !IsBusy);
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
         OpenDefinitionsCommand = new RelayCommand(OpenDefinitions);
+        ResetDefinitionsCommand = new RelayCommand(ResetDefinitions, () => !IsBusy && HasUserDefinitions);
 
         UpdateAdminAvailability();
         RefreshDriveInfo();
@@ -72,6 +73,9 @@ public sealed class CleanupViewModel : ObservableObject
     public ICollectionView ItemsView { get; }
 
     public string DefinitionsVersionText => $"정의 v{_definitions.Version} · {_definitions.Source}";
+
+    /// <summary>사용자 정의 파일이 있어 '기본 정의로 되돌리기'를 제공할 수 있는지.</summary>
+    public bool HasUserDefinitions => File.Exists(AppPaths.CleanupDefinitions);
 
     public bool HasDefinitionsWarning => _definitions.Warning is not null;
 
@@ -301,6 +305,9 @@ public sealed class CleanupViewModel : ObservableObject
     public ICommand OpenLogFolderCommand { get; }
 
     public ICommand OpenDefinitionsCommand { get; }
+
+    /// <summary>사용자 정의 파일을 백업하고 삭제한다. 다시 시작하면 기본 정의가 적용된다.</summary>
+    public ICommand ResetDefinitionsCommand { get; }
 
     /// <summary>로그 폴더 경로 (실패 사유 확인용).</summary>
     public string LogFolder => AppPaths.Logs;
@@ -773,11 +780,50 @@ public sealed class CleanupViewModel : ObservableObject
         }
     }
 
+    private void ResetDefinitions()
+    {
+        if (!HasUserDefinitions)
+        {
+            return;
+        }
+
+        var confirm = ConfirmSafe(
+            "기본 정의로 되돌리기",
+            "사용자 정의 파일을 백업하고 삭제합니다.\n앱을 다시 시작하면 기본 정의가 적용됩니다.",
+            $"{AppPaths.CleanupDefinitions}{Environment.NewLine}백업: 같은 폴더의 .bak 파일",
+            danger: false,
+            yesText: "되돌리기");
+
+        if (!confirm)
+        {
+            return;
+        }
+
+        try
+        {
+            var backup = CleanupDefinitions.ResetOverride();
+            OnPropertyChanged(nameof(HasUserDefinitions));
+            CommandManager.InvalidateRequerySuggested();
+
+            StatusMessage = backup is null
+                ? "사용자 정의 파일이 없습니다."
+                : $"기본 정의로 되돌렸습니다. 백업: {backup}\n앱을 다시 시작하면 기본 정의가 적용됩니다.";
+            Log.Info($"정리 정의 되돌리기 완료: {backup ?? "사용자 정의 없음"}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("정의 파일 되돌리기 실패", ex);
+            StatusMessage = $"정의 파일을 되돌리지 못했습니다: {ex.Message}";
+        }
+    }
+
     private void OpenDefinitions()
     {
         try
         {
             var created = CleanupDefinitions.EnsureOverrideTemplate();
+            OnPropertyChanged(nameof(HasUserDefinitions));
+            CommandManager.InvalidateRequerySuggested();
 
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{AppPaths.CleanupDefinitions}\"")
             {

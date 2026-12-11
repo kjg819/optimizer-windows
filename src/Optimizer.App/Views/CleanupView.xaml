@@ -16,24 +16,22 @@
             <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                 <TextBlock Text="{Binding DefinitionsVersionText}" Style="{StaticResource Muted}"
                            FontSize="{DynamicResource FontSize10_5}" VerticalAlignment="Center" />
-                <Button Content="정의 파일 열기" FontSize="{DynamicResource FontSize10_5}" Margin="10,0,0,0"
+                <Button Content="정의 파일 열기" Style="{StaticResource LinkButton}"
+                        FontSize="{DynamicResource FontSize10_5}" Margin="10,0,0,0"
                         Command="{Binding OpenDefinitionsCommand}"
-                        ToolTip="%LOCALAPPDATA%\Optimizer\definitions\cleanup.json">
+                        ToolTip="%LOCALAPPDATA%\Optimizer\definitions\cleanup.json" />
+                <Button Content="기본 정의로 되돌리기"
+                        FontSize="{DynamicResource FontSize10_5}" Margin="10,0,0,0"
+                        Command="{Binding ResetDefinitionsCommand}"
+                        ToolTip="사용자 정의 파일을 .bak으로 백업하고 기본 정의로 되돌립니다. 앱을 다시 시작하면 적용됩니다.">
                     <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
-                            <Setter Property="Cursor" Value="Hand" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <ContentPresenter />
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
+                        <Style TargetType="Button" BasedOn="{StaticResource LinkButton}">
+                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-                                </Trigger>
+                                <DataTrigger Binding="{Binding HasUserDefinitions}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Button.Style>

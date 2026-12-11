@@ -5,6 +5,7 @@ using System.Windows.Input;
 using Optimizer.Core.Checks;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Journal;
+using Optimizer.Core.Maintenance;
 using Optimizer.Infrastructure;
 using Optimizer.Views;
 
@@ -23,6 +24,9 @@ public sealed class ChecksViewModel : ObservableObject
     private string _searchText = string.Empty;
     private string _statusMessage = "‘검사 시작’을 눌러 시스템 상태를 점검하세요. 고칠 수 있는 항목은 카드에서 확인 후 고칠 수 있습니다.";
     private CancellationTokenSource? _scanCts;
+    private bool _isToolRunning;
+    private string _toolStatusMessage = string.Empty;
+    private bool _toolStatusFailed;
 
     public ChecksViewModel()
     {
@@ -48,6 +52,8 @@ public sealed class ChecksViewModel : ObservableObject
         SaveReportCommand = new RelayCommand(SaveReport);
         RunFixCommand = new AsyncRelayCommand<CheckItemViewModel>(RunFixAsync, item => item.CanFix);
         RevertFixCommand = new AsyncRelayCommand<CheckItemViewModel>(RevertFixAsync, item => item.CanRevert);
+        FlushDnsCommand = new AsyncRelayCommand(FlushDnsAsync, () => CanRunTools);
+        ResetStoreCacheCommand = new AsyncRelayCommand(ResetStoreCacheAsync, () => CanRunTools);
         ElevateCommand = new RelayCommand(RestartElevated);
 
         RefreshRevertStates();
@@ -66,12 +72,52 @@ public sealed class ChecksViewModel : ObservableObject
             }
 
             OnPropertyChanged(nameof(CanRun));
+            OnPropertyChanged(nameof(CanRunTools));
             OnPropertyChanged(nameof(ButtonText));
             CommandManager.InvalidateRequerySuggested();
         }
     }
 
     public bool CanRun => !IsBusy;
+
+    /// <summary>DNS·Store 도구를 실행할 수 있는 상태.</summary>
+    public bool CanRunTools => !IsBusy && !_isToolRunning;
+
+    public bool IsToolRunning
+    {
+        get => _isToolRunning;
+        private set
+        {
+            if (!SetProperty(ref _isToolRunning, value))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(CanRunTools));
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    /// <summary>도구 실행 결과·진행 안내. 검사 상태 메시지와 별도로 표시한다.</summary>
+    public string ToolStatusMessage
+    {
+        get => _toolStatusMessage;
+        private set
+        {
+            if (SetProperty(ref _toolStatusMessage, value))
+            {
+                OnPropertyChanged(nameof(HasToolStatus));
+            }
+        }
+    }
+
+    public bool HasToolStatus => !string.IsNullOrWhiteSpace(_toolStatusMessage);
+
+    public bool ToolStatusFailed
+    {
+        get => _toolStatusFailed;
+        private set => SetProperty(ref _toolStatusFailed, value);
+    }
 
     /// <summary>검사 진행 중에만 true (취소 버튼 표시용).</summary>
     public bool IsScanning
@@ -170,6 +216,12 @@ public sealed class ChecksViewModel : ObservableObject
     public ICommand CopyReportCommand { get; }
 
     public ICommand SaveReportCommand { get; }
+
+    /// <summary>DNS 캐시 비우기. 시스템 설정은 바꾸지 않는다.</summary>
+    public ICommand FlushDnsCommand { get; }
+
+    /// <summary>Microsoft Store 캐시 초기화. 설치한 앱·설정은 유지된다.</summary>
+    public ICommand ResetStoreCacheCommand { get; }
 
     /// <summary>검사 카드의 고치기 버튼.</summary>
     public ICommand RunFixCommand { get; }
@@ -570,6 +622,90 @@ public sealed class ChecksViewModel : ObservableObject
                 item.SetHasRevert(context.FindAll().Count > 0);
             }
         }
+    }
+
+    private async Task FlushDnsAsync()
+    {
+        if (!ConfirmTool(
+                "DNS 캐시 비우기",
+                "DNS 확인자 캐시를 비웁니다. 저장된 주소만 지우며, 다음 접속 때 다시 확인합니다.",
+                "인터넷 연결이 끊기지는 않습니다. 진행할까요?",
+                "비우기"))
+        {
+            return;
+        }
+
+        await RunToolAsync(
+            "DNS 캐시를 비우는 중…",
+            () => MaintenanceTools.FlushDns(),
+            "DNS 캐시 비우기");
+    }
+
+    private async Task ResetStoreCacheAsync()
+    {
+        if (!ConfirmTool(
+                "Microsoft Store 캐시 초기화",
+                "Microsoft Store 캐시를 초기화합니다. 설치한 앱과 설정은 유지됩니다.",
+                "잠시 Store 창이 열릴 수 있습니다. 창이 열리면 닫아도 됩니다.",
+                "초기화"))
+        {
+            return;
+        }
+
+        await RunToolAsync(
+            "Store 캐시를 초기화하는 중…",
+            () => MaintenanceTools.ResetStoreCache(),
+            "Store 캐시 초기화");
+    }
+
+    /// <summary>도구를 백그라운드에서 실행하고 결과를 도구 카드에 표시한다.</summary>
+    private async Task RunToolAsync(string runningMessage, Func<MaintenanceResult> run, string logName)
+    {
+        IsToolRunning = true;
+        ToolStatusFailed = false;
+        ToolStatusMessage = runningMessage;
+
+        try
+        {
+            var result = await Task.Run(run);
+
+            ToolStatusFailed = !result.Success;
+            ToolStatusMessage = result.Message;
+
+            if (!string.IsNullOrWhiteSpace(result.Output))
+            {
+                Log.Info($"{logName} 출력: {result.Output}");
+            }
+
+            Log.Info($"{logName} {(result.Success ? "완료" : "실패")}: {result.Message}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"{logName} 실행 실패", ex);
+            ToolStatusFailed = true;
+            ToolStatusMessage = $"{logName} 실행 중 오류가 발생했습니다: {ex.Message}";
+        }
+        finally
+        {
+            IsToolRunning = false;
+        }
+    }
+
+    /// <summary>도구 실행 전 확인. 기본 버튼은 '아니요'.</summary>
+    private static bool ConfirmTool(string title, string message, string detail, string yesText)
+    {
+        var dialog = new ConfirmDialog(
+            title,
+            message,
+            detail,
+            danger: false,
+            yesText,
+            "아니요")
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        return dialog.ShowDialog() == true;
     }
 
     private void RestartElevated()

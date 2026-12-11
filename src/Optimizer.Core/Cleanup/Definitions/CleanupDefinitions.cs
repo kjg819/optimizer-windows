@@ -49,6 +49,32 @@ public static class CleanupDefinitions
         return true;
     }
 
+    /// <summary>
+    /// 사용자 정의 파일을 같은 폴더의 `.bak`으로 옮기고 삭제한다.
+    /// 앱을 다시 시작하면 exe에 포함된 기본 정의가 적용된다.
+    /// </summary>
+    /// <returns>백업 파일 경로. 사용자 정의 파일이 없으면 null.</returns>
+    public static string? ResetOverride(string? overridePath = null)
+    {
+        var path = overridePath ?? AppPaths.CleanupDefinitions;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return null;
+        }
+
+        var backup = path + ".bak";
+        if (File.Exists(backup))
+        {
+            // 이전 백업을 덮어쓰지 않도록 두 번째부터는 시간을 붙인다.
+            backup = $"{path}.{DateTime.Now:yyyyMMdd-HHmmss}.bak";
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? AppPaths.Definitions);
+        File.Move(path, backup);
+        Log.Info($"정리 정의 초기화: 사용자 정의를 백업하고 삭제했습니다 ({path} → {backup})");
+        return backup;
+    }
+
     /// <summary>exe에 포함된 기본 정의 JSON.</summary>
     public static string GetDefaultJson() =>
         ReadResource(DefaultResource)

@@ -92,6 +92,62 @@ public sealed class CleanupDefinitionsTests
     }
 
     [Fact]
+    public void ResetOverride_MovesUserFileToBak()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "optimizer-definitions-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var file = Path.Combine(directory, "cleanup.json");
+        File.WriteAllText(file, "{ \"version\": \"user\" }");
+
+        try
+        {
+            var backup = CleanupDefinitions.ResetOverride(file);
+
+            Assert.False(File.Exists(file));
+            Assert.NotNull(backup);
+            Assert.Equal(file + ".bak", backup);
+            Assert.Equal("{ \"version\": \"user\" }", File.ReadAllText(backup!));
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void ResetOverride_KeepsPreviousBackup_AndUsesTimestampedName()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "optimizer-definitions-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var file = Path.Combine(directory, "cleanup.json");
+        File.WriteAllText(file, "new");
+        File.WriteAllText(file + ".bak", "old");
+
+        try
+        {
+            var backup = CleanupDefinitions.ResetOverride(file);
+
+            Assert.NotNull(backup);
+            Assert.NotEqual(file + ".bak", backup);
+            Assert.EndsWith(".bak", backup);
+            Assert.Equal("old", File.ReadAllText(file + ".bak"));
+            Assert.Equal("new", File.ReadAllText(backup!));
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void ResetOverride_WithoutUserFile_ReturnsNull()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), "optimizer-definitions-" + Guid.NewGuid().ToString("N") + ".json");
+
+        Assert.Null(CleanupDefinitions.ResetOverride(missing));
+    }
+
+    [Fact]
     public void ChromeDefinition_HasProfileRootAndCaches()
     {
         var missing = Path.Combine(Path.GetTempPath(), "optimizer-definitions-" + Guid.NewGuid().ToString("N") + ".json");

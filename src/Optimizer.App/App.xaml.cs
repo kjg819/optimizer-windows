@@ -21,6 +21,7 @@ public partial class App : Application
     private const string PreviewSwitch = "--render-preview=";
     private const string DialogSwitch = "--render-dialog=";
     private const string SelfTestSwitch = "--self-test";
+    private const string ToolSwitch = "--run-tool=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -39,11 +40,13 @@ public partial class App : Application
         var isPreview = !string.IsNullOrWhiteSpace(GetArgument(e.Args, PreviewSwitch));
         var selfTestTarget = GetArgument(e.Args, SelfTestSwitch + "=");
         var isSelfTest = selfTestTarget is not null || HasFlag(e.Args, SelfTestSwitch);
+        var toolKind = GetArgument(e.Args, ToolSwitch);
+        var isToolRun = !string.IsNullOrWhiteSpace(toolKind);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
-        _isAutomation = isPreview || isSelfTest;
+        _isAutomation = isPreview || isSelfTest || isToolRun;
 
-        if (!isPreview && !isSelfTest)
+        if (!isPreview && !isSelfTest && !isToolRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -81,6 +84,12 @@ public partial class App : Application
         if (isSelfTest)
         {
             RunSelfTest(selfTestTarget);
+            return;
+        }
+
+        if (isToolRun)
+        {
+            RunMaintenanceTool(toolKind!);
             return;
         }
 
@@ -171,6 +180,57 @@ public partial class App : Application
         WriteToConsole($"리포트: {reportPath}");
 
         Shutdown(exitCode);
+    }
+
+    /// <summary>
+    /// 검증용: 유지 관리 도구를 화면 없이 실행하고 결과를 파일로 남긴다.
+    /// (DNS 캐시 비우기·Store 캐시 초기화는 VM에서만 실제로 확인할 수 있다.)
+    /// </summary>
+    private void RunMaintenanceTool(string kind)
+    {
+        var outputPath = GetArgument(Environment.GetCommandLineArgs(), "--output=");
+        var result = kind.ToLowerInvariant() switch
+        {
+            "dns" => Core.Maintenance.MaintenanceTools.FlushDns(),
+            "store" => Core.Maintenance.MaintenanceTools.ResetStoreCache(),
+            _ => null
+        };
+
+        if (kind.Equals("reset-definitions", StringComparison.OrdinalIgnoreCase))
+        {
+            var backup = Core.Cleanup.CleanupDefinitions.ResetOverride();
+            result = backup is null
+                ? new Core.Maintenance.MaintenanceResult(false, "사용자 정의 파일이 없습니다.")
+                : new Core.Maintenance.MaintenanceResult(true, $"사용자 정의를 백업했습니다: {backup}", backup);
+        }
+
+        var text = result is null
+            ? $"알 수 없는 도구입니다: {kind} (dns, store, reset-definitions)"
+            : $"도구: {kind}{Environment.NewLine}" +
+              $"결과: {(result.Success ? "성공" : "실패")}{Environment.NewLine}" +
+              $"안내: {result.Message}{Environment.NewLine}" +
+              $"출력: {result.Output}";
+
+        var reportPath = string.IsNullOrWhiteSpace(outputPath)
+            ? Path.Combine(Core.Infrastructure.AppPaths.Logs,
+                $"tool-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.log")
+            : Path.GetFullPath(outputPath);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(reportPath) ?? Core.Infrastructure.AppPaths.Logs);
+            File.WriteAllText(reportPath, text + Environment.NewLine, new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            Core.Infrastructure.Log.Error($"도구 결과 저장 실패: {reportPath}", ex);
+        }
+
+        Core.Infrastructure.Log.Info($"도구 실행({kind}): {result?.Message}");
+        WriteToConsole(text);
+        WriteToConsole($"리포트: {reportPath}");
+
+        Shutdown(result?.Success == true ? 0 : 1);
     }
 
     /// <summary>WinExe에서도 터미널에 결과가 보이도록 부모 콘솔에 붙는다.</summary>
