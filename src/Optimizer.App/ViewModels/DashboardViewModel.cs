@@ -2,6 +2,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Optimizer.Core.Checks;
 using Optimizer.Core.Diagnostics;
+using Optimizer.Core.GameMode;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Journal;
 using Optimizer.Core.Monitoring;
@@ -49,6 +50,10 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private string _crashDetail = "이벤트 로그를 읽는 중입니다.";
     private bool _crashBusy;
     private bool _isVisible;
+    private readonly GameModeService _gameMode = new();
+    private bool _gameModeBusy;
+    private string _gameModeStatus = string.Empty;
+    private bool _gameModeFailed;
 
     public DashboardViewModel()
     {
@@ -59,7 +64,8 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         _timer.Tick += (_, _) => Refresh();
 
         CopyInfoCommand = new RelayCommand(CopySystemInfo);
-
+        ToggleGameModeCommand = new AsyncRelayCommand(ToggleGameModeAsync, () => !_gameModeBusy);
+        _gameModeStatus = _gameMode.IsActive ? "게임 모드가 실행 중입니다." : string.Empty;
         _journalWarning = _journal.LoadFailed
             ? "저널 파일이 손상되어 복원 기록을 읽지 못했습니다. 손상된 파일은 journal.json.corrupt 로 보관했습니다. 이후에 적용한 항목만 복원할 수 있습니다."
             : null;
@@ -167,6 +173,76 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     public bool HasCopyHint => _copyHint.Length > 0;
 
     public ICommand CopyInfoCommand { get; }
+
+    /// <summary>게임 모드 켜기/끄기. 켜는 동안만 적용하고 끄면 원래 값으로 되돌린다.</summary>
+    public ICommand ToggleGameModeCommand { get; }
+
+    public bool IsGameModeActive => _gameMode.IsActive;
+
+    public string GameModeButtonText => IsGameModeActive ? "게임 모드 끄기" : "게임 모드 켜기";
+
+    public string GameModeBadgeText => IsGameModeActive ? "실행 중" : "꺼짐";
+
+    public string GameModeStatus
+    {
+        get => _gameModeStatus;
+        private set
+        {
+            if (SetProperty(ref _gameModeStatus, value))
+            {
+                OnPropertyChanged(nameof(HasGameModeStatus));
+            }
+        }
+    }
+
+    public bool HasGameModeStatus => !string.IsNullOrWhiteSpace(_gameModeStatus);
+
+    public bool GameModeFailed
+    {
+        get => _gameModeFailed;
+        private set => SetProperty(ref _gameModeFailed, value);
+    }
+
+    private async Task ToggleGameModeAsync()
+    {
+        if (_gameModeBusy)
+        {
+            return;
+        }
+
+        _gameModeBusy = true;
+        GameModeFailed = false;
+        GameModeStatus = IsGameModeActive ? "게임 모드를 끄는 중…" : "게임 모드를 켜는 중…";
+
+        try
+        {
+            var result = IsGameModeActive
+                ? await _gameMode.DisableAsync()
+                : await _gameMode.EnableAsync();
+
+            GameModeFailed = !result.Success;
+            GameModeStatus = result.Message;
+            RaiseGameModeState();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("게임 모드 전환 실패", ex);
+            GameModeFailed = true;
+            GameModeStatus = $"게임 모드를 전환하지 못했습니다: {ex.Message}";
+        }
+        finally
+        {
+            _gameModeBusy = false;
+        }
+    }
+
+    private void RaiseGameModeState()
+    {
+        OnPropertyChanged(nameof(IsGameModeActive));
+        OnPropertyChanged(nameof(GameModeButtonText));
+        OnPropertyChanged(nameof(GameModeBadgeText));
+        CommandManager.InvalidateRequerySuggested();
+    }
 
     public IReadOnlyList<double> CpuHistory => _cpuHistorySnapshot;
 

@@ -26,6 +26,7 @@ public partial class App : Application
     private const string ShareSwitch = "--share-diagnostics";
     private const string DuplicateSwitch = "--run-duplicates=";
     private const string ApplyTweakSwitch = "--apply-tweak=";
+    private const string GameModeSwitch = "--game-mode=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -53,10 +54,12 @@ public partial class App : Application
         var isDuplicateRun = !string.IsNullOrWhiteSpace(duplicateRoot);
         var applyTweakId = GetArgument(e.Args, ApplyTweakSwitch);
         var isApplyTweakRun = !string.IsNullOrWhiteSpace(applyTweakId);
+        var gameModeArg = GetArgument(e.Args, GameModeSwitch);
+        var isGameModeRun = !string.IsNullOrWhiteSpace(gameModeArg);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
         _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun ||
-                        isShareRun || isDuplicateRun || isApplyTweakRun;
+                        isShareRun || isDuplicateRun || isApplyTweakRun || isGameModeRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -64,7 +67,8 @@ public partial class App : Application
             Core.Infrastructure.AdminGuard.UseStandardUserPreview = true;
         }
 
-        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun && !isApplyTweakRun)
+        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun &&
+            !isApplyTweakRun && !isGameModeRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -140,6 +144,31 @@ public partial class App : Application
             return;
         }
 
+        if (isGameModeRun)
+        {
+            RunGameMode(gameModeArg!);
+            return;
+        }
+
+        // 지난 세션이 게임 모드인 채로 끝났으면(크래시 포함) 창을 열기 전에 원래 설정으로 되돌린다.
+        // (검증용 --keep-game-mode가 있으면 유지한다)
+        if (!HasFlag(e.Args, "--keep-game-mode"))
+        {
+            try
+            {
+                var gameMode = new Core.GameMode.GameModeService();
+                if (gameMode.IsActive)
+                {
+                    var restore = gameMode.DisableAsync().GetAwaiter().GetResult();
+                    Core.Infrastructure.Log.Info($"이전 세션 게임 모드 복원: {restore.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Core.Infrastructure.Log.Warn($"게임 모드 복원 실패: {ex.Message}");
+            }
+        }
+
         var previewPath = GetArgument(e.Args, PreviewSwitch);
         var dialogKind = GetArgument(e.Args, DialogSwitch);
 
@@ -151,7 +180,6 @@ public partial class App : Application
 
         var window = new MainWindow();
         MainWindow = window;
-
         if (!string.IsNullOrWhiteSpace(previewPath))
         {
             window.SuppressSettingsSave = true;
@@ -278,6 +306,27 @@ public partial class App : Application
         WriteToConsole($"리포트: {reportPath}");
 
         Shutdown(result?.Success == true ? 0 : 1);
+    }
+
+    /// <summary>검증용: 게임 모드를 켜거나 끄고 결과를 남긴다.</summary>
+    private void RunGameMode(string mode)
+    {
+        var service = new Core.GameMode.GameModeService();
+        var enable = mode.Equals("on", StringComparison.OrdinalIgnoreCase);
+
+        var result = enable
+            ? service.EnableAsync().GetAwaiter().GetResult()
+            : service.DisableAsync().GetAwaiter().GetResult();
+
+        var text = $"게임 모드: {(enable ? "켜기" : "끄기")}{Environment.NewLine}" +
+                   $"결과: {(result.Success ? "성공" : "실패")}{Environment.NewLine}" +
+                   $"안내: {result.Message}{Environment.NewLine}" +
+                   $"적용: {string.Join(", ", result.Applied)}{Environment.NewLine}" +
+                   $"실패: {string.Join(", ", result.Failed)}{Environment.NewLine}" +
+                   $"현재 상태: {(service.IsActive ? "실행 중" : "꺼짐")}";
+
+        WriteToConsole(text);
+        Shutdown(result.Success ? 0 : 1);
     }
 
     /// <summary>검증용: 지정한 트윅 하나를 적용한다. (저널 기록 포함)</summary>
