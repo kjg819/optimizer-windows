@@ -420,9 +420,9 @@
 - 테스트 **186개**, VM 자가 점검 **9/9 PASS**
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.4.0.md`](RELEASE-NOTES-v1.4.0.md)
 - VM 결과: [`docs/VM-RESULTS-v1.4.0.md`](VM-RESULTS-v1.4.0.md)
-- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,860,985 bytes)
-  - SHA256 `3DB1E85C346446F7DF06E80691B9FD3199E85DD5C9D1048DEDCCF8C3D3916C3A`
-  - 빌드 커밋 `d83dbb8`
+- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,861,075 bytes)
+  - SHA256 `9477351D1A9950ACF68144EE33CBA2D04C36FA7B3073122AD80F9F6FC3E4D291`
+  - 빌드 커밋 `ca10012`
 
 ## v1.3.0 — 릴리스 (2026-12-11)
 
