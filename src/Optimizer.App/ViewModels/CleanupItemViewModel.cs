@@ -60,6 +60,14 @@ public sealed class CleanupItemViewModel : ObservableObject
 
     public string Initial => string.IsNullOrEmpty(Name) ? "?" : Name[..1];
 
+    /// <summary>아이콘이 없을 때 표시할 글리프. 없으면 첫 글자를 쓴다.</summary>
+    public string AvatarText => CleanupGlyphs.For(Target.Id) ?? Initial;
+
+    /// <summary>글리프는 전용 아이콘 글꼴로, 글자는 본문 글꼴로 그린다.</summary>
+    public string AvatarFontFamily => CleanupGlyphs.For(Target.Id) is null
+        ? "Segoe UI Variable Text, Segoe UI, Malgun Gothic"
+        : "Segoe Fluent Icons, Segoe MDL2 Assets";
+
     public ImageSource? Icon => _icon;
 
     public bool HasIcon => _icon is not null;

@@ -298,7 +298,8 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock Text="{Binding Initial}" FontSize="{DynamicResource FontSize13}" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding AvatarText}" FontSize="{DynamicResource FontSize13}" FontWeight="SemiBold"
+                                                   FontFamily="{Binding AvatarFontFamily}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">

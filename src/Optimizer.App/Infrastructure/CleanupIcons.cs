@@ -40,27 +40,13 @@ public static class CleanupIcons
             "cache.teamviewer.logs" => First(AppPath("TeamViewer.exe"),
                 ProgramFiles(@"TeamViewer\TeamViewer.exe"),
                 ProgramFilesX86(@"TeamViewer\TeamViewer.exe")),
+            // 사용자 임시 파일은 폴더 아이콘이 가장 익숙하다.
+            "temp.user" => First(Path.GetTempPath()),
             _ => null
         };
 
-        // 설치된 앱의 아이콘을 우선 쓰고, 없으면 화면이 첫 글자 아바타를 그린다.
-        // 폴더 아이콘은 구분이 안 되므로 쓰지 않는다. (예전에는 favicon을 원격에서 받았다)
-        return string.IsNullOrWhiteSpace(specific) ? SystemIconPath(target.Id) : specific;
-    }
-
-    private static string? SystemIconPath(string targetId)
-    {
-        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
-
-        return targetId switch
-        {
-            "crash.dumps" or "wer.reports" or "minidump" =>
-                Path.Combine(system32, "WerFault.exe"),
-            "temp.windows" or "logs.cbs" or "wu.download" or "windows.old" or "upgrade.leftovers" or "dump.livekernel" =>
-                windows,
-            _ => null
-        };
+        // 설치된 앱의 아이콘만 여기서 돌려준다. 없으면 글리프/글자 아바타가 이어진다.
+        return string.IsNullOrWhiteSpace(specific) ? null : specific;
     }
 
     private static string ProgramFiles(string relative) =>
