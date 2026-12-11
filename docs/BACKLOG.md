@@ -401,12 +401,10 @@
 - `tests/Optimizer.App.Tests` 신설 (xUnit + WPF, STA 스레드에서 뷰모델만 생성)
 - 검사 검색·필터·초기 문구, 중복/재시작 표시 문자열, 테마 해석, 설정 정규화, 선택 필터 검증
 - Core 237 + App 30 = **267개**
-- CI가 솔루션 전체 테스트 + 단일 파일/경량 배포 스모크 빌드 실행
+- CI가 솔루션 전체 테스트 + 단일 파일 배포 스모크 빌드 실행
 - 자가 점검: 이미 적용한 항목은 건너뛰도록 수정 (설정이 풀리던 문제)
-- 경량 배포 `-lite.zip` (3.25MB exe, 런타임 필요) 추가
-- 준비 자산
-  - `artifacts/Optimizer-v1.8.0.exe` (72,901,022 bytes), SHA256 `6CB8654A…`, 빌드 커밋 `aa0e3bb`
-  - `artifacts/Optimizer-v1.8.0-lite.zip` (1,049,392 bytes)
+- 준비 자산: `artifacts/Optimizer-v1.8.0.exe` (72,901,022 bytes), SHA256 `6CB8654A…`, 빌드 커밋 `aa0e3bb`
+- 경량 배포판은 **제외** — 런타임 설치가 필요해 "가볍다"는 이득이 상쇄됨 (2026-12 결정)
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.8.0.md`](RELEASE-NOTES-v1.8.0.md)
 
 ## v1.7.0 — 중복 파일 찾기 (릴리스 완료)

@@ -11,8 +11,6 @@ Windows 10/11 게이밍 PC를 위한 최적화 데스크톱 앱입니다.
 
 [**Releases**](https://github.com/kjg819/optimizer-windows/releases/latest)에서 `Optimizer-v<버전>.exe`를 내려받아 실행합니다.
 
-- 런타임 설치가 부담되면 릴리스의 **`-lite.zip`**(3.25MB, .NET 8 Desktop Runtime 필요)을 사용할 수 있습니다.
-
 - 설치 필요 없음 (단일 실행 파일, 약 69 MB)
 - Windows 10 (1903+) / Windows 11, 64bit
 - 최소 화면 크기 1024 × 480 (내용이 길면 스크롤)
