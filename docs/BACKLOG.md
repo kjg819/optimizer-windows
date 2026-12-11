@@ -417,12 +417,12 @@
 - 파일 정리에 **기본 정의로 되돌리기** 추가
   - 사용자 정의 `cleanup.json`이 있을 때만 표시, `.bak`으로 백업한 뒤 삭제
   - 앱을 다시 시작하면 기본 정의 37개 적용
-- 테스트 **186개**, VM 자가 점검 **9/9 PASS**
+- 테스트 **202개**, VM 자가 점검 **9/9 PASS**
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.4.0.md`](RELEASE-NOTES-v1.4.0.md)
 - VM 결과: [`docs/VM-RESULTS-v1.4.0.md`](VM-RESULTS-v1.4.0.md)
-- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,861,075 bytes)
-  - SHA256 `9477351D1A9950ACF68144EE33CBA2D04C36FA7B3073122AD80F9F6FC3E4D291`
-  - 빌드 커밋 `ca10012`
+- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,862,920 bytes)
+  - SHA256 `476396D82DE49352FBB090ACA6C473DF41983084E0A99A1B703B6843DA856EAC`
+  - 빌드 커밋 `f1f03d5`
 
 ## v1.5.0 — 계획 (네트워크 공유 진단)
 
