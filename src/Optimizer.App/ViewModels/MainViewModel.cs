@@ -110,13 +110,7 @@ public sealed class MainViewModel : ObservableObject
 
     public ICommand RecheckCommand { get; }
 
-    private void Elevate()
-    {
-        if (Elevation.TryRestartElevated())
-        {
-            System.Windows.Application.Current?.Shutdown();
-        }
-    }
+    private void Elevate() => ElevationService.RestartElevated();
 
     /// <summary>개발/검증용: 키로 페이지를 선택한다.</summary>
     public bool SelectByKey(string key)

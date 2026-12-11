@@ -814,9 +814,8 @@ public sealed class OptimizeViewModel : ObservableObject
 
     private void RestartElevated()
     {
-        if (Elevation.TryRestartElevated())
+        if (ElevationService.RestartElevated())
         {
-            System.Windows.Application.Current.Shutdown();
             return;
         }
 

@@ -72,7 +72,8 @@ public sealed class CleanupViewModel : ObservableObject
 
     public ICollectionView ItemsView { get; }
 
-    public string DefinitionsVersionText => $"정의 v{_definitions.Version} · {_definitions.Source}";
+    public string DefinitionsVersionText =>
+        CleanupDefinitions.Describe(_definitions.Version, _definitions.Source, HasUserDefinitions);
 
     /// <summary>사용자 정의 파일이 있어 '기본 정의로 되돌리기'를 제공할 수 있는지.</summary>
     public bool HasUserDefinitions => File.Exists(AppPaths.CleanupDefinitions);
@@ -803,6 +804,7 @@ public sealed class CleanupViewModel : ObservableObject
         {
             var backup = CleanupDefinitions.ResetOverride();
             OnPropertyChanged(nameof(HasUserDefinitions));
+            OnPropertyChanged(nameof(DefinitionsVersionText));
             CommandManager.InvalidateRequerySuggested();
 
             StatusMessage = backup is null
@@ -823,6 +825,7 @@ public sealed class CleanupViewModel : ObservableObject
         {
             var created = CleanupDefinitions.EnsureOverrideTemplate();
             OnPropertyChanged(nameof(HasUserDefinitions));
+            OnPropertyChanged(nameof(DefinitionsVersionText));
             CommandManager.InvalidateRequerySuggested();
 
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{AppPaths.CleanupDefinitions}\"")

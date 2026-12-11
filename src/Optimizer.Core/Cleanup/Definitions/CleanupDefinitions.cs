@@ -75,6 +75,24 @@ public static class CleanupDefinitions
         return backup;
     }
 
+    /// <summary>
+    /// 화면 상단에 표시할 정의 상태 문구. 적용 중인 정의와 파일 상태가 다르면
+    /// 재시작이 필요하다는 사실을 함께 보여준다.
+    /// </summary>
+    public static string Describe(string version, string source, bool hasOverrideFile)
+    {
+        var text = $"정의 v{version} · {source}";
+
+        return (source, hasOverrideFile) switch
+        {
+            // 사용자 정의를 지웠지만 아직 이전 정의로 동작 중
+            ("사용자", false) => text + " · 재시작 후 기본 적용",
+            // 정의 파일을 새로 만들었지만 아직 기본 정의로 동작 중
+            ("기본", true) => text + " · 재시작 후 사용자 정의 적용",
+            _ => text
+        };
+    }
+
     /// <summary>exe에 포함된 기본 정의 JSON.</summary>
     public static string GetDefaultJson() =>
         ReadResource(DefaultResource)

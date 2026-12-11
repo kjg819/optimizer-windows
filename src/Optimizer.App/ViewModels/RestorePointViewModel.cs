@@ -391,13 +391,7 @@ public sealed class RestorePointViewModel : ObservableObject
         return dialog.ShowDialog() == true;
     }
 
-    private void RestartElevated()
-    {
-        if (Elevation.TryRestartElevated())
-        {
-            System.Windows.Application.Current.Shutdown();
-        }
-    }
+    private void RestartElevated() => ElevationService.RestartElevated();
 
     private void RaiseSummary()
     {

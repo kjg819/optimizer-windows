@@ -711,13 +711,7 @@ public sealed class ChecksViewModel : ObservableObject
         return dialog.ShowDialog() == true;
     }
 
-    private void RestartElevated()
-    {
-        if (Elevation.TryRestartElevated())
-        {
-            System.Windows.Application.Current.Shutdown();
-        }
-    }
+    private void RestartElevated() => ElevationService.RestartElevated();
 
     private void CancelScan()
     {

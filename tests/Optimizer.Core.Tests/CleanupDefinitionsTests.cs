@@ -147,6 +147,20 @@ public sealed class CleanupDefinitionsTests
         Assert.Null(CleanupDefinitions.ResetOverride(missing));
     }
 
+    [Theory]
+    [InlineData("2026.12.2", "기본", false, "정의 v2026.12.2 · 기본")]
+    [InlineData("2026.12.1", "사용자", true, "정의 v2026.12.1 · 사용자")]
+    [InlineData("2026.12.1", "사용자", false, "정의 v2026.12.1 · 사용자 · 재시작 후 기본 적용")]
+    [InlineData("2026.12.2", "기본", true, "정의 v2026.12.2 · 기본 · 재시작 후 사용자 정의 적용")]
+    public void Describe_ShowsRestartHint_WhenFileStateDiffersFromSource(
+        string version,
+        string source,
+        bool hasOverrideFile,
+        string expected)
+    {
+        Assert.Equal(expected, CleanupDefinitions.Describe(version, source, hasOverrideFile));
+    }
+
     [Fact]
     public void ChromeDefinition_HasProfileRootAndCaches()
     {
