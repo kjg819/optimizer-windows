@@ -67,7 +67,7 @@ BleachBit는 100여 개 cleaner가 있지만 대부분 Linux·레거시 앱이�
 - 새 그룹 **`앱 캐시`** 로 VS Code · Office 진단 · Java · VLC · TeamViewer 5종 추가 완료
   - 모두 **낮음** 위험, 기본 ON, 실행 중인 앱의 파일은 기존 엔진처럼 건너뛰고 사유 표시
 - WMP·Adobe는 resolver의 디렉터리 와일드카드 지원 후 검토 (기본 OFF)
-- 휴지통 경고는 v1.3.0에서 완료, DNS/Store 캐시 도구는 v1.5.0에서 검토
+- 휴지통 경고는 v1.3.0에서 완료, DNS/Store 캐시 도구는 v1.4.0에서 시스템 검사 화면의 **문제 해결 도구**로 추가 완료
 
 ## 참고
 
