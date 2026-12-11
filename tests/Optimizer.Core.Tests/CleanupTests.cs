@@ -17,11 +17,11 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
-    public void Catalog_Has32Targets_WithUniqueIds()
+    public void Catalog_Has37Targets_WithUniqueIds()
     {
-        var targets = CleanupCatalog.CreateAll();
+        var targets = DefaultTargets();
 
-        Assert.Equal(32, targets.Count);
+        Assert.Equal(37, targets.Count);
         Assert.Equal(targets.Count, targets.Select(t => t.Id).Distinct().Count());
         Assert.All(targets, t => Assert.False(string.IsNullOrWhiteSpace(t.Name)));
         Assert.Contains(targets, t => t.Kind == CleanupKind.RecycleBin);
@@ -30,7 +30,7 @@ public sealed class CleanupTests : IDisposable
     [Fact]
     public void Catalog_Categories_AreAssignedToAllTargets()
     {
-        var targets = CleanupCatalog.CreateAll();
+        var targets = DefaultTargets();
 
         Assert.Equal(CleanupCategory.Temp, targets.Single(t => t.Id == "temp.user").Category);
         Assert.Equal(CleanupCategory.Temp, targets.Single(t => t.Id == "dump.livekernel").Category);
@@ -47,7 +47,7 @@ public sealed class CleanupTests : IDisposable
     [Fact]
     public void Catalog_NewTargets_HaveExpectedDefaults()
     {
-        var targets = CleanupCatalog.CreateAll().ToDictionary(t => t.Id);
+        var targets = DefaultTargets().ToDictionary(t => t.Id);
 
         Assert.True(targets["dump.livekernel"].DefaultEnabled);
         Assert.True(targets["dump.livekernel"].RequiresAdmin);
@@ -66,6 +66,23 @@ public sealed class CleanupTests : IDisposable
 
         Assert.False(targets["cache.roblox.assets"].DefaultEnabled);
         Assert.False(targets["cache.roblox.assets"].RequiresAdmin);
+
+        Assert.True(targets["cache.vscode"].DefaultEnabled);
+        Assert.False(targets["cache.vscode"].RequiresAdmin);
+
+        Assert.True(targets["cache.office.diag"].DefaultEnabled);
+        Assert.True(targets["cache.java"].DefaultEnabled);
+        Assert.True(targets["cache.vlc"].DefaultEnabled);
+
+        Assert.True(targets["cache.teamviewer.logs"].DefaultEnabled);
+        Assert.False(targets["cache.teamviewer.logs"].RequiresAdmin);
+    }
+
+    /// <summary>사용자 정의 파일(%LOCALAPPDATA%)과 무관하게 exe에 포함된 기본 정의로 카탈로그를 만든다.</summary>
+    private static IReadOnlyList<CleanupTarget> DefaultTargets()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), "optimizer-definitions-" + Guid.NewGuid().ToString("N") + ".json");
+        return CleanupCatalog.CreateAll(CleanupDefinitions.Load(missing).Targets);
     }
 
     [Fact]

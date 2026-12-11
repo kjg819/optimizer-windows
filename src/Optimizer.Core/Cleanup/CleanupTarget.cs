@@ -63,7 +63,12 @@ public static class CleanupCategories
         "cache.roblox",
         "cache.roblox.assets",
         "wu.download",
-        "deliveryopt.cache"
+        "deliveryopt.cache",
+        "cache.vscode",
+        "cache.office.diag",
+        "cache.java",
+        "cache.vlc",
+        "cache.teamviewer.logs"
     };
 
     public static CleanupCategory Of(string id)

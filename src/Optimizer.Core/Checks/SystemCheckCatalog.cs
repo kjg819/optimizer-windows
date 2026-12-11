@@ -577,19 +577,35 @@ public static class SystemCheckCatalog
             }),
 
         new SystemCheck("storage.pagefile", "페이지 파일", CheckCategory.Storage,
-            "가상 메모리(페이지 파일)가 설정되어 있는지 확인합니다.",
+            "가상 메모리(페이지 파일)의 크기와 설정 방식을 확인합니다.",
             _ =>
             {
-                var value = Read(RegistryHive.LocalMachine,
-                    @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "PagingFiles");
+                var files = Read(RegistryHive.LocalMachine,
+                    @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "PagingFiles") as string[];
+                var automatic = ReadInt(RegistryHive.LocalMachine,
+                    @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "AutomaticManagedPagefile") == 1;
 
-                if (value is not string[] { Length: > 0 } files)
+                var entries = PageFileInfo.Parse(files);
+
+                if (entries.Count == 0)
                 {
-                    return Task.FromResult(CheckResult.Warn("페이지 파일이 없습니다.",
-                        "일부 게임·프로그램이 메모리 부족으로 종료될 수 있습니다. 시스템 관리 크기로 설정하세요."));
+                    return Task.FromResult(automatic
+                        ? CheckResult.Pass("시스템 관리")
+                        : CheckResult.Warn("페이지 파일이 없습니다.",
+                            "일부 게임·프로그램이 메모리 부족으로 종료될 수 있습니다. 시스템 관리 크기로 설정하세요."));
                 }
 
-                return Task.FromResult(CheckResult.Pass($"설정됨: {string.Join(" / ", files)}"));
+                if (automatic)
+                {
+                    return Task.FromResult(CheckResult.Pass($"시스템 관리 · {PageFileInfo.DriveList(entries)}"));
+                }
+
+                var summary = PageFileInfo.Describe(entries);
+
+                return Task.FromResult(PageFileInfo.IsTooSmall(entries)
+                    ? CheckResult.Warn(summary,
+                        "페이지 파일이 너무 작습니다. 고정 크기보다 시스템 관리 크기를 권장합니다.")
+                    : CheckResult.Pass(summary));
             }),
 
         new SystemCheck("storage.disk.type", "시스템 디스크 종류", CheckCategory.Storage,

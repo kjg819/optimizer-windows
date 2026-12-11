@@ -11,7 +11,7 @@ public sealed class CleanupDefinitionsTests
 
         var defs = CleanupDefinitions.Load(missing);
 
-        Assert.Equal(32, defs.Targets.Count);
+        Assert.Equal(37, defs.Targets.Count);
         Assert.False(string.IsNullOrWhiteSpace(defs.Version));
         Assert.Equal("기본", defs.Source);
         Assert.Null(defs.Warning);
@@ -29,7 +29,7 @@ public sealed class CleanupDefinitionsTests
 
             Assert.Equal("기본", defs.Source);
             Assert.NotNull(defs.Warning);
-            Assert.Equal(32, defs.Targets.Count);
+            Assert.Equal(37, defs.Targets.Count);
         }
         finally
         {
@@ -57,7 +57,7 @@ public sealed class CleanupDefinitionsTests
 
             Assert.Equal("기본", defs.Source);
             Assert.NotNull(defs.Warning);
-            Assert.Equal(32, defs.Targets.Count);
+            Assert.Equal(37, defs.Targets.Count);
         }
         finally
         {
@@ -105,7 +105,9 @@ public sealed class CleanupDefinitionsTests
     [Fact]
     public void Catalog_ExpandsEnvironmentVariables()
     {
-        var target = CleanupCatalog.CreateAll().Single(t => t.Id == "temp.user");
+        var missing = Path.Combine(Path.GetTempPath(), "optimizer-definitions-" + Guid.NewGuid().ToString("N") + ".json");
+        var target = CleanupCatalog.CreateAll(CleanupDefinitions.Load(missing).Targets)
+            .Single(t => t.Id == "temp.user");
 
         // CI 러너는 %TEMP%가 8.3 짧은 이름(RUNNER~1)으로 확장될 수 있다.
         // Path.GetTempPath()의 긴 이름과 직접 비교하지 않고 확장 결과와 비교한다.
