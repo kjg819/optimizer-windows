@@ -7,15 +7,15 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 | 항목 | 값 |
 |---|---|
 | 앱 | `Optimizer-v1.5.0.exe` (배포 자산) |
-| 크기 | 72,876,823 bytes (69.5 MB) |
-| SHA256 | `9B2D6FBC45C13A4A716FE2BBE73BCFBCDDD35F1D1844F24D06B1EF66CAA31F17` |
-| 빌드 커밋 | `7b4f820` |
+| 크기 | 72,876,934 bytes (69.5 MB) |
+| SHA256 | `CEF8204F254F4B2F3790CFF6CA91464F415ACC64D533CAE781EF2919F642ED57` |
+| 빌드 커밋 | `5e423a1` |
 
 ## 결과
 
 | ID | 항목 | 결과 | 판정 |
 |---|---|---|---|
-| V1 | 버전·해시 일치 | `1.5.0+7b4f820`, SHA256 동일 | **PASS** |
+| V1 | 버전·해시 일치 | `1.5.0+5e423a1`, SHA256 동일 | **PASS** |
 | V2 | `--self-test` (배포본) | 9 / 9 통과, exit 0, 저널 변화 0건 | **PASS** |
 | V3 | 파일 정리 검색 | `chrome` 입력 → `0 / 37개 표시`, 안내 문구 표시 (VM에 Chrome 미설치) | **PASS** |
 | V4 | F1 단축키 도움말 | 렌더링 정상, 항목 12개 표시 | **PASS** |
