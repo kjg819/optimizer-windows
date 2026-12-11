@@ -143,3 +143,6 @@ Optimizer.exe --self-test
 ## 라이선스
 
 MIT License — Copyright (c) 2026 kjg819. 자세한 내용은 [`LICENSE`](LICENSE)를 참고합니다.
+
+브랜드 로고는 [Simple Icons](https://simpleicons.org)(CC0 1.0)의 경로 데이터를 앱에 포함해 그립니다.
+각 로고의 상표권은 해당 소유자에게 있으며, 앱은 해당 프로그램을 식별하는 용도로만 사용합니다.

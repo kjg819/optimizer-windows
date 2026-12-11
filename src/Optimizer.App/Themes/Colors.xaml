@@ -13,6 +13,8 @@
     <Color x:Key="ColorSuccess">#3DDC97</Color>
     <Color x:Key="ColorWarning">#FFB020</Color>
     <Color x:Key="ColorDanger">#FF5C5C</Color>
+    <Color x:Key="ColorAvatarCacheBg">#2A2038</Color>
+    <Color x:Key="ColorAvatarCacheFg">#C79BFF</Color>
 
     <!-- 브러시 -->
     <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource ColorBackground}" />
@@ -32,6 +34,8 @@
     <SolidColorBrush x:Key="ChipAppliedBg" Color="#143026" />
     <SolidColorBrush x:Key="ChipWarningBg" Color="#33280F" />
     <SolidColorBrush x:Key="ChipDangerBg" Color="#331A1D" />
+    <SolidColorBrush x:Key="AvatarCacheBg" Color="{StaticResource ColorAvatarCacheBg}" />
+    <SolidColorBrush x:Key="AvatarCacheFg" Color="{StaticResource ColorAvatarCacheFg}" />
 
     <!-- 치수 -->
     <CornerRadius x:Key="CardRadius">12</CornerRadius>

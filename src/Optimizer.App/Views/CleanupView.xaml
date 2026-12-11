@@ -286,12 +286,37 @@
                                                     <DataTrigger Binding="{Binding HasIcon}" Value="True">
                                                         <Setter Property="Visibility" Value="Collapsed" />
                                                     </DataTrigger>
+                                                    <DataTrigger Binding="{Binding CategoryKey}" Value="Temp">
+                                                        <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding CategoryKey}" Value="Cache">
+                                                        <Setter Property="Background" Value="{StaticResource AvatarCacheBg}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding CategoryKey}" Value="Recycle">
+                                                        <Setter Property="Background" Value="{StaticResource ChipWarningBg}" />
+                                                    </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
                                         <TextBlock Text="{Binding Initial}" FontSize="{DynamicResource FontSize13}" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextMutedBrush}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CategoryKey}" Value="Temp">
+                                                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding CategoryKey}" Value="Cache">
+                                                            <Setter Property="Foreground" Value="{StaticResource AvatarCacheFg}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding CategoryKey}" Value="Recycle">
+                                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Border>
                                     <Image Source="{Binding Icon}" Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="HighQuality" />

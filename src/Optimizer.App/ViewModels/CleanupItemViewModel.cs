@@ -88,7 +88,11 @@ public sealed class CleanupItemViewModel : ObservableObject
                     break;
                 default:
                     var path = CleanupIcons.Resolve(Target);
-                    icon = path is null ? null : await Task.Run(() => ShellIcons.Load(path));
+
+                    // 1) 설치된 앱의 실제 아이콘  2) 내장 브랜드 로고  3) 첫 글자 아바타
+                    icon = path is not null
+                        ? await Task.Run(() => ShellIcons.Load(path))
+                        : BrandIcons.Create(Target.Id);
                     break;
             }
 
@@ -111,6 +115,13 @@ public sealed class CleanupItemViewModel : ObservableObject
 
     public string Description => Target.Description;
 
+    /// <summary>글자 아바타 색상을 고르는 키 (Temp / Cache / Recycle).</summary>
+    public string CategoryKey => Target.Category switch
+    {
+        CleanupCategory.Temp => "Temp",
+        CleanupCategory.RecycleBin => "Recycle",
+        _ => "Cache"
+    };
     public string RiskLabel => TweakLabels.Risk(Target.Risk);
 
     public RiskLevel Risk => Target.Risk;

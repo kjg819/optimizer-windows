@@ -1,5 +1,8 @@
 using System.IO;
+using Microsoft.Win32;
 using Optimizer.Core.Cleanup;
+using Optimizer.Core.Infrastructure;
+using Optimizer.Core.Tweaks;
 
 namespace Optimizer.Infrastructure;
 
@@ -11,21 +14,32 @@ public static class CleanupIcons
         var specific = target.Id switch
         {
             "chrome.cache" => First(
+                AppPath("chrome.exe"),
                 ProgramFiles(@"Google\Chrome\Application\chrome.exe"),
                 ProgramFilesX86(@"Google\Chrome\Application\chrome.exe")),
-            "edge.cache" => First(
+            "edge.cache" or "inetcache" => First(
+                AppPath("msedge.exe"),
                 ProgramFilesX86(@"Microsoft\Edge\Application\msedge.exe"),
                 ProgramFiles(@"Microsoft\Edge\Application\msedge.exe")),
             "firefox.cache" => First(
+                AppPath("firefox.exe"),
                 ProgramFiles(@"Mozilla Firefox\firefox.exe"),
                 ProgramFilesX86(@"Mozilla Firefox\firefox.exe")),
-            "discord.cache" => First(DiscordExe(), LocalAppData(@"Discord\Update.exe")),
-            "steam.appcache" or "steam.shadercache" => First(SteamExe(), @"C:\Steam\steam.exe"),
-            "browser.other" => First(WhaleExe(), BraveExe(), OperaExe(), VivaldiExe()),
-            "chat.cache" => First(SlackExe(), TeamsExe()),
-            "cache.nvidia" => First(NvidiaAppExe()),
+            "discord.cache" => First(AppPath("Discord.exe"), DiscordExe(), LocalAppData(@"Discord\Update.exe")),
+            "steam.appcache" or "steam.shadercache" => First(AppPath("steam.exe"), SteamExe(), @"C:\Steam\steam.exe"),
+            "browser.other" => First(
+                AppPath("whale.exe"), AppPath("brave.exe"), AppPath("opera.exe"), AppPath("vivaldi.exe"),
+                WhaleExe(), BraveExe(), OperaExe(), VivaldiExe()),
+            "chat.cache" => First(AppPath("slack.exe"), AppPath("ms-teams.exe"), SlackExe(), TeamsExe()),
+            "cache.nvidia" => First(AppPath("NVIDIA App.exe"), NvidiaAppExe()),
             "cache.webview2" => First(WebView2RuntimeExe()),
-            "cache.roblox" or "cache.roblox.assets" => First(RobloxPlayerExe()),
+            "cache.roblox" or "cache.roblox.assets" => First(AppPath("RobloxPlayerBeta.exe"), RobloxPlayerExe()),
+            "cache.vscode" => First(AppPath("Code.exe"), LocalAppData(@"Programs\Microsoft VS Code\Code.exe")),
+            "cache.vlc" => First(AppPath("vlc.exe"), ProgramFiles(@"VideoLAN\VLC\vlc.exe"),
+                ProgramFilesX86(@"VideoLAN\VLC\vlc.exe")),
+            "cache.teamviewer.logs" => First(AppPath("TeamViewer.exe"),
+                ProgramFiles(@"TeamViewer\TeamViewer.exe"),
+                ProgramFilesX86(@"TeamViewer\TeamViewer.exe")),
             _ => null
         };
 
@@ -61,6 +75,35 @@ public static class CleanupIcons
     private static string? First(params string?[] candidates) =>
         candidates.FirstOrDefault(path =>
             !string.IsNullOrWhiteSpace(path) && (File.Exists(path) || Directory.Exists(path)));
+
+    /// <summary>
+    /// Windows 'App Paths'에 등록된 실행 파일 경로. 설치 위치가 달라도 잡힌다.
+    /// (HKLM → HKCU 순서. 없으면 null)
+    /// </summary>
+    private static string? AppPath(string exeName)
+    {
+        foreach (var hive in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+        {
+            try
+            {
+                using var baseKey = RegistryValueCodec.OpenBase(hive);
+                using var key = baseKey.OpenSubKey(
+                    $@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exeName}", writable: false);
+
+                var path = (key?.GetValue(null) as string)?.Trim().Trim('"');
+                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+                {
+                    return path;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"App Paths 조회 실패({exeName}): {ex.Message}");
+            }
+        }
+
+        return null;
+    }
 
     private static string? DiscordExe()
     {
