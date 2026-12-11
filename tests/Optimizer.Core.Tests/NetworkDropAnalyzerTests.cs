@@ -18,11 +18,12 @@ public sealed class NetworkDropAnalyzerTests
     [Fact]
     public void EverythingDown_BlamesLocalSegment()
     {
+        var at = DateTimeOffset.Parse("2026-12-11T21:14:07+09:00");
         var verdict = NetworkDropAnalyzer.Analyze(
-            new[] { Round(true, true, true), Round(false, false, false) }, true);
+            new[] { Round(true, true, true), new DropRound(at, false, false, false) }, true);
 
         Assert.Contains("PC·공유기", verdict.Title);
-        Assert.Contains("21:14:07", verdict.Detail);
+        Assert.Contains(at.LocalDateTime.ToString("HH:mm:ss"), verdict.Detail);
     }
 
     [Fact]
