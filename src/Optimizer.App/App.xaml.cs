@@ -24,6 +24,7 @@ public partial class App : Application
     private const string ToolSwitch = "--run-tool=";
     private const string RepairSwitch = "--run-repair=";
     private const string ShareSwitch = "--share-diagnostics";
+    private const string DuplicateSwitch = "--run-duplicates=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -47,9 +48,11 @@ public partial class App : Application
         var repairKind = GetArgument(e.Args, RepairSwitch);
         var isRepairRun = !string.IsNullOrWhiteSpace(repairKind);
         var isShareRun = HasFlag(e.Args, ShareSwitch);
+        var duplicateRoot = GetArgument(e.Args, DuplicateSwitch);
+        var isDuplicateRun = !string.IsNullOrWhiteSpace(duplicateRoot);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
-        _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun || isShareRun;
+        _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun || isShareRun || isDuplicateRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -57,7 +60,7 @@ public partial class App : Application
             Core.Infrastructure.AdminGuard.UseStandardUserPreview = true;
         }
 
-        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun)
+        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -118,6 +121,12 @@ public partial class App : Application
         if (isShareRun)
         {
             RunShareDiagnostics();
+            return;
+        }
+
+        if (isDuplicateRun)
+        {
+            RunDuplicateScan(duplicateRoot!);
             return;
         }
 
@@ -259,6 +268,48 @@ public partial class App : Application
         WriteToConsole($"리포트: {reportPath}");
 
         Shutdown(result?.Success == true ? 0 : 1);
+    }
+
+    /// <summary>검증용: 중복 파일 스캔을 화면 없이 실행하고 결과를 파일로 남긴다.</summary>
+    private void RunDuplicateScan(string root)
+    {
+        var outputPath = GetArgument(Environment.GetCommandLineArgs(), "--output=");
+        var minArg = GetArgument(Environment.GetCommandLineArgs(), "--min-mb=");
+        var minBytes = long.TryParse(minArg, out var mb) && mb > 0 ? mb * 1024 * 1024 : 1024 * 1024;
+
+        var result = new Core.Cleanup.DuplicateScanner()
+            .ScanAsync(root, minBytes)
+            .GetAwaiter()
+            .GetResult();
+
+        var text = $"그룹 {result.Groups.Count}개 · 절약 가능 {result.WastedBytes:N0} bytes · " +
+                   $"파일 {result.FilesConsidered:N0}개 확인 · 해시 {result.FilesHashed:N0}개 · " +
+                   $"오류 {result.Errors}개 · {result.Elapsed.TotalSeconds:0.0}초" + Environment.NewLine;
+
+        foreach (var group in result.Groups)
+        {
+            text += $"{Environment.NewLine}[{group.FileSize:N0} bytes × {group.Paths.Count}]" + Environment.NewLine;
+            text += string.Join(Environment.NewLine, group.Paths) + Environment.NewLine;
+        }
+
+        var reportPath = string.IsNullOrWhiteSpace(outputPath)
+            ? Path.Combine(Core.Infrastructure.AppPaths.Logs,
+                $"duplicates-{DateTime.Now:yyyyMMdd-HHmmss}.log")
+            : Path.GetFullPath(outputPath);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(reportPath) ?? Core.Infrastructure.AppPaths.Logs);
+            File.WriteAllText(reportPath, text, new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            Core.Infrastructure.Log.Error($"중복 스캔 결과 저장 실패: {reportPath}", ex);
+        }
+
+        Core.Infrastructure.Log.Info($"중복 스캔: 그룹 {result.Groups.Count}개, 절약 {result.WastedBytes:N0} bytes");
+        WriteToConsole(text);
+        Shutdown(0);
     }
 
     /// <summary>검증용: 네트워크 공유 진단을 화면 없이 실행하고 결과를 파일로 남긴다.</summary>
