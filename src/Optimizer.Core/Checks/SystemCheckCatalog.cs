@@ -897,7 +897,7 @@ public static class SystemCheckCatalog
             }),
 
         new SystemCheck("gpu.driver", "GPU 드라이버", CheckCategory.Graphics,
-            "그래픽 드라이버가 1년 이내로 갱신되었는지 확인합니다.",
+            "설치된 그래픽 드라이버와 마지막 갱신 시점을 표시합니다. 최신 버전이 항상 안정적이지는 않습니다.",
             _ =>
             {
                 var info = FindGpuDriver();
@@ -907,13 +907,14 @@ public static class SystemCheckCatalog
                     return Task.FromResult(CheckResult.Unavailable("GPU 드라이버 정보를 읽지 못했습니다."));
                 }
 
-                var (provider, date) = info.Value;
-                var days = (DateTime.Today - date).Days;
+                var days = (DateTime.Today - info.Date).Days;
+                var evidence = $"{info.Name} · {info.DisplayVersion} · {info.Date:yyyy-MM-dd} ({days}일 전)";
 
+                // 오래된 드라이버 자체는 문제가 아니다. 1년이 넘으면 '참고'로만 표시하고
+                // 교체를 권하지 않는다. (최신이 항상 안정적이지 않다는 사용자 경험 반영)
                 return days > 365
-                    ? Task.FromResult(CheckResult.Warn($"{provider} · {date:yyyy-MM-dd} ({days}일 전)",
-                        "제조사 사이트에서 최신 드라이버를 설치하세요."))
-                    : Task.FromResult(CheckResult.Pass($"{provider} · {date:yyyy-MM-dd} ({days}일 전)"));
+                    ? Task.FromResult(CheckResult.Info(evidence))
+                    : Task.FromResult(CheckResult.Pass(evidence));
             }),
 
         new SystemCheck("gpu.hags", "HAGS (하드웨어 GPU 스케줄링)", CheckCategory.Graphics,
@@ -1176,13 +1177,7 @@ public static class SystemCheckCatalog
                 var name = gpu.GetValue("DriverDesc") as string;
                 var raw = gpu.GetValue("HardwareInformation.qwMemorySize");
 
-                var bytes = raw switch
-                {
-                    long l => l,
-                    int i => i,
-                    byte[] { Length: 8 } b => BitConverter.ToInt64(b, 0),
-                    _ => 0L
-                };
+                var bytes = ReadGpuMemoryBytes(raw);
 
                 if (bytes <= 0 || string.IsNullOrWhiteSpace(name))
                 {
@@ -1204,7 +1199,19 @@ public static class SystemCheckCatalog
         }
     }
 
-    private static (string Provider, DateTime Date)? FindGpuDriver()
+    /// <summary>레지스트리의 전용 메모리 값(정수 또는 8바이트)을 바이트로 바꾼다.</summary>
+    private static long ReadGpuMemoryBytes(object? raw) => raw switch
+    {
+        long l => l,
+        int i => i,
+        byte[] { Length: 8 } b => BitConverter.ToInt64(b, 0),
+        _ => 0L
+    };
+
+    /// <summary>
+    /// 표시할 GPU 드라이버 정보를 읽는다. 외장(NVIDIA·AMD)을 내장 Intel보다 우선한다.
+    /// </summary>
+    private static GpuDriverInfo? FindGpuDriver()
     {
         try
         {
@@ -1216,7 +1223,9 @@ public static class SystemCheckCatalog
                 return null;
             }
 
-            foreach (var subName in classKey.GetSubKeyNames().OrderBy(n => n))
+            var candidates = new List<GpuDriverInfo>();
+
+            foreach (var subName in classKey.GetSubKeyNames())
             {
                 if (!int.TryParse(subName, out _))
                 {
@@ -1229,25 +1238,20 @@ public static class SystemCheckCatalog
                     continue;
                 }
 
-                var provider = gpu.GetValue("ProviderName") as string;
-                var date = gpu.GetValue("DriverDate") as string;
+                var info = GpuDriverVersion.Create(
+                    gpu.GetValue("DriverDesc") as string,
+                    gpu.GetValue("ProviderName") as string,
+                    gpu.GetValue("DriverVersion") as string,
+                    gpu.GetValue("DriverDate") as string,
+                    ReadGpuMemoryBytes(gpu.GetValue("HardwareInformation.qwMemorySize")));
 
-                if (string.IsNullOrWhiteSpace(provider) || string.IsNullOrWhiteSpace(date))
+                if (info is not null)
                 {
-                    continue;
-                }
-
-                if (provider.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
-                    provider.Contains("Advanced Micro", StringComparison.OrdinalIgnoreCase) ||
-                    provider.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
-                    provider.Contains("Intel", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
-                    {
-                        return (provider, parsed);
-                    }
+                    candidates.Add(info);
                 }
             }
+
+            return GpuDriverVersion.Preferred(candidates);
         }
         catch (Exception ex)
         {

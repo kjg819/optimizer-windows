@@ -28,6 +28,7 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 | V8 | DNS 캐시 비우기 실행 | `ipconfig /flushdns`, exit 0, 성공 메시지 표시 | **PASS** |
 | V9 | Store 캐시 초기화 실행 | `wsreset.exe`, exit 0, Store 창 자동 종료 확인 | **PASS** |
 | V10 | 기본 정의로 되돌리기 | 사용자 정의 → 백업(`cleanup.json.bak` 14,600 bytes) → 기본 37개 복귀 | **PASS** |
+| V11 | GPU 드라이버 카드 | VM은 GPU 벤더 어댑터가 없어 `확인 불가` — 호스트에서 표시 검증 | **참고** |
 
 ## 상세
 
@@ -78,6 +79,12 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 2. 화면 상단이 `정의 v2026.12.1 · 사용자` + `기본 정의로 되돌리기` 링크 표시.
 3. `--run-tool=reset-definitions` 실행 → exit 0, `cleanup.json.bak`(14,600 bytes) 생성, 원본 삭제.
 4. 다시 렌더링 → `정의 v2026.12.2 · 기본`, `24 / 37개 표시`, 링크 사라짐.
+
+### V11. GPU 드라이버 카드
+
+- VM은 GPU 벤더 어댑터가 없어(`Microsoft Basic Display`) 카드가 `확인 불가`로 표시됩니다. 크래시 없이 동작함만 확인했습니다.
+- 호스트(내장 AMD + 외장 RTX 5070 동시 존재)에서 `NVIDIA GeForce RTX 5070 · 621.47 · 2026-11-28 (13일 전)` 표시를 확인했습니다. 전용 메모리가 큰 외장이 선택됩니다.
+- 벤더별 변환은 단위 테스트로 검증했습니다. NVIDIA `32.0.16.2147 → 621.47`, Intel `32.0.101.9175` 유지, AMD Windows 표기 유지.
 
 ## 비고
 
