@@ -9,16 +9,16 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 | VM | Gen2, 8GB RAM, 4 vCPU |
 | OS | Windows 11 Home 26H2 (build 26300.9457) |
 | 앱 | `Optimizer-v1.4.0.exe` (배포 자산) |
-| 크기 | 72,862,920 bytes (69.5 MB) |
-| SHA256 | `476396D82DE49352FBB090ACA6C473DF41983084E0A99A1B703B6843DA856EAC` |
-| 빌드 커밋 | `f1f03d5` |
+| 크기 | 72,860,890 bytes (69.5 MB) |
+| SHA256 | `B85CA07D072240790F4752423D4FF50EF12F693ECACDA9A8242810BB7E0D7600` |
+| 빌드 커밋 | `f0cb45f` |
 | 전달 | PowerShell Direct (`Copy-Item -ToSession` → `C:\Tools`) |
 
 ## 검증 결과
 
 | ID | 항목 | 결과 | 판정 |
 |---|---|---|---|
-| V1 | 배포본 버전·해시 일치 | `1.4.0+f1f03d5`, SHA256 동일 | **PASS** |
+| V1 | 배포본 버전·해시 일치 | `1.4.0+f0cb45f`, SHA256 동일 | **PASS** |
 | V2 | `--self-test` (배포본) | **9 / 9 통과**, exit 0, 저널 변화 0건 | **PASS** |
 | V3 | 파일 정리 대상 수·정의 버전 | **37개**, `정의 v2026.12.2 · 기본`, 1024×480 레이아웃 정상 | **PASS** |
 | V4 | 앱 캐시 5종 카드 | 5종 모두 표시·기본 선택, 스캔 결과 표시 정상 | **PASS** |

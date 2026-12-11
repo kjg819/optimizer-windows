@@ -421,9 +421,9 @@
 - 테스트 **202개**, VM 자가 점검 **9/9 PASS**
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.4.0.md`](RELEASE-NOTES-v1.4.0.md)
 - VM 결과: [`docs/VM-RESULTS-v1.4.0.md`](VM-RESULTS-v1.4.0.md)
-- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,862,920 bytes)
-  - SHA256 `476396D82DE49352FBB090ACA6C473DF41983084E0A99A1B703B6843DA856EAC`
-  - 빌드 커밋 `f1f03d5`
+- 준비 자산: `artifacts/Optimizer-v1.4.0.exe` (72,860,890 bytes)
+  - SHA256 `B85CA07D072240790F4752423D4FF50EF12F693ECACDA9A8242810BB7E0D7600`
+  - 빌드 커밋 `f0cb45f`
 
 ## v1.5.0 — 계획 (네트워크 공유 진단)
 
