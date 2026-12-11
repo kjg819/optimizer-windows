@@ -766,6 +766,51 @@ public sealed class ChecksViewModel : ObservableObject
         }
     }
 
+    /// <summary>네트워크 공유 진단을 실행하고 결과를 돌려준다. (읽기 전용)</summary>
+    public async Task<ShareDiagnosticReport?> RunShareDiagnosticsAsync()
+    {
+        if (IsBusy || _isToolRunning)
+        {
+            return null;
+        }
+
+        IsToolRunning = true;
+        ToolStatusFailed = false;
+        ToolStatusMessage = "네트워크 공유 상태를 확인하는 중…";
+
+        try
+        {
+            var report = await ShareDiagnostics.RunAsync();
+
+            if (report.Error is { Length: > 0 })
+            {
+                ToolStatusFailed = true;
+                ToolStatusMessage = report.Error;
+                return report;
+            }
+
+            var problems = report.Items.Count(item => item.IsProblem);
+            ToolStatusFailed = problems > 0;
+            ToolStatusMessage = problems > 0
+                ? $"네트워크 공유: 확인이 필요한 항목 {problems}개"
+                : "네트워크 공유: 모든 항목 정상";
+
+            Log.Info($"네트워크 공유 진단: 항목 {report.Items.Count}개 · 확인 필요 {problems}개");
+            return report;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("네트워크 공유 진단 실패", ex);
+            ToolStatusFailed = true;
+            ToolStatusMessage = $"진단 중 오류가 발생했습니다: {ex.Message}";
+            return null;
+        }
+        finally
+        {
+            IsToolRunning = false;
+        }
+    }
+
     /// <summary>도구 실행 전 확인. 기본 버튼은 '아니요'.</summary>
     private static bool ConfirmTool(string title, string message, string detail, string yesText)
     {

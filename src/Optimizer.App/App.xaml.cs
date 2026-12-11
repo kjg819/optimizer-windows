@@ -23,6 +23,7 @@ public partial class App : Application
     private const string SelfTestSwitch = "--self-test";
     private const string ToolSwitch = "--run-tool=";
     private const string RepairSwitch = "--run-repair=";
+    private const string ShareSwitch = "--share-diagnostics";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -45,9 +46,10 @@ public partial class App : Application
         var isToolRun = !string.IsNullOrWhiteSpace(toolKind);
         var repairKind = GetArgument(e.Args, RepairSwitch);
         var isRepairRun = !string.IsNullOrWhiteSpace(repairKind);
+        var isShareRun = HasFlag(e.Args, ShareSwitch);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
-        _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun;
+        _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun || isShareRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -55,7 +57,7 @@ public partial class App : Application
             Core.Infrastructure.AdminGuard.UseStandardUserPreview = true;
         }
 
-        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun)
+        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -110,6 +112,12 @@ public partial class App : Application
         if (isRepairRun)
         {
             RunRepairTool(repairKind!);
+            return;
+        }
+
+        if (isShareRun)
+        {
+            RunShareDiagnostics();
             return;
         }
 
@@ -251,6 +259,37 @@ public partial class App : Application
         WriteToConsole($"리포트: {reportPath}");
 
         Shutdown(result?.Success == true ? 0 : 1);
+    }
+
+    /// <summary>검증용: 네트워크 공유 진단을 화면 없이 실행하고 결과를 파일로 남긴다.</summary>
+    private void RunShareDiagnostics()
+    {
+        var outputPath = GetArgument(Environment.GetCommandLineArgs(), "--output=");
+        var report = Core.Checks.ShareDiagnostics.RunAsync().GetAwaiter().GetResult();
+
+        var text = report.Error is { Length: > 0 }
+            ? $"오류: {report.Error}"
+            : string.Join(Environment.NewLine, report.Items.Select(item =>
+                $"{item.Status,-4} | {item.Title} | {item.Detail}"));
+
+        var reportPath = string.IsNullOrWhiteSpace(outputPath)
+            ? Path.Combine(Core.Infrastructure.AppPaths.Logs,
+                $"share-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.log")
+            : Path.GetFullPath(outputPath);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(reportPath) ?? Core.Infrastructure.AppPaths.Logs);
+            File.WriteAllText(reportPath, text + Environment.NewLine, new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            Core.Infrastructure.Log.Error($"공유 진단 결과 저장 실패: {reportPath}", ex);
+        }
+
+        Core.Infrastructure.Log.Info($"공유 진단: 항목 {report.Items.Count}개, 확인 필요 {report.Items.Count(i => i.IsProblem)}개");
+        WriteToConsole(text);
+        Shutdown(report.Error is null ? 0 : 1);
     }
 
     /// <summary>
@@ -586,6 +625,17 @@ public partial class App : Application
                 "10초 뒤 자동으로 재시작합니다. 취소하려면 창이 닫히기 전에 'shutdown /a'를 실행하세요.",
                 danger: true,
                 yesText: "지금 재시작");
+        }
+        else if (string.Equals(kind, "share-diagnostics", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new ShareDiagnosticsDialog(new Core.Checks.ShareDiagnosticReport(new[]
+            {
+                new Core.Checks.ShareDiagnostic("LanmanServer", "파일 공유 서버", "정상", "실행 중입니다.", "ms-settings:network-sharing"),
+                new Core.Checks.ShareDiagnostic("LanmanWorkstation", "워크스테이션 서비스", "정상", "실행 중입니다.", "ms-settings:network-sharing"),
+                new Core.Checks.ShareDiagnostic("Spooler", "인쇄 스풀러", "문제", "중지됨(Stopped). 프린터 공유에는 인쇄 스풀러가 필요합니다.", "ms-settings:printers"),
+                new Core.Checks.ShareDiagnostic("smb.guest", "SMB 손님 로그온", "주의", "손님 로그온이 허용되어 있습니다. 보안상 끄는 것이 좋습니다.", "ms-settings:network-sharing"),
+                new Core.Checks.ShareDiagnostic("fw.sharing", "파일 및 프린터 공유 방화벽", "정상", "공유 허용 규칙 3개가 켜져 있습니다.", "ms-settings:network-status")
+            }));
         }
         else if (string.Equals(kind, "confirm", StringComparison.OrdinalIgnoreCase))
         {

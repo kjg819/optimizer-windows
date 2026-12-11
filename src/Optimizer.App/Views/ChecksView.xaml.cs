@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Optimizer.ViewModels;
@@ -17,6 +18,20 @@ public partial class ChecksView : UserControl
 
     /// <summary>개발/검증용: 검사가 끝날 때까지 기다린다.</summary>
     public Task RunNowAsync() => _run ??= _viewModel.ActivateAsync();
+
+    private async void OnShareDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        var report = await _viewModel.RunShareDiagnosticsAsync();
+        if (report is null)
+        {
+            return;
+        }
+
+        new ShareDiagnosticsDialog(report)
+        {
+            Owner = Window.GetWindow(this)
+        }.ShowDialog();
+    }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {

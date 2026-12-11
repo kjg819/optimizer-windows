@@ -233,6 +233,11 @@
                             AutomationProperties.AutomationId="ResetStoreCacheButton"
                             Command="{Binding ResetStoreCacheCommand}"
                             ToolTip="Microsoft Store 캐시만 초기화합니다. 설치한 앱과 설정은 유지됩니다. (관리자 권한 필요)" />
+                    <Button Content="네트워크 공유 진단" Style="{StaticResource GhostButton}"
+                            FontSize="{DynamicResource FontSize12}" Padding="12,6" Margin="8,0,0,0"
+                            AutomationProperties.AutomationId="ShareDiagnosticsButton"
+                            Click="OnShareDiagnosticsClick"
+                            ToolTip="파일·프린터 공유에 필요한 서비스·방화벽을 읽기 전용으로 확인합니다." />
                 </StackPanel>
             </Grid>
         </Border>
