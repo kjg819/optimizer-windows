@@ -18,7 +18,7 @@ Windows 10/11 게이밍 PC를 위한 최적화 데스크톱 앱입니다.
 - 권한 없이 실행하면 왼쪽 아래에 `관리자 권한으로 실행` 버튼이 나타납니다 (UAC 확인 후 다시 시작)
 - 서명되지 않은 실행 파일이라 SmartScreen 경고가 뜰 수 있습니다 → **추가 정보 → 실행**
 - 릴리스 노트의 **SHA256**으로 내려받은 파일의 무결성을 확인할 수 있습니다
-- [v1.8.0 릴리스 노트](docs/RELEASE-NOTES-v1.8.0.md) · [v1.7.0](docs/RELEASE-NOTES-v1.7.0.md) · [v1.6.0](docs/RELEASE-NOTES-v1.6.0.md) · [v1.5.0](docs/RELEASE-NOTES-v1.5.0.md) · [v1.4.0](docs/RELEASE-NOTES-v1.4.0.md) · [v1.3.0](docs/RELEASE-NOTES-v1.3.0.md)
+- [v1.9.0 릴리스 노트](docs/RELEASE-NOTES-v1.9.0.md) · [v1.8.0](docs/RELEASE-NOTES-v1.8.0.md) · [v1.7.0](docs/RELEASE-NOTES-v1.7.0.md) · [v1.6.0](docs/RELEASE-NOTES-v1.6.0.md) · [v1.5.0](docs/RELEASE-NOTES-v1.5.0.md) · [v1.4.0](docs/RELEASE-NOTES-v1.4.0.md) · [v1.3.0](docs/RELEASE-NOTES-v1.3.0.md)
 
 ## 주요 기능
 
