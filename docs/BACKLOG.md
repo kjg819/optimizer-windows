@@ -395,7 +395,13 @@
 
 ---
 
-## v1.4.0 — 앱 캐시 5종 + 페이지 파일 표시 + 문제 해결 도구 (준비 완료 · 릴리스 대기)
+## v1.4.0 — 앱 캐시 5종 + 문제 해결 도구 (릴리스 완료)
+
+- 태그: `v1.4.0`
+- 릴리스: https://github.com/kjg819/optimizer-windows/releases/tag/v1.4.0
+- 자산: `Optimizer-v1.4.0.exe` (72,867,386 bytes)
+  - SHA256 `1E5D38E776A94D3C93D96DFA2CD822AFB6FE80243A09D33198009FE2C09F2927`
+  - 빌드 커밋 `7e1d3bd`, 태그 커밋 `8a6caaf`
 
 - 파일 정리 32 → **37개**: `cache.vscode`, `cache.office.diag`, `cache.java`, `cache.vlc`, `cache.teamviewer.logs`
   - 모두 낮음 위험·기본 ON, 실행 중인 파일은 기존 엔진이 건너뜀
@@ -409,7 +415,7 @@
   - NVIDIA는 공개 버전으로 변환, AMD·Intel은 Windows 표기 유지
   - 전용 메모리가 큰 외장 GPU를 선택 (내장 그래픽이 먼저 잡히던 문제 수정)
   - 조언을 "문제가 없으면 유지"로 바꾸고, 1년 초과는 `참고`로만 표시
-- 정리 카드 아이콘의 **외부 요청 제거** — favicon(Google) 대신 설치된 exe 아이콘과 첫 글자 아바타만 사용
+- 정리 카드 아이콘의 **외부 요청 제거** — favicon(Google) 대신 설치된 exe 아이콘 → 내장 브랜드 로고 10종 → 용도별 글리프 순서로 표시
 - 시스템 검사 화면에 **문제 해결 도구** 추가
   - **DNS 캐시 비우기**: `ipconfig /flushdns`, 시스템 설정은 바뀌지 않음
   - **Store 캐시 초기화**: `wsreset.exe`, 설치한 앱·설정 유지
