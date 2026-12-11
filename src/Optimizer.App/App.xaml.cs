@@ -26,7 +26,6 @@ public partial class App : Application
     private const string ShareSwitch = "--share-diagnostics";
     private const string DuplicateSwitch = "--run-duplicates=";
     private const string ApplyTweakSwitch = "--apply-tweak=";
-    private const string GameModeSwitch = "--game-mode=";
     private const string BackgroundListSwitch = "--background-apps";
     private const string KillProcessSwitch = "--kill-process=";
     private const string NetworkDropSwitch = "--network-drop=";
@@ -59,8 +58,6 @@ public partial class App : Application
         var isDuplicateRun = !string.IsNullOrWhiteSpace(duplicateRoot);
         var applyTweakId = GetArgument(e.Args, ApplyTweakSwitch);
         var isApplyTweakRun = !string.IsNullOrWhiteSpace(applyTweakId);
-        var gameModeArg = GetArgument(e.Args, GameModeSwitch);
-        var isGameModeRun = !string.IsNullOrWhiteSpace(gameModeArg);
         var isBackgroundListRun = HasFlag(e.Args, BackgroundListSwitch);
         var killPidArg = GetArgument(e.Args, KillProcessSwitch);
         var isKillRun = !string.IsNullOrWhiteSpace(killPidArg);
@@ -73,7 +70,7 @@ public partial class App : Application
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
         _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun ||
-                        isShareRun || isDuplicateRun || isApplyTweakRun || isGameModeRun ||
+                        isShareRun || isDuplicateRun || isApplyTweakRun ||
                         isBackgroundListRun || isKillRun || isNetworkDropRun ||
                         isSuspendRun || isResumeRun;
 
@@ -84,7 +81,7 @@ public partial class App : Application
         }
 
         if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun &&
-            !isApplyTweakRun && !isGameModeRun && !isBackgroundListRun && !isKillRun && !isNetworkDropRun &&
+            !isApplyTweakRun && !isBackgroundListRun && !isKillRun && !isNetworkDropRun &&
             !isSuspendRun && !isResumeRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
@@ -161,12 +158,6 @@ public partial class App : Application
             return;
         }
 
-        if (isGameModeRun)
-        {
-            RunGameMode(gameModeArg!);
-            return;
-        }
-
         if (isBackgroundListRun)
         {
             RunBackgroundAppsList();
@@ -197,40 +188,20 @@ public partial class App : Application
             return;
         }
 
-        // 지난 세션이 게임 모드인 채로 끝났으면(크래시 포함) 창을 열기 전에 원래 설정으로 되돌린다.
-        // (검증용 --keep-game-mode가 있으면 유지한다)
-        if (!HasFlag(e.Args, "--keep-game-mode"))
+        // 이전 실행에서 일시중지한 앱이 남아 있으면(크래시 포함) 창을 열기 전에 재개한다.
+        try
         {
-            try
-            {
-                var gameMode = new Core.GameMode.GameModeService();
-                if (gameMode.IsActive)
-                {
-                    var restore = gameMode.DisableAsync().GetAwaiter().GetResult();
-                    Core.Infrastructure.Log.Info($"이전 세션 게임 모드 복원: {restore.Message}");
-                }
-            }
-            catch (Exception ex)
-            {
-                Core.Infrastructure.Log.Warn($"게임 모드 복원 실패: {ex.Message}");
-            }
+            var (resumed, resumeFailed) = Core.Processes.ProcessSuspension.ResumePending();
 
-            // 게임 모드 상태 파일이 없어도 일시중지된 앱이 남아 있으면 재개한다.
-            try
+            if (resumed > 0 || resumeFailed > 0)
             {
-                var (resumed, resumeFailed) =
-                    Core.GameMode.GameModeService.ResumePendingProcesses();
-
-                if (resumed > 0 || resumeFailed > 0)
-                {
-                    Core.Infrastructure.Log.Info(
-                        $"이전 세션 일시중지 앱 재개: {resumed}개 (실패 {resumeFailed}개)");
-                }
+                Core.Infrastructure.Log.Info(
+                    $"이전 세션 일시중지 앱 재개: {resumed}개 (실패 {resumeFailed}개)");
             }
-            catch (Exception ex)
-            {
-                Core.Infrastructure.Log.Warn($"일시중지 앱 재개 실패: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Core.Infrastructure.Log.Warn($"일시중지 앱 재개 실패: {ex.Message}");
         }
 
         var previewPath = GetArgument(e.Args, PreviewSwitch);
@@ -483,27 +454,6 @@ public partial class App : Application
         var (success, message) = Core.Processes.BackgroundProcessService.TryKill(pid, name);
         WriteToConsole(message);
         Shutdown(success ? 0 : 1);
-    }
-
-    /// <summary>검증용: 게임 모드를 켜거나 끄고 결과를 남긴다.</summary>
-    private void RunGameMode(string mode)
-    {
-        var service = new Core.GameMode.GameModeService();
-        var enable = mode.Equals("on", StringComparison.OrdinalIgnoreCase);
-
-        var result = enable
-            ? service.EnableAsync().GetAwaiter().GetResult()
-            : service.DisableAsync().GetAwaiter().GetResult();
-
-        var text = $"게임 모드: {(enable ? "켜기" : "끄기")}{Environment.NewLine}" +
-                   $"결과: {(result.Success ? "성공" : "실패")}{Environment.NewLine}" +
-                   $"안내: {result.Message}{Environment.NewLine}" +
-                   $"적용: {string.Join(", ", result.Applied)}{Environment.NewLine}" +
-                   $"실패: {string.Join(", ", result.Failed)}{Environment.NewLine}" +
-                   $"현재 상태: {(service.IsActive ? "실행 중" : "꺼짐")}";
-
-        WriteToConsole(text);
-        Shutdown(result.Success ? 0 : 1);
     }
 
     /// <summary>검증용: 지정한 트윅 하나를 적용한다. (저널 기록 포함)</summary>
@@ -1080,6 +1030,21 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // 수동 일시중지는 앱이 열려 있는 동안만 유지한다. 종료 시 남은 프로세스를 재개한다.
+        try
+        {
+            var (resumed, failed) = Core.Processes.ProcessSuspension.ResumePending();
+
+            if (resumed > 0 || failed > 0)
+            {
+                Core.Infrastructure.Log.Info(
+                    $"종료 시 일시중지 앱 재개: {resumed}개 (실패 {failed}개)");
+            }
+        }
+        catch (Exception ex)
+        {
+            Core.Infrastructure.Log.Warn($"종료 시 일시중지 앱 재개 실패: {ex.Message}");
+        }
         Core.Infrastructure.Log.Info("앱 종료");
 
         if (_mutex is not null)

@@ -13,6 +13,9 @@ public sealed class BackgroundProcessTests
     [InlineData("explorer")]
     [InlineData("vgc")]
     [InlineData("EasyAntiCheat")]
+    [InlineData("avastui")]
+    [InlineData("v3main")]
+    [InlineData("csagent")]
     [InlineData("optimizer")]
     public void ProtectedNames_AreNeverBackgroundCandidates(string name)
     {

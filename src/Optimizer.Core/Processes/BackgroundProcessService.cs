@@ -31,6 +31,11 @@ public sealed class BackgroundProcessService
             "mpdefendercoreservice", "nissrv", "smartscreen",
             "vgc", "vgk", "vgtray", "easyanticheat", "easyanticheat_eos",
             "beservice", "battleye", "anticheatexpert",
+            "avastui", "avastsvc", "avgsvc", "avgui", "nortonsecurity", "nortonui",
+            "bdagent", "bdservicehost", "avp", "kavfs", "ekrn", "egui",
+            "mcshield", "mcuicnt", "sophoshealth", "csagent", "sentinelagent",
+            "cbdefense", "cylancesvc", "mbam", "malwarebytes", "xagt", "falcon-sensor",
+            "v3main", "v3medic", "v3service", "v3ui", "ahnlab",
             "optimizer"
         },
         StringComparer.OrdinalIgnoreCase);

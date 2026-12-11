@@ -27,7 +27,7 @@
             <Grid Grid.Row="0" Margin="24,20,24,0" MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <StackPanel>
                     <TextBlock Text="백그라운드 앱" Style="{StaticResource H2}" FontSize="{DynamicResource FontSize17}" />
-                    <TextBlock Text="창이 없는 사용자 앱만 보여줍니다. 시스템·보안·안티치트 프로세스는 목록에 나오지 않습니다."
+                    <TextBlock Text="창이 없는 사용자 앱만 보여줍니다. 시스템·보안·안티치트 프로세스는 목록에 나오지 않습니다. 일시중지는 재개할 수 있습니다."
                                Style="{StaticResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Content="✕" Style="{StaticResource TitleBarButton}" Width="34" Height="30"
@@ -42,9 +42,11 @@
                 <TextBlock Grid.Column="0" Text="{Binding ElementName=SummaryText, Path=Text}" Visibility="Collapsed" />
                 <TextBlock x:Name="SummaryText" Style="{StaticResource Muted}"
                            FontSize="{DynamicResource FontSize11_5}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                <Button Grid.Column="1" Content="새로 고침" Style="{StaticResource GhostButton}"
-                        Padding="12,6" Click="Refresh_Click"
-                        AutomationProperties.AutomationId="BackgroundAppsRefreshButton" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="새로 고침" Style="{StaticResource GhostButton}"
+                            Padding="12,6" Click="Refresh_Click"
+                            AutomationProperties.AutomationId="BackgroundAppsRefreshButton" />
+                </StackPanel>
             </Grid>
 
             <StackPanel Grid.Row="2" Margin="24,10,24,0">
@@ -66,7 +68,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="90" />
                             <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="70" />
+                            <ColumnDefinition Width="84" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
@@ -77,9 +79,8 @@
                         <TextBlock Grid.Column="2" Text="CPU" Style="{StaticResource Muted}"
                                    FontSize="{DynamicResource FontSize10_5}" HorizontalAlignment="Right"
                                    Margin="0,0,10,0" />
-                        <TextBlock Grid.Column="3" Text="게임 모드" Style="{StaticResource Muted}"
-                                   FontSize="{DynamicResource FontSize10_5}" HorizontalAlignment="Center"
-                                   Margin="8,0,0,0" />
+                        <TextBlock Grid.Column="3" Text="동작" Style="{StaticResource Muted}"
+                                   FontSize="{DynamicResource FontSize10_5}" HorizontalAlignment="Center" />
                     </Grid>
 
                     <ListBox Grid.Row="1" x:Name="AppList" Background="Transparent" BorderThickness="0"
@@ -123,11 +124,61 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                                   FontSize="{DynamicResource FontSize12}" TextTrimming="CharacterEllipsis" />
+                                        <DockPanel LastChildFill="True">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}"
+                                                       Style="{StaticResource Muted}"
+                                                       FontSize="{DynamicResource FontSize10}" Margin="8,0,0,0"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                       FontSize="{DynamicResource FontSize12}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
                                         <TextBlock Text="{Binding PathText}" Style="{StaticResource Muted}"
                                                    FontSize="{DynamicResource FontSize10_5}" TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding PathText}" Margin="0,2,0,0" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0"
+                                                    ToolTip="{Binding AdviceToolTip}">
+                                            <Border CornerRadius="4" Padding="6,1">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding AdviceKey}" Value="Recommended">
+                                                                <Setter Property="Background" Value="{DynamicResource ChipAppliedBg}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding AdviceKey}" Value="Caution">
+                                                                <Setter Property="Background" Value="{DynamicResource ChipWarningBg}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding AdviceKey}" Value="Avoid">
+                                                                <Setter Property="Background" Value="{DynamicResource ChipDangerBg}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding AdviceText}"
+                                                           FontSize="{DynamicResource FontSize10}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding AdviceKey}" Value="Recommended">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding AdviceKey}" Value="Caution">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding AdviceKey}" Value="Avoid">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <TextBlock Text="{Binding CategoryText}" Style="{StaticResource Muted}"
+                                                       FontSize="{DynamicResource FontSize10}" Margin="6,0,0,0"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
                                     </StackPanel>
 
                                     <TextBlock Grid.Column="1" Text="{Binding MemoryText}" FontSize="{DynamicResource FontSize12}"
@@ -135,16 +186,17 @@
                                     <TextBlock Grid.Column="2" Text="{Binding CpuText}" Style="{StaticResource Muted}"
                                                FontSize="{DynamicResource FontSize11}"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                    <CheckBox Grid.Column="3" IsChecked="{Binding IsGameModeTarget, Mode=OneTime}"
-                                              VerticalAlignment="Center" HorizontalAlignment="Center"
-                                              Click="Pause_Click"
-                                              AutomationProperties.AutomationId="BackgroundAppPauseCheck"
-                                              ToolTip="게임 모드를 켜면 이 앱을 일시중지합니다. 게임 모드를 끄면 다시 재개합니다." />
+                                    <Button Grid.Column="3" Content="{Binding PauseButtonText}"
+                                            Style="{StaticResource GhostButton}"
+                                            FontSize="{DynamicResource FontSize11}" Padding="8,3"
+                                            VerticalAlignment="Center" Click="Pause_Click"
+                                            AutomationProperties.AutomationId="BackgroundAppPauseButton"
+                                            ToolTip="{Binding PauseButtonToolTip}" />
                                     <Button Grid.Column="4" Content="종료" Style="{StaticResource GhostButton}"
-                                            FontSize="{DynamicResource FontSize11}" Padding="10,3" Margin="14,0,0,0"
+                                            FontSize="{DynamicResource FontSize11}" Padding="10,3" Margin="8,0,0,0"
                                             VerticalAlignment="Center" Click="Kill_Click"
                                             AutomationProperties.AutomationId="BackgroundAppKillButton"
-                                            ToolTip="이 프로세스를 종료합니다. 다시 묻습니다." />
+                                            ToolTip="이 앱의 프로세스를 종료합니다. 다시 묻습니다." />
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -166,7 +218,10 @@
                 <StackPanel Grid.Column="0" Margin="0,0,16,0">
                     <TextBlock Style="{StaticResource Muted}"
                                FontSize="{DynamicResource FontSize10_5}" TextWrapping="Wrap"
-                               Text="체크한 앱은 게임 모드를 켜면 일시중지되고, 게임 모드를 끄면 다시 재개됩니다." />
+                               Text="일시중지한 앱은 재개 버튼을 누르거나 Optimizer를 종료하면 자동으로 재개됩니다." />
+                    <TextBlock Style="{StaticResource Muted}"
+                               FontSize="{DynamicResource FontSize10_5}" TextWrapping="Wrap"
+                               Text="종료 권장 = 업데이터·리포터 · 주의 = 브라우저·런처·메신저 · 비권장 = 동기화·보안·주변기기" />
                     <TextBlock x:Name="PauseSummaryText" FontSize="{DynamicResource FontSize10_5}"
                                Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
                     <TextBlock Style="{StaticResource Muted}"

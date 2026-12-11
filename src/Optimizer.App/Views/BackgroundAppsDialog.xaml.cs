@@ -1,43 +1,86 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
-using Optimizer.Core.GameMode;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Processes;
 using Optimizer.Infrastructure;
 
 namespace Optimizer.Views;
 
-/// <summary>백그라운드 앱 목록 한 줄.</summary>
-public sealed class BackgroundAppRow
+/// <summary>같은 앱의 프로세스를 묶은 목록 한 줄.</summary>
+public sealed class BackgroundAppRow : ObservableObject
 {
-    public BackgroundAppRow(BackgroundProcess process)
+    private bool _isPaused;
+
+    public BackgroundAppRow(BackgroundAppGroup group)
     {
-        Process = process;
+        Group = group;
+        Advice = ProcessGuide.Classify(group.Name, group.Path);
     }
 
-    public BackgroundProcess Process { get; }
+    public BackgroundAppGroup Group { get; }
 
-    public int Id => Process.Id;
-    public string Name => Process.Name;
-    public string PathText => Process.Path ?? "경로 확인 불가";
-    public string MemoryText => Format.Bytes(Process.WorkingSetBytes);
+    public ProcessAdvice Advice { get; }
 
-    public string CpuText => Process.CpuTime.TotalMinutes >= 1
-        ? $"CPU {Process.CpuTime.TotalMinutes:0}분"
-        : $"CPU {Process.CpuTime.TotalSeconds:0}초";
+    public string Name => Group.Name;
 
-    /// <summary>게임 모드에서 일시중지할 대상인지. 체크박스 초기값으로만 쓴다.</summary>
-    public bool IsGameModeTarget { get; set; }
+    public IReadOnlyList<BackgroundProcess> Processes => Group.Processes;
+
+    public int ProcessCount => Group.Count;
+
+    public string CountText => ProcessCount > 1 ? $"{ProcessCount}개 프로세스" : string.Empty;
+
+    public string PathText => Group.Path ?? "경로 확인 불가";
+
+    public string MemoryText => Format.Bytes(Group.WorkingSetBytes);
+
+    public string CpuText => Group.CpuTime.TotalMinutes >= 1
+        ? $"CPU {Group.CpuTime.TotalMinutes:0}분"
+        : $"CPU {Group.CpuTime.TotalSeconds:0}초";
+
+    public bool IsPaused
+    {
+        get => _isPaused;
+        set
+        {
+            if (!SetProperty(ref _isPaused, value))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(PauseButtonText));
+            OnPropertyChanged(nameof(PauseButtonToolTip));
+        }
+    }
+
+    public string PauseButtonText => IsPaused ? "재개" : "일시중지";
+
+    public string PauseButtonToolTip => IsPaused
+        ? "일시중지한 앱을 다시 실행합니다."
+        : "게임하는 동안 이 앱의 모든 프로세스를 잠시 멈춥니다. 재개할 수 있습니다.";
+
+    public bool IsRecommended => Advice.Advice == KillAdvice.Recommended;
+
+    public string AdviceText => Advice.AdviceLabel;
+
+    /// <summary>XAML 색상 트리거용 키 (Recommended/Caution/Avoid).</summary>
+    public string AdviceKey => Advice.Advice switch
+    {
+        KillAdvice.Recommended => "Recommended",
+        KillAdvice.Caution => "Caution",
+        _ => "Avoid"
+    };
+
+    public string CategoryText => Advice.CategoryLabel;
+
+    public string AdviceToolTip => $"{Advice.CategoryLabel} · {Advice.Reason}";
 }
 
 public partial class BackgroundAppsDialog : Window
 {
     private readonly BackgroundProcessService _service = new();
     private readonly ObservableCollection<BackgroundAppRow> _rows = new();
-    private readonly GameModePauseList _pauseList = new();
+    private readonly PausedProcessStore _store = new();
 
     public BackgroundAppsDialog()
     {
@@ -56,7 +99,7 @@ public partial class BackgroundAppsDialog : Window
 
         try
         {
-            processes = await Task.Run(() => _service.List());
+            processes = await Task.Run(() => _service.List(200));
         }
         catch (Exception ex)
         {
@@ -65,48 +108,97 @@ public partial class BackgroundAppsDialog : Window
             return;
         }
 
-        foreach (var process in processes)
+        var pausedNames = _store.Load()
+            .Select(item => BackgroundProcessService.NormalizeName(item.Name))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var group in BackgroundAppGrouper.Group(processes))
         {
-            _rows.Add(new BackgroundAppRow(process)
+            _rows.Add(new BackgroundAppRow(group)
             {
-                IsGameModeTarget = _pauseList.Contains(process.Name)
+                IsPaused = pausedNames.Contains(BackgroundProcessService.NormalizeName(group.Name))
             });
         }
 
-        var total = processes.Sum(p => p.WorkingSetBytes);
-        SummaryText.Text = processes.Count == 0
-            ? "종료할 백그라운드 앱이 없습니다."
-            : $"백그라운드 앱 {processes.Count:N0}개 · 합계 {Format.Bytes(total)}";
+        var total = _rows.Sum(row => row.Group.WorkingSetBytes);
+        var processCount = _rows.Sum(row => row.ProcessCount);
 
-        StatusText.Text = "메모리 사용량이 큰 순서입니다. 종료는 앱마다 한 번 더 확인합니다.";
+        SummaryText.Text = _rows.Count == 0
+            ? "백그라운드 앱이 없습니다."
+            : $"앱 {_rows.Count:N0}개 · 프로세스 {processCount:N0}개 · 합계 {Format.Bytes(total)}";
+
+        StatusText.Text = "메모리 사용량이 큰 순서입니다. 같은 앱의 프로세스는 한 줄로 묶었습니다.";
         EmptyText.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        UpdatePauseSummary();
+        UpdatePausedSummary();
     }
 
-    private void Pause_Click(object sender, RoutedEventArgs e)
+    private async void Pause_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not CheckBox { DataContext: BackgroundAppRow row } checkBox)
+        if (sender is not FrameworkElement { DataContext: BackgroundAppRow row })
         {
             return;
         }
 
-        var enabled = checkBox.IsChecked == true;
-        _pauseList.Set(row.Name, row.Process.Path, enabled);
-        _pauseList.Save();
-        row.IsGameModeTarget = enabled;
-        UpdatePauseSummary();
+        if (row.IsPaused)
+        {
+            var (resumed, failed) = await Task.Run(() => ProcessSuspension.Resume(row.Name));
+            row.IsPaused = new PausedProcessStore().Load().Any(item =>
+                string.Equals(
+                    BackgroundProcessService.NormalizeName(item.Name),
+                    BackgroundProcessService.NormalizeName(row.Name),
+                    StringComparison.OrdinalIgnoreCase));
 
-        StatusText.Text = enabled
-            ? $"{row.Name}을(를) 게임 모드에서 일시중지하도록 저장했습니다. 게임 모드를 켜면 적용됩니다."
-            : $"{row.Name}을(를) 일시중지 목록에서 뺐습니다.";
+            StatusText.Text = failed == 0
+                ? $"{row.Name} 프로세스 {resumed}개를 재개했습니다."
+                : $"{row.Name} 프로세스 {resumed}개 재개, {failed}개는 재개하지 못했습니다.";
+
+            UpdatePausedSummary();
+            return;
+        }
+
+        var store = new PausedProcessStore();
+        var pending = store.Load();
+        var paused = 0;
+        var errors = 0;
+
+        foreach (var process in row.Processes)
+        {
+            if (pending.Any(item => item.Id == process.Id))
+            {
+                paused++;
+                continue;
+            }
+
+            var (success, _) = await Task.Run(() =>
+                ProcessSuspender.TrySuspend(process.Id, process.Name));
+
+            if (success)
+            {
+                pending.Add(new PausedProcess(process.Id, process.Name, process.Path));
+                paused++;
+            }
+            else
+            {
+                errors++;
+            }
+        }
+
+        store.Save(pending);
+        row.IsPaused = paused > 0;
+
+        StatusText.Text = errors == 0
+            ? $"{row.Name} 프로세스 {paused}개를 일시중지했습니다. 재개 버튼으로 되돌릴 수 있습니다."
+            : $"{row.Name} 프로세스 {paused}개 일시중지, {errors}개는 일시중지하지 못했습니다.";
+
+        UpdatePausedSummary();
     }
 
-    private void UpdatePauseSummary()
+    private void UpdatePausedSummary()
     {
-        var count = _pauseList.Targets.Count;
+        var count = _rows.Count(row => row.IsPaused);
         PauseSummaryText.Text = count == 0
-            ? "게임 모드 일시중지 대상: 없음"
-            : $"게임 모드 일시중지 대상: {count}개";
+            ? "일시중지 중인 앱: 없음"
+            : $"일시중지 중인 앱: {count}개";
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
@@ -118,10 +210,11 @@ public partial class BackgroundAppsDialog : Window
             return;
         }
 
+        var countText = row.ProcessCount > 1 ? $" 프로세스 {row.ProcessCount}개를" : "을(를)";
         var confirm = new ConfirmDialog(
             "프로세스 종료",
-            $"{row.Name} ({row.MemoryText})을(를) 종료할까요?",
-            "저장하지 않은 작업이 사라질 수 있습니다. 게임·동기화 중인 앱은 종료하지 마세요.",
+            $"{row.Name}{countText} 종료할까요?",
+            "저장하지 않은 작업이 사라질 수 있습니다. 게임·동기화·통화 중인 앱은 종료하지 마세요.",
             danger: true,
             yesText: "종료",
             noText: "취소")
@@ -134,15 +227,41 @@ public partial class BackgroundAppsDialog : Window
             return;
         }
 
-        var (success, message) = await Task.Run(() => BackgroundProcessService.TryKill(row.Id, row.Name));
-        StatusText.Text = message;
+        var killed = 0;
+        var failed = 0;
 
-        if (success)
+        foreach (var process in row.Processes)
         {
-            Log.Info($"백그라운드 앱 종료: {row.Name} ({row.Id})");
-            await Task.Delay(400);
-            await RefreshAsync();
+            var (success, _) = await Task.Run(() =>
+                BackgroundProcessService.TryKill(process.Id, process.Name));
+
+            if (success)
+            {
+                killed++;
+            }
+            else
+            {
+                failed++;
+            }
         }
+
+        // 종료한 앱은 일시중지 목록에서도 제거한다.
+        var store = new PausedProcessStore();
+        store.Save(store.Load().Where(item =>
+            !string.Equals(
+                BackgroundProcessService.NormalizeName(item.Name),
+                BackgroundProcessService.NormalizeName(row.Name),
+                StringComparison.OrdinalIgnoreCase)).ToList());
+
+        row.IsPaused = false;
+
+        Log.Info($"백그라운드 앱 종료: {row.Name} ({killed}개 성공, {failed}개 실패)");
+        StatusText.Text = failed == 0
+            ? $"{row.Name} 프로세스 {killed}개를 종료했습니다."
+            : $"{row.Name} 프로세스 {killed}개 종료, {failed}개는 종료하지 못했습니다.";
+
+        await Task.Delay(400);
+        await RefreshAsync();
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
