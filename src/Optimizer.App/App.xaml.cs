@@ -68,6 +68,11 @@ public partial class App : Application
 
         Core.Infrastructure.AppPaths.EnsureCreated();
         var startupSettings = Core.Infrastructure.AppSettings.Load();
+
+        // 테마는 창을 만들기 전에 적용해야 StaticResource가 새 브러시를 받는다.
+        var themeArg = GetArgument(e.Args, "--theme=");
+        Optimizer.Infrastructure.ThemeManager.Apply(themeArg ?? startupSettings.Theme);
+
         Core.Infrastructure.Log.CleanupOldLogs(
             startupSettings.LogRetentionDays,
             startupSettings.LogMaxBytes);

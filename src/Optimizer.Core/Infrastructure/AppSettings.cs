@@ -30,6 +30,9 @@ public sealed class AppSettings
     /// <summary>앱 글자 크기. "small", "normal", "large", "xlarge".</summary>
     public string FontScale { get; set; } = "normal";
 
+    /// <summary>앱 테마. "dark", "light", "system".</summary>
+    public string Theme { get; set; } = "dark";
+
     /// <summary>시작할 때 GitHub에서 새 버전을 확인할지.</summary>
     public bool CheckForUpdates { get; set; } = true;
 
@@ -73,6 +76,13 @@ public sealed class AppSettings
             "large" => "large",
             "xlarge" => "xlarge",
             _ => "normal"
+        };
+
+        Theme = Theme?.Trim().ToLowerInvariant() switch
+        {
+            "light" => "light",
+            "system" => "system",
+            _ => "dark"
         };
     }
 

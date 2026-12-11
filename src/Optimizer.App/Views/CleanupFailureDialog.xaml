@@ -7,14 +7,14 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="{StaticResource SurfaceBrush}"
-        Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource SurfaceBrush}"
+        Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
         TextOptions.TextFormattingMode="Ideal"
         KeyDown="OnKeyDown">
 
-    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10"
-            Background="{StaticResource SurfaceBrush}">
+    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10"
+            Background="{DynamicResource SurfaceBrush}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -36,14 +36,14 @@
 
             <!-- 요약 -->
             <Border Grid.Row="1" Margin="24,14,24,0" Padding="14,12" CornerRadius="8"
-                    Background="{StaticResource ChipWarningBg}">
+                    Background="{DynamicResource ChipWarningBg}">
                 <TextBlock x:Name="SummaryText" Style="{StaticResource Body}" FontSize="{DynamicResource FontSize11_5}"
                            TextWrapping="Wrap" LineHeight="19" />
             </Border>
 
             <!-- 파일 목록 -->
-            <Border Grid.Row="2" Margin="24,12,24,0" Background="{StaticResource BackgroundBrush}"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8"
+            <Border Grid.Row="2" Margin="24,12,24,0" Background="{DynamicResource BackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8"
                     Padding="10,4">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -60,18 +60,18 @@
                             <ColumnDefinition Width="52" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="항목" FontSize="{DynamicResource FontSize11}"
-                                   Foreground="{StaticResource TextMutedBrush}" />
+                                   Foreground="{DynamicResource TextMutedBrush}" />
                         <TextBlock Grid.Column="1" Text="파일 이름" FontSize="{DynamicResource FontSize11}"
-                                   Foreground="{StaticResource TextMutedBrush}" />
+                                   Foreground="{DynamicResource TextMutedBrush}" />
                         <TextBlock Grid.Column="2" Text="이유" FontSize="{DynamicResource FontSize11}"
-                                   Foreground="{StaticResource TextMutedBrush}" />
+                                   Foreground="{DynamicResource TextMutedBrush}" />
                         <TextBlock Grid.Column="3" Text="위치" FontSize="{DynamicResource FontSize11}" Margin="14,0,0,0"
-                                   Foreground="{StaticResource TextMutedBrush}" />
+                                   Foreground="{DynamicResource TextMutedBrush}" />
                     </Grid>
 
                     <ListBox Grid.Row="1" x:Name="FailureList"
                              Background="Transparent" BorderThickness="0"
-                             Foreground="{StaticResource TextBrush}"
+                             Foreground="{DynamicResource TextBrush}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              VirtualizingStackPanel.IsVirtualizing="True"
                              VirtualizingStackPanel.VirtualizationMode="Recycling"
@@ -86,7 +86,7 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
                                             <Border Background="{TemplateBinding Background}"
-                                                    BorderBrush="{StaticResource BorderBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
                                                     BorderThickness="0,0,0,1" Padding="6,6">
                                                 <ContentPresenter />
                                             </Border>
@@ -95,10 +95,10 @@
                                 </Setter>
                                 <Style.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
@@ -116,17 +116,17 @@
                                     </Grid.ColumnDefinitions>
 
                                     <TextBlock Grid.Column="0" Text="{Binding TargetName}" FontSize="{DynamicResource FontSize11_5}"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                                ToolTip="{Binding TargetName}" />
                                     <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="{DynamicResource FontSize12}"
                                                TextTrimming="CharacterEllipsis"
                                                ToolTip="{Binding Path}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding ReasonText}" FontSize="{DynamicResource FontSize11_5}"
-                                               Foreground="{StaticResource WarningBrush}"
+                                               Foreground="{DynamicResource WarningBrush}"
                                                VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="3" Text="{Binding FolderText}" FontSize="{DynamicResource FontSize11}"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                TextTrimming="CharacterEllipsis" Margin="14,0,0,0"
                                                ToolTip="{Binding Path}" VerticalAlignment="Center" />
                                     <Button Grid.Column="4" Content="열기" FontSize="{DynamicResource FontSize11}" Padding="4,1"

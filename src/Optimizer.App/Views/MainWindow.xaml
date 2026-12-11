@@ -9,8 +9,8 @@
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResize"
-        Background="{StaticResource BackgroundBrush}"
-        Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource BackgroundBrush}"
+        Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
         FontSize="{DynamicResource FontSize13}"
         UseLayoutRounding="True"
@@ -26,7 +26,7 @@
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
 
-    <Border x:Name="RootBorder" Background="{StaticResource BackgroundBrush}">
+    <Border x:Name="RootBorder" Background="{DynamicResource BackgroundBrush}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="44" />
@@ -34,23 +34,23 @@
             </Grid.RowDefinitions>
 
             <!-- 타이틀 바 -->
-            <Grid Grid.Row="0" Background="{StaticResource BackgroundBrush}">
+            <Grid Grid.Row="0" Background="{DynamicResource BackgroundBrush}">
                 <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
                     <Image Source="/Assets/Optimizer.ico" Width="22" Height="22"
                            RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="Optimizer" Margin="10,0,0,0" FontSize="{DynamicResource FontSize13_5}" FontWeight="SemiBold"
                                VerticalAlignment="Center" />
-                    <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="4" Padding="6,1"
+                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="4" Padding="6,1"
                             Margin="8,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding VersionText}" FontSize="{DynamicResource FontSize10_5}"
-                                   Foreground="{StaticResource TextMutedBrush}" />
+                                   Foreground="{DynamicResource TextMutedBrush}" />
                     </Border>
 
                     <Button x:Name="UpdateBadge" Content="새 버전"
                             Style="{StaticResource GhostButton}"
                             FontSize="{DynamicResource FontSize10_5}" Padding="8,2"
                             Margin="8,0,0,0" VerticalAlignment="Center"
-                            Foreground="{StaticResource AccentBrush}"
+                            Foreground="{DynamicResource AccentBrush}"
                             Visibility="Collapsed"
                             Click="UpdateBadge_Click"
                             AutomationProperties.AutomationId="UpdateBadgeButton"
@@ -87,7 +87,7 @@
                                   Visibility="Collapsed"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                             <Path x:Name="RestoreFrontGlyph" Data="M0.5,2.5 H7.5 V9.5 H0.5 Z" StrokeThickness="1"
-                                  Fill="{StaticResource BackgroundBrush}"
+                                  Fill="{DynamicResource BackgroundBrush}"
                                   StrokeStartLineCap="Square" StrokeEndLineCap="Square" StrokeLineJoin="Miter"
                                   Visibility="Collapsed"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
@@ -112,8 +112,8 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- 사이드바 -->
-                <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
-                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,1,0">
+                <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,1,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
@@ -152,22 +152,22 @@
                             </Button>
 
                             <Border Padding="10,9"
-                                    Background="{StaticResource SurfaceAltBrush}" CornerRadius="8">
+                                    Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Width="7" Height="7" VerticalAlignment="Center">
                                         <Ellipse.Style>
                                             <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
+                                                <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsElevated}" Value="True">
-                                                        <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                                        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Ellipse.Style>
                                     </Ellipse>
                                     <TextBlock Text="{Binding AdminBadge}" Margin="8,0,0,0" FontSize="{DynamicResource FontSize11_5}"
-                                               Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                                               Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -184,13 +184,13 @@
 
             <!-- 글자 크기 변경 등 짧은 안내 -->
             <Border x:Name="Toast" Grid.RowSpan="2" Panel.ZIndex="20"
-                    Background="{StaticResource SurfaceAltBrush}"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                     CornerRadius="8" Padding="14,8"
                     HorizontalAlignment="Center" VerticalAlignment="Bottom"
                     Margin="0,0,0,24" Visibility="Collapsed" IsHitTestVisible="False">
                 <TextBlock x:Name="ToastText" FontSize="{DynamicResource FontSize12}"
-                           Foreground="{StaticResource TextBrush}" />
+                           Foreground="{DynamicResource TextBrush}" />
             </Border>
         </Grid>
     </Border>

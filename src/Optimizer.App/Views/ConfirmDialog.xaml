@@ -9,13 +9,13 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="{StaticResource SurfaceBrush}"
-        Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource SurfaceBrush}"
+        Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
         TextOptions.TextFormattingMode="Ideal">
 
-    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10"
-            Background="{StaticResource SurfaceBrush}">
+    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10"
+            Background="{DynamicResource SurfaceBrush}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -32,9 +32,9 @@
                 </Grid.ColumnDefinitions>
 
                 <Border x:Name="IconBorder" Width="38" Height="38" CornerRadius="19"
-                        Background="{StaticResource ChipWarningBg}" VerticalAlignment="Top">
+                        Background="{DynamicResource ChipWarningBg}" VerticalAlignment="Top">
                     <TextBlock x:Name="IconText" Text="!" FontSize="{DynamicResource FontSize21}" FontWeight="Bold"
-                               Foreground="{StaticResource WarningBrush}"
+                               Foreground="{DynamicResource WarningBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
 
@@ -54,8 +54,8 @@
                 <TextBlock x:Name="MessageText" Style="{StaticResource Body}" FontSize="{DynamicResource FontSize13}"
                            TextWrapping="Wrap" LineHeight="21" />
 
-                <Border x:Name="DetailBorder" Background="{StaticResource SurfaceAltBrush}"
-                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                <Border x:Name="DetailBorder" Background="{DynamicResource SurfaceAltBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                         CornerRadius="7" Padding="12,10" Margin="0,14,0,0">
                     <TextBlock x:Name="DetailText" Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}"
                                TextWrapping="Wrap" LineHeight="18" />

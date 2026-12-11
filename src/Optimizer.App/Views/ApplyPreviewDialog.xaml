@@ -7,13 +7,13 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="{StaticResource SurfaceBrush}"
-        Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource SurfaceBrush}"
+        Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
         TextOptions.TextFormattingMode="Ideal">
 
-    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10"
-            Background="{StaticResource SurfaceBrush}">
+    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10"
+            Background="{DynamicResource SurfaceBrush}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -32,8 +32,8 @@
             </Grid>
 
             <!-- 변경 목록 -->
-            <Border Grid.Row="1" Margin="24,16,24,0" Background="{StaticResource BackgroundBrush}"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8"
+            <Border Grid.Row="1" Margin="24,16,24,0" Background="{DynamicResource BackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8"
                     Padding="14,10">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl x:Name="ChangeList">
@@ -48,18 +48,18 @@
                                     </Grid.ColumnDefinitions>
 
                                     <TextBlock Grid.Column="0" Text="{Binding Target}" FontSize="{DynamicResource FontSize11}"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
 
                                     <TextBlock Grid.Column="1" Text="{Binding CurrentText}" FontSize="{DynamicResource FontSize12}"
                                                VerticalAlignment="Center" Margin="12,0,0,0" />
 
                                     <TextBlock Grid.Column="2" Text="→" FontSize="{DynamicResource FontSize12}"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                Margin="10,0,10,0" VerticalAlignment="Center" />
 
                                     <TextBlock Grid.Column="3" Text="{Binding NewText}" FontSize="{DynamicResource FontSize12}"
-                                               FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
+                                               FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
                                                VerticalAlignment="Center" />
                                 </Grid>
                             </DataTemplate>

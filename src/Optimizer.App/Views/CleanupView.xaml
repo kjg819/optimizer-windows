@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Optimizer.Controls"
              PreviewKeyDown="OnPreviewKeyDown"
-             Foreground="{StaticResource TextBrush}"
+             Foreground="{DynamicResource TextBrush}"
              FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
              TextOptions.TextFormattingMode="Ideal">
 
@@ -27,7 +27,7 @@
                         ToolTip="사용자 정의 파일을 .bak으로 백업하고 기본 정의로 되돌립니다. 앱을 다시 시작하면 적용됩니다.">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource LinkButton}">
-                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding HasUserDefinitions}" Value="True">
@@ -59,8 +59,8 @@
                         <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedPreset}" Value="Safe">
-                                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -75,8 +75,8 @@
                         <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedPreset}" Value="Standard">
-                                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -91,8 +91,8 @@
                         <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding SelectedPreset}" Value="Max">
-                                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -121,7 +121,7 @@
 
         <!-- 정의 파일 경고 -->
         <Border Margin="0,0,0,12" Padding="12,8" CornerRadius="6"
-                Background="{StaticResource ChipWarningBg}">
+                Background="{DynamicResource ChipWarningBg}">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -132,7 +132,7 @@
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <TextBlock Text="{Binding DefinitionsWarning}" Foreground="{StaticResource WarningBrush}"
+            <TextBlock Text="{Binding DefinitionsWarning}" Foreground="{DynamicResource WarningBrush}"
                        FontSize="{DynamicResource FontSize11_5}" TextWrapping="Wrap" />
         </Border>
 
@@ -173,7 +173,7 @@
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.AutomationId="CleanupSearchBox" />
             <TextBlock Text="항목 검색 (예: Chrome, 캐시)" FontSize="{DynamicResource FontSize11_5}" Margin="11,0,0,0"
-                       Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"
                        IsHitTestVisible="False">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -190,7 +190,7 @@
                     VerticalAlignment="Center" Margin="0,0,4,0">
                 <Button.Style>
                     <Style TargetType="Button">
-                        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                         <Setter Property="Background" Value="Transparent" />
                         <Setter Property="BorderThickness" Value="0" />
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -209,7 +209,7 @@
                                 <Setter Property="Visibility" Value="Visible" />
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -230,8 +230,8 @@
                     <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding ShowAvailableOnly}" Value="True">
-                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -251,8 +251,8 @@
                     <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding CategoryFilter}" Value="All">
-                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -265,8 +265,8 @@
                     <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding CategoryFilter}" Value="Temp">
-                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -279,8 +279,8 @@
                     <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding CategoryFilter}" Value="Cache">
-                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -293,8 +293,8 @@
                     <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding CategoryFilter}" Value="Recycle">
-                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -330,7 +330,7 @@
 
                                 <Grid Grid.Column="1" Width="30" Height="30" Margin="0,0,12,0"
                                       VerticalAlignment="Center">
-                                    <Border CornerRadius="7" Background="{StaticResource SurfaceAltBrush}">
+                                    <Border CornerRadius="7" Background="{DynamicResource SurfaceAltBrush}">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Style.Triggers>
@@ -338,13 +338,13 @@
                                                         <Setter Property="Visibility" Value="Collapsed" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding CategoryKey}" Value="Temp">
-                                                        <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding CategoryKey}" Value="Cache">
-                                                        <Setter Property="Background" Value="{StaticResource AvatarCacheBg}" />
+                                                        <Setter Property="Background" Value="{DynamicResource AvatarCacheBg}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding CategoryKey}" Value="Recycle">
-                                                        <Setter Property="Background" Value="{StaticResource ChipWarningBg}" />
+                                                        <Setter Property="Background" Value="{DynamicResource ChipWarningBg}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -354,16 +354,16 @@
                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding CategoryKey}" Value="Temp">
-                                                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding CategoryKey}" Value="Cache">
-                                                            <Setter Property="Foreground" Value="{StaticResource AvatarCacheFg}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AvatarCacheFg}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding CategoryKey}" Value="Recycle">
-                                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -382,7 +382,7 @@
 
                                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                         <TextBlock Text="{Binding EffectNote}" FontSize="{DynamicResource FontSize11}"
-                                                   Foreground="{StaticResource WarningBrush}">
+                                                   Foreground="{DynamicResource WarningBrush}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -403,7 +403,7 @@
                                             Cursor="Hand" ToolTip="이 항목에 포함된 파일 목록을 봅니다.">
                                         <Button.Style>
                                             <Style TargetType="Button">
-                                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                                 <Setter Property="Background" Value="Transparent" />
                                                 <Setter Property="BorderThickness" Value="0" />
                                                 <Setter Property="Padding" Value="0" />
@@ -419,7 +419,7 @@
                                                         <Setter Property="Visibility" Value="Collapsed" />
                                                     </DataTrigger>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                                     </Trigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -431,17 +431,17 @@
                                         Margin="0,0,10,0">
                                     <Border.Style>
                                         <Style TargetType="Border">
-                                            <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}" />
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
                                             <Setter Property="Visibility" Value="Collapsed" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding RequiresAdmin}" Value="True">
                                                     <Setter Property="Visibility" Value="Visible" />
-                                                    <Setter Property="Background" Value="{StaticResource ChipWarningBg}" />
+                                                    <Setter Property="Background" Value="{DynamicResource ChipWarningBg}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
-                                    <TextBlock Text="관리자" FontSize="{DynamicResource FontSize10_5}" Foreground="{StaticResource WarningBrush}" />
+                                    <TextBlock Text="관리자" FontSize="{DynamicResource FontSize10_5}" Foreground="{DynamicResource WarningBrush}" />
                                 </Border>
 
                                 <StackPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -452,7 +452,7 @@
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsScanned}" Value="False">
-                                                        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                         <Setter Property="FontWeight" Value="Normal" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -489,8 +489,8 @@
 
                     <Grid Width="150" Height="150" Margin="0,14,0,0" HorizontalAlignment="Center">
                         <controls:RingGauge Value="{Binding DriveUsedPercent}" Thickness="10"
-                                            ProgressBrush="{StaticResource AccentBrush}"
-                                            TrackBrush="{StaticResource TrackBrush}" />
+                                            ProgressBrush="{DynamicResource AccentBrush}"
+                                            TrackBrush="{DynamicResource TrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="{Binding DriveUsedPercent, StringFormat={}{0:0}%}"
                                        FontSize="{DynamicResource FontSize24}" FontWeight="SemiBold" HorizontalAlignment="Center" />
@@ -516,7 +516,7 @@
                             </Style>
                         </StackPanel.Style>
 
-                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,14,0,12" />
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,14,0,12" />
 
                         <Grid>
                             <TextBlock Text="모든 드라이브" Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11}" />
@@ -543,7 +543,7 @@
                         </ItemsControl>
                     </StackPanel>
 
-                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,16,0,14" />
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,16,0,14" />
 
                     <Grid>
                         <TextBlock Text="스캔된 정리 가능 용량" Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}" />
@@ -570,7 +570,7 @@
                                Margin="0,4,0,0" />
 
                     <Button Content="선택 항목 삭제" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0"
-                            Background="{StaticResource DangerBrush}"
+                            Background="{DynamicResource DangerBrush}"
                             Command="{Binding CleanCommand}" IsEnabled="{Binding CanInteract}" />
 
                     <TextBlock Text="{Binding LastResult}"
@@ -589,7 +589,7 @@
 
                     <!-- 건너뛴 파일 안내: 원인과 해결 방법만 쉬운 말로 표시 -->
                     <Border Margin="0,10,0,0" Padding="12,10" CornerRadius="8"
-                            Background="{StaticResource ChipWarningBg}">
+                            Background="{DynamicResource ChipWarningBg}">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -610,7 +610,7 @@
 
                                 <TextBlock Grid.Column="0" Text="정리하지 못한 파일"
                                            FontSize="{DynamicResource FontSize11_5}" FontWeight="SemiBold"
-                                           Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
                                            VerticalAlignment="Center" Margin="0,0,8,0" />
 
                                 <Button Grid.Column="1" Content="다시 시도"
@@ -622,8 +622,8 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
                                             <Setter Property="FontSize" Value="{DynamicResource FontSize11}" />
                                             <Setter Property="Padding" Value="12,5" />
-                                            <Setter Property="Background" Value="{StaticResource WarningBrush}" />
-                                            <Setter Property="Foreground" Value="{StaticResource BackgroundBrush}" />
+                                            <Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource BackgroundBrush}" />
                                             <Setter Property="Visibility" Value="Collapsed" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding HasRetryTargets}" Value="True">

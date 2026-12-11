@@ -61,6 +61,7 @@ public partial class SettingsDialog : Window
         UpdateStartChips();
         UpdateStartSizeChips();
         UpdateFontScaleChips();
+        UpdateThemeChips();
         UpdateRememberPositionChips();
         UpdateCheckForUpdatesChips();
         UpdateLogChips();
@@ -283,8 +284,40 @@ public partial class SettingsDialog : Window
         _owner?.SetAvailableUpdate(update);
     }
 
-    private void FontSmall_Click(object sender, RoutedEventArgs e) => SetFontScale("small");
+    private void ThemeDark_Click(object sender, RoutedEventArgs e) => SetTheme("dark");
 
+    private void ThemeLight_Click(object sender, RoutedEventArgs e) => SetTheme("light");
+
+    private void ThemeSystem_Click(object sender, RoutedEventArgs e) => SetTheme("system");
+
+    private void SetTheme(string value)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _settings.Theme = value;
+        AppSettings.Update(settings => settings.Theme = value);
+        ThemeManager.Apply(value);
+        UpdateThemeChips();
+
+        StatusText.Text = value switch
+        {
+            "light" => "라이트 테마를 적용했습니다.",
+            "system" => $"시스템 설정에 따라 {(ThemeManager.Current == "light" ? "라이트" : "다크")} 테마를 적용했습니다.",
+            _ => "다크 테마를 적용했습니다."
+        };
+    }
+
+    private void UpdateThemeChips()
+    {
+        SetChip(ThemeDarkButton, _settings.Theme == "dark");
+        SetChip(ThemeLightButton, _settings.Theme == "light");
+        SetChip(ThemeSystemButton, _settings.Theme == "system");
+    }
+
+    private void FontSmall_Click(object sender, RoutedEventArgs e) => SetFontScale("small");
     private void FontNormal_Click(object sender, RoutedEventArgs e) => SetFontScale("normal");
 
     private void FontLarge_Click(object sender, RoutedEventArgs e) => SetFontScale("large");

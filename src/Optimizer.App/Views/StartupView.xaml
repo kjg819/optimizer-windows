@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              PreviewKeyDown="OnPreviewKeyDown"
-             Foreground="{StaticResource TextBrush}"
+             Foreground="{DynamicResource TextBrush}"
              FontFamily="Segoe UI Variable Text, Segoe UI, Malgun Gothic"
              TextOptions.TextFormattingMode="Ideal">
 
@@ -17,10 +17,10 @@
                     <ControlTemplate TargetType="Button">
                         <Grid Background="Transparent">
                             <Border x:Name="Track" CornerRadius="12"
-                                    Background="{StaticResource SurfaceAltBrush}"
-                                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" />
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" />
                             <Ellipse x:Name="Knob" Width="18" Height="18"
-                                     Fill="{StaticResource TextMutedBrush}"
+                                     Fill="{DynamicResource TextMutedBrush}"
                                      HorizontalAlignment="Left" Margin="3,0,0,0" />
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -29,7 +29,7 @@
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Track" Property="BorderBrush"
-                                        Value="{StaticResource AccentBrush}" />
+                                        Value="{DynamicResource AccentBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -42,8 +42,8 @@
                             <ControlTemplate TargetType="Button">
                                 <Grid Background="Transparent">
                                     <Border x:Name="Track" CornerRadius="12"
-                                            Background="{StaticResource AccentBrush}"
-                                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" />
+                                            Background="{DynamicResource AccentBrush}"
+                                            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" />
                                     <Ellipse x:Name="Knob" Width="18" Height="18" Fill="White"
                                              HorizontalAlignment="Right" Margin="0,0,3,0" />
                                 </Grid>
@@ -67,13 +67,13 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Style="{StaticResource Card}" Padding="16,12"
-                                BorderThickness="1" BorderBrush="{StaticResource BorderBrush}">
+                                BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
                             <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="BorderBrush"
-                                        Value="{StaticResource AccentBrush}" />
+                                        Value="{DynamicResource AccentBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -84,10 +84,10 @@
         <Style x:Key="StateText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSize11_5}" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsEnabled}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -96,16 +96,16 @@
             <Setter Property="FontSize" Value="{DynamicResource FontSize11_5}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding ImpactKey}" Value="Low">
-                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding ImpactKey}" Value="Medium">
-                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding ImpactKey}" Value="High">
-                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -149,8 +149,8 @@
                                         <ControlTemplate TargetType="Button">
                                             <Border Style="{StaticResource Card}" Padding="16,12"
                                                     BorderThickness="1"
-                                                    BorderBrush="{StaticResource AccentBrush}"
-                                                    Background="{StaticResource AccentSoftBrush}">
+                                                    BorderBrush="{DynamicResource AccentBrush}"
+                                                    Background="{DynamicResource AccentSoftBrush}">
                                                 <ContentPresenter />
                                             </Border>
                                         </ControlTemplate>
@@ -162,10 +162,10 @@
                 </Button.Style>
                 <StackPanel>
                     <TextBlock Text="전체 시작프로그램" FontSize="{DynamicResource FontSize11_5}"
-                               Foreground="{StaticResource TextMutedBrush}" />
+                               Foreground="{DynamicResource TextMutedBrush}" />
                     <TextBlock Text="{Binding TotalCount}" FontSize="{DynamicResource FontSize26}" FontWeight="SemiBold"
-                               Foreground="{StaticResource AccentBrush}" Margin="0,2,0,0" />
-                    <TextBlock Text="등록된 항목" FontSize="{DynamicResource FontSize10_5}" Foreground="{StaticResource TextMutedBrush}" />
+                               Foreground="{DynamicResource AccentBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="등록된 항목" FontSize="{DynamicResource FontSize10_5}" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
             </Button>
 
@@ -181,8 +181,8 @@
                                         <ControlTemplate TargetType="Button">
                                             <Border Style="{StaticResource Card}" Padding="16,12"
                                                     BorderThickness="1"
-                                                    BorderBrush="{StaticResource SuccessBrush}"
-                                                    Background="{StaticResource ChipAppliedBg}">
+                                                    BorderBrush="{DynamicResource SuccessBrush}"
+                                                    Background="{DynamicResource ChipAppliedBg}">
                                                 <ContentPresenter />
                                             </Border>
                                         </ControlTemplate>
@@ -193,11 +193,11 @@
                     </Style>
                 </Button.Style>
                 <StackPanel>
-                    <TextBlock Text="사용 중" FontSize="{DynamicResource FontSize11_5}" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="사용 중" FontSize="{DynamicResource FontSize11_5}" Foreground="{DynamicResource TextMutedBrush}" />
                     <TextBlock Text="{Binding EnabledCount}" FontSize="{DynamicResource FontSize26}" FontWeight="SemiBold"
-                               Foreground="{StaticResource SuccessBrush}" Margin="0,2,0,0" />
+                               Foreground="{DynamicResource SuccessBrush}" Margin="0,2,0,0" />
                     <TextBlock Text="로그인 시 실행" FontSize="{DynamicResource FontSize10_5}"
-                               Foreground="{StaticResource TextMutedBrush}" />
+                               Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
             </Button>
 
@@ -213,8 +213,8 @@
                                         <ControlTemplate TargetType="Button">
                                             <Border Style="{StaticResource Card}" Padding="16,12"
                                                     BorderThickness="1"
-                                                    BorderBrush="{StaticResource DangerBrush}"
-                                                    Background="{StaticResource ChipDangerBg}">
+                                                    BorderBrush="{DynamicResource DangerBrush}"
+                                                    Background="{DynamicResource ChipDangerBg}">
                                                 <ContentPresenter />
                                             </Border>
                                         </ControlTemplate>
@@ -225,11 +225,11 @@
                     </Style>
                 </Button.Style>
                 <StackPanel>
-                    <TextBlock Text="사용 안 함" FontSize="{DynamicResource FontSize11_5}" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="사용 안 함" FontSize="{DynamicResource FontSize11_5}" Foreground="{DynamicResource TextMutedBrush}" />
                     <TextBlock Text="{Binding DisabledCount}" FontSize="{DynamicResource FontSize26}" FontWeight="SemiBold"
-                               Foreground="{StaticResource DangerBrush}" Margin="0,2,0,0" />
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,2,0,0" />
                     <TextBlock Text="실행되지 않음" FontSize="{DynamicResource FontSize10_5}"
-                               Foreground="{StaticResource TextMutedBrush}" />
+                               Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
             </Button>
         </Grid>
@@ -279,7 +279,7 @@
                 <TextBox x:Name="SearchInput" Style="{StaticResource SearchBox}" Padding="10,6,26,6"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="이름·경로 검색" FontSize="{DynamicResource FontSize11_5}" Margin="11,0,0,0"
-                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"
                            IsHitTestVisible="False">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -296,7 +296,7 @@
                         VerticalAlignment="Center" Margin="0,0,4,0">
                     <Button.Style>
                         <Style TargetType="Button">
-                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                             <Setter Property="Background" Value="Transparent" />
                             <Setter Property="BorderThickness" Value="0" />
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -315,7 +315,7 @@
                                     <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
@@ -330,8 +330,8 @@
                         <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding ImpactFilter}" Value="All">
-                                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -346,8 +346,8 @@
                         <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding ImpactFilter}" Value="High">
-                                    <Setter Property="Background" Value="{StaticResource ChipDangerBg}" />
-                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource ChipDangerBg}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -362,8 +362,8 @@
                         <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding ImpactFilter}" Value="Medium">
-                                    <Setter Property="Background" Value="{StaticResource ChipWarningBg}" />
-                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource ChipWarningBg}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -378,8 +378,8 @@
                         <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding ImpactFilter}" Value="Low">
-                                    <Setter Property="Background" Value="{StaticResource ChipAppliedBg}" />
-                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource ChipAppliedBg}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -394,8 +394,8 @@
                         <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding ImpactFilter}" Value="Unknown">
-                                    <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}" />
-                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                    <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -409,7 +409,7 @@
         </Grid>
 
         <!-- 표 머리글 -->
-        <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource BorderBrush}" Padding="12,6">
+        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderBrush}" Padding="12,6">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="30" />
@@ -420,28 +420,28 @@
                 </Grid.ColumnDefinitions>
 
                 <TextBlock Grid.Column="1" Text="프로그램" FontSize="{DynamicResource FontSize10_5}" Margin="38,0,0,0"
-                           Foreground="{StaticResource TextMutedBrush}" />
+                           Foreground="{DynamicResource TextMutedBrush}" />
                 <TextBlock Grid.Column="2" Text="영향도" FontSize="{DynamicResource FontSize10_5}"
-                           Foreground="{StaticResource TextMutedBrush}"
+                           Foreground="{DynamicResource TextMutedBrush}"
                            ToolTip="Windows 부팅 진단 기록의 측정값 또는 실행 파일 기준 추정값입니다." />
                 <TextBlock Grid.Column="3" Text="상태" FontSize="{DynamicResource FontSize10_5}"
-                           Foreground="{StaticResource TextMutedBrush}" />
+                           Foreground="{DynamicResource TextMutedBrush}" />
                 <TextBlock Grid.Column="4" Text="동작" FontSize="{DynamicResource FontSize10_5}"
-                           Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                           Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
             </Grid>
         </Border>
 
         <ItemsControl ItemsSource="{Binding ItemsView}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource BorderBrush}"
+                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderBrush}"
                             Padding="12,8"
                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Style.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource HoverBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
@@ -476,7 +476,7 @@
 
                                 <Grid Grid.Column="0" Width="28" Height="28" Margin="0,0,10,0"
                                       VerticalAlignment="Center">
-                                    <Border CornerRadius="7" Background="{StaticResource SurfaceAltBrush}">
+                                    <Border CornerRadius="7" Background="{DynamicResource SurfaceAltBrush}">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Style.Triggers>
@@ -487,7 +487,7 @@
                                             </Style>
                                         </Border.Style>
                                         <TextBlock Text="{Binding Initial}" FontSize="{DynamicResource FontSize12}" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <Image Source="{Binding Icon}" Stretch="Uniform"
