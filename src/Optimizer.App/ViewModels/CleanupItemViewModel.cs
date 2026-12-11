@@ -1,5 +1,6 @@
 using System.Windows.Media;
 using Optimizer.Core.Cleanup;
+using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Tweaks;
 using Optimizer.Infrastructure;
 
@@ -63,49 +64,49 @@ public sealed class CleanupItemViewModel : ObservableObject
 
     public bool HasIcon => _icon is not null;
 
-    /// <summary>앱/폴더 아이콘을 백그라운드에서 읽는다.</summary>
+    /// <summary>앱/폴더 아이콘을 백그라운드에서 읽는다. 실패하면 글자 아바타로 남는다.</summary>
     public async Task LoadIconAsync()
     {
         ImageSource? icon;
 
-        switch (Target.Id)
+        try
         {
-            case "recycle.bin":
-                icon = await Task.Run(ShellIcons.LoadRecycleBin);
-                break;
-            case "wu.download":
-            case "deliveryopt.cache":
-                icon = GlyphIcons.CreateWindowsUpdate();
-                break;
-            case "temp.windows":
-            case "logs.cbs":
-            case "windows.old":
-            case "upgrade.leftovers":
-                icon = GlyphIcons.CreateWindowsLogo();
-                break;
-            default:
-                var path = CleanupIcons.Resolve(Target);
-                icon = path is null ? null : await Task.Run(() => ShellIcons.Load(path));
-                break;
-        }
-
-        if (icon is null)
-        {
-            var domain = CleanupIcons.Domain(Target.Id);
-            if (domain is not null)
+            switch (Target.Id)
             {
-                icon = await IconFetcher.LoadAsync(domain);
+                case "recycle.bin":
+                    icon = await Task.Run(ShellIcons.LoadRecycleBin);
+                    break;
+                case "wu.download":
+                case "deliveryopt.cache":
+                    icon = GlyphIcons.CreateWindowsUpdate();
+                    break;
+                case "temp.windows":
+                case "logs.cbs":
+                case "windows.old":
+                case "upgrade.leftovers":
+                    icon = GlyphIcons.CreateWindowsLogo();
+                    break;
+                default:
+                    var path = CleanupIcons.Resolve(Target);
+                    icon = path is null ? null : await Task.Run(() => ShellIcons.Load(path));
+                    break;
             }
-        }
 
-        if (icon is null)
+            // 아이콘을 얻지 못하면 화면은 첫 글자 아바타를 보여준다.
+            if (icon is null)
+            {
+                return;
+            }
+
+            _icon = icon;
+            OnPropertyChanged(nameof(Icon));
+            OnPropertyChanged(nameof(HasIcon));
+        }
+        catch (Exception ex)
         {
-            return;
+            // 아이콘은 장식이다. 실패해도 항목 자체는 정상 동작해야 한다.
+            Log.Warn($"아이콘 로드 실패({Target.Id}): {ex.Message}");
         }
-
-        _icon = icon;
-        OnPropertyChanged(nameof(Icon));
-        OnPropertyChanged(nameof(HasIcon));
     }
 
     public string Description => Target.Description;

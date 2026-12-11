@@ -6,24 +6,6 @@ namespace Optimizer.Infrastructure;
 /// <summary>파일 정리 대상에 표시할 앱/폴더 아이콘 경로를 찾는다.</summary>
 public static class CleanupIcons
 {
-    /// <summary>로컬 아이콘을 찾지 못했을 때 사용할 favicon 도메인.</summary>
-    public static string? Domain(string targetId) => targetId switch
-    {
-        "chrome.cache" => "google.com",
-        "edge.cache" or "inetcache" => "microsoft.com",
-        "firefox.cache" => "mozilla.org",
-        "discord.cache" => "discord.com",
-        "steam.appcache" or "steam.shadercache" => "steampowered.com",
-        "browser.other" => "naver.com",
-        "chat.cache" => "slack.com",
-        "cache.npm" => "npmjs.com",
-        "cache.pip" => "pypi.org",
-        "shader.nvidia" or "cache.nvidia" => "nvidia.com",
-        "shader.amd" => "amd.com",
-        "cache.roblox" or "cache.roblox.assets" => "roblox.com",
-        _ => null
-    };
-
     public static string? Resolve(CleanupTarget target)
     {
         var specific = target.Id switch
@@ -47,11 +29,9 @@ public static class CleanupIcons
             _ => null
         };
 
-        return !string.IsNullOrWhiteSpace(specific)
-            ? specific
-            : Domain(target.Id) is null
-                ? target.ExistingPaths.FirstOrDefault() ?? SystemIconPath(target.Id)
-                : null;
+        // 설치된 앱의 아이콘을 우선 쓰고, 없으면 화면이 첫 글자 아바타를 그린다.
+        // 폴더 아이콘은 구분이 안 되므로 쓰지 않는다. (예전에는 favicon을 원격에서 받았다)
+        return string.IsNullOrWhiteSpace(specific) ? SystemIconPath(target.Id) : specific;
     }
 
     private static string? SystemIconPath(string targetId)
