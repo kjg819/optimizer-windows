@@ -60,20 +60,23 @@ public static partial class SystemCheckCatalog
             }),
 
         new SystemCheck("os.update.pending", "재부팅 대기", CheckCategory.Os,
-            "업데이트·드라이버 설치 후 재부팅이 필요한 상태인지 확인합니다.",
+            "Windows Update·구성 요소 설치, 파일 교체가 재부팅 후에 적용되는지 확인합니다.",
             _ =>
             {
-                var pending = KeyExists(RegistryHive.LocalMachine, PendingCbsKey)
-                    || KeyExists(RegistryHive.LocalMachine, PendingWuKey);
+                var component = KeyExists(RegistryHive.LocalMachine, PendingCbsKey);
+                var update = KeyExists(RegistryHive.LocalMachine, PendingWuKey);
 
-                var renames = Read(RegistryHive.LocalMachine, PendingRenameKey, "PendingFileRenameOperations");
-                if (renames is string[] { Length: > 0 })
-                {
-                    pending = true;
-                }
+                var renames = Read(RegistryHive.LocalMachine, PendingRenameKey,
+                    "PendingFileRenameOperations") as string[];
 
-                return Task.FromResult(pending
-                    ? CheckResult.Warn("재부팅 대기 중인 변경 사항이 있습니다.", "가능한 빨리 재부팅하세요.")
+                var info = RebootPending.Analyze(
+                    renames,
+                    component,
+                    update,
+                    path => File.Exists(path));
+
+                return Task.FromResult(info.Any
+                    ? CheckResult.Warn(info.Evidence, "가능한 빨리 재부팅하세요.")
                     : CheckResult.Pass("재부팅 대기 없음"));
             }),
 
