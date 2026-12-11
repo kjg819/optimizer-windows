@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace Optimizer.Core.Infrastructure;
 
@@ -20,7 +21,28 @@ public static class ProcessRunner
         string fileName,
         string arguments,
         int timeoutMs = 15000,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        Run(fileName, arguments, StandardOutput, timeoutMs, ct, onLine: null);
+
+    /// <summary>출력 한 줄씩 콜백으로 받으며 실행한다. (DISM·SFC처럼 오래 걸리는 작업용)</summary>
+    public static ProcessOutput RunStreaming(
+        string fileName,
+        string arguments,
+        System.Text.Encoding encoding,
+        Action<string>? onLine,
+        int timeoutMs,
+        CancellationToken ct = default) =>
+        Run(fileName, arguments, encoding, timeoutMs, ct, onLine);
+
+    private static System.Text.Encoding StandardOutput => System.Text.Encoding.UTF8;
+
+    private static ProcessOutput Run(
+        string fileName,
+        string arguments,
+        System.Text.Encoding encoding,
+        int timeoutMs,
+        CancellationToken ct,
+        Action<string>? onLine)
     {
         try
         {
@@ -32,8 +54,8 @@ public static class ProcessRunner
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
-                StandardOutputEncoding = System.Text.Encoding.UTF8,
-                StandardErrorEncoding = System.Text.Encoding.UTF8
+                StandardOutputEncoding = encoding,
+                StandardErrorEncoding = encoding
             };
 
             using var process = Process.Start(startInfo);
@@ -55,8 +77,9 @@ public static class ProcessRunner
             });
 
             // 두 스트림을 동시에 읽어야 한쪽 파이프가 가득 차서 교착되지 않는다.
-            var outputTask = process.StandardOutput.ReadToEndAsync();
-            var errorTask = process.StandardError.ReadToEndAsync();
+            var text = new StringBuilder();
+            var outputTask = PumpAsync(process.StandardOutput, text, onLine);
+            var errorTask = PumpAsync(process.StandardError, text, onLine);
 
             if (!process.WaitForExit(timeoutMs))
             {
@@ -69,15 +92,13 @@ public static class ProcessRunner
                     // 무시
                 }
 
-                // 자식 프로세스가 파이프 핸들을 물고 있으면 읽기가 끝나지 않을 수 있어
-                // 일정 시간만 기다리고 부분 출력으로 반환한다.
-                var partial = Collect(outputTask, errorTask, 2000);
-                return new ProcessOutput(-1, partial, true);
+                WaitQuietly(outputTask, errorTask, 2000);
+                return new ProcessOutput(-1, text.ToString().Trim(), true);
             }
 
-            var text = Collect(outputTask, errorTask, 5000);
+            WaitQuietly(outputTask, errorTask, 5000);
             ct.ThrowIfCancellationRequested();
-            return new ProcessOutput(process.ExitCode, text.Trim(), false);
+            return new ProcessOutput(process.ExitCode, text.ToString().Trim(), false);
         }
         catch (OperationCanceledException)
         {
@@ -87,6 +108,43 @@ public static class ProcessRunner
         {
             Log.Error($"{fileName} 실행 실패", ex);
             return new ProcessOutput(-1, ex.Message, false);
+        }
+    }
+
+    /// <summary>출력을 줄 단위로 읽어 모으고, 필요하면 콜백으로 전달한다.</summary>
+    private static async Task PumpAsync(
+        StreamReader reader,
+        StringBuilder sink,
+        Action<string>? onLine)
+    {
+        try
+        {
+            while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
+            {
+                onLine?.Invoke(line);
+
+                // 로그가 무한정 커지지 않도록 1MB까지만 보관한다.
+                if (sink.Length < 1024 * 1024)
+                {
+                    sink.AppendLine(line);
+                }
+            }
+        }
+        catch
+        {
+            // 프로세스 종료로 스트림이 끊기면 무시한다.
+        }
+    }
+
+    private static void WaitQuietly(Task first, Task second, int waitMs)
+    {
+        try
+        {
+            Task.WaitAll(new[] { first, second }, waitMs);
+        }
+        catch
+        {
+            // 무시
         }
     }
 
@@ -104,35 +162,5 @@ public static class ProcessRunner
             Utf8Prefix + escaped + "\"";
 
         return Run("powershell.exe", arguments, timeoutMs, ct);
-    }
-
-    private static string Collect(Task<string> output, Task<string> error, int waitMs)
-    {
-        try
-        {
-            Task.WaitAll(new Task[] { output, error }, waitMs);
-        }
-        catch
-        {
-            // 읽기 실패·시간 초과는 빈 문자열로 처리한다.
-        }
-
-        var stdout = SafeResult(output);
-        var stderr = SafeResult(error);
-        return string.IsNullOrWhiteSpace(stderr)
-            ? stdout
-            : $"{stdout}{Environment.NewLine}{stderr}";
-    }
-
-    private static string SafeResult(Task<string> task)
-    {
-        try
-        {
-            return task.IsCompletedSuccessfully ? task.Result : string.Empty;
-        }
-        catch
-        {
-            return string.Empty;
-        }
     }
 }

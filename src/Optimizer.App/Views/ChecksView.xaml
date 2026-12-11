@@ -237,6 +237,79 @@
             </Grid>
         </Border>
 
+        <!-- 시스템 파일 복구 -->
+        <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                    <TextBlock Text="시스템 파일 복구" FontWeight="SemiBold" />
+                    <TextBlock Text="Windows 구성 요소 저장소(DISM)와 시스템 파일(SFC)을 검사하고 복구합니다. 5~30분 걸립니다."
+                               Style="{StaticResource Muted}" FontSize="{DynamicResource FontSize11_5}"
+                               Margin="0,3,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="진행 중에는 PC를 끄지 마세요. 관리자 권한이 필요합니다."
+                               FontSize="{DynamicResource FontSize11_5}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningBrush}" Visibility="Collapsed">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ToolsNeedElevation}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding RepairStatus}" FontSize="{DynamicResource FontSize11_5}"
+                               Margin="0,5,0,0" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasRepairStatus}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding RepairFailed}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding RepairElapsed}" FontSize="{DynamicResource FontSize10_5}"
+                               Margin="0,3,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasRepairElapsed}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="DISM 복구" Style="{StaticResource GhostButton}"
+                            FontSize="{DynamicResource FontSize12}" Padding="12,6"
+                            AutomationProperties.AutomationId="RunDismButton"
+                            Command="{Binding RunDismCommand}"
+                            ToolTip="Windows 구성 요소 저장소를 검사·복구합니다. (관리자 권한, 5~30분)" />
+                    <Button Content="SFC 검사" Style="{StaticResource GhostButton}"
+                            FontSize="{DynamicResource FontSize12}" Padding="12,6" Margin="8,0,0,0"
+                            AutomationProperties.AutomationId="RunSfcButton"
+                            Command="{Binding RunSfcCommand}"
+                            ToolTip="시스템 파일 무결성을 검사·복구합니다. (관리자 권한, 5~30분)" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <Grid Margin="0,0,0,12">
             <Grid Width="280" HorizontalAlignment="Left">
                 <TextBox x:Name="SearchInput" Style="{StaticResource SearchBox}" Padding="10,6,26,6"

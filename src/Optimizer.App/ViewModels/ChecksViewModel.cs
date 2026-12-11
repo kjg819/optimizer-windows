@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Optimizer.Core.Checks;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Journal;
@@ -27,6 +29,12 @@ public sealed class ChecksViewModel : ObservableObject
     private bool _isToolRunning;
     private string _toolStatusMessage = string.Empty;
     private bool _toolStatusFailed;
+    private bool _isRepairRunning;
+    private string _repairStatus = string.Empty;
+    private bool _repairFailed;
+    private string _repairElapsed = string.Empty;
+    private CancellationTokenSource? _repairCts;
+    private DispatcherTimer? _repairTimer;
 
     public ChecksViewModel()
     {
@@ -54,6 +62,8 @@ public sealed class ChecksViewModel : ObservableObject
         RevertFixCommand = new AsyncRelayCommand<CheckItemViewModel>(RevertFixAsync, item => item.CanRevert);
         FlushDnsCommand = new AsyncRelayCommand(FlushDnsAsync, () => CanRunTools);
         ResetStoreCacheCommand = new AsyncRelayCommand(ResetStoreCacheAsync, () => CanRunTools);
+        RunDismCommand = new AsyncRelayCommand(() => RunRepairAsync(dism: true), () => CanRunRepair);
+        RunSfcCommand = new AsyncRelayCommand(() => RunRepairAsync(dism: false), () => CanRunRepair);
         ElevateCommand = new RelayCommand(RestartElevated);
 
         RefreshRevertStates();
@@ -73,6 +83,7 @@ public sealed class ChecksViewModel : ObservableObject
 
             OnPropertyChanged(nameof(CanRun));
             OnPropertyChanged(nameof(CanRunTools));
+            OnPropertyChanged(nameof(CanRunRepair));
             OnPropertyChanged(nameof(ButtonText));
             CommandManager.InvalidateRequerySuggested();
         }
@@ -121,6 +132,61 @@ public sealed class ChecksViewModel : ObservableObject
         get => _toolStatusFailed;
         private set => SetProperty(ref _toolStatusFailed, value);
     }
+
+    /// <summary>DISM·SFC 복구 진행 중.</summary>
+    public bool IsRepairRunning
+    {
+        get => _isRepairRunning;
+        private set
+        {
+            if (!SetProperty(ref _isRepairRunning, value))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(CanRunRepair));
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    /// <summary>복구 진행 문구 또는 결과 요약.</summary>
+    public string RepairStatus
+    {
+        get => _repairStatus;
+        private set
+        {
+            if (SetProperty(ref _repairStatus, value))
+            {
+                OnPropertyChanged(nameof(HasRepairStatus));
+            }
+        }
+    }
+
+    public bool HasRepairStatus => !string.IsNullOrWhiteSpace(_repairStatus);
+
+    public bool RepairFailed
+    {
+        get => _repairFailed;
+        private set => SetProperty(ref _repairFailed, value);
+    }
+
+    /// <summary>경과 시간 (예: "3분 12초 경과").</summary>
+    public string RepairElapsed
+    {
+        get => _repairElapsed;
+        private set
+        {
+            if (SetProperty(ref _repairElapsed, value))
+            {
+                OnPropertyChanged(nameof(HasRepairElapsed));
+            }
+        }
+    }
+
+    public bool HasRepairElapsed => !string.IsNullOrWhiteSpace(_repairElapsed);
+
+    /// <summary>복구를 시작할 수 있는 상태.</summary>
+    public bool CanRunRepair => IsElevated && !IsRepairRunning && !IsBusy;
 
     /// <summary>검사 진행 중에만 true (취소 버튼 표시용).</summary>
     public bool IsScanning
@@ -225,6 +291,12 @@ public sealed class ChecksViewModel : ObservableObject
 
     /// <summary>Microsoft Store 캐시 초기화. 설치한 앱·설정은 유지된다.</summary>
     public ICommand ResetStoreCacheCommand { get; }
+
+    /// <summary>DISM /RestoreHealth.</summary>
+    public ICommand RunDismCommand { get; }
+
+    /// <summary>SFC /scannow.</summary>
+    public ICommand RunSfcCommand { get; }
 
     /// <summary>검사 카드의 고치기 버튼.</summary>
     public ICommand RunFixCommand { get; }
@@ -709,6 +781,101 @@ public sealed class ChecksViewModel : ObservableObject
         };
 
         return dialog.ShowDialog() == true;
+    }
+
+    /// <summary>DISM·SFC는 오래 걸리고 중간에 끊으면 안 되므로 경고를 함께 보여준다.</summary>
+    private async Task RunRepairAsync(bool dism)
+    {
+        var name = dism ? "DISM" : "SFC";
+        var dialog = new ConfirmDialog(
+            "시스템 파일 복구",
+            dism
+                ? "Windows 구성 요소 저장소를 검사하고, 손상되었으면 복구합니다."
+                : "Windows 시스템 파일을 검사하고, 손상되었으면 복구합니다.",
+            "5~30분 걸릴 수 있습니다. 진행 중에는 PC를 끄거나 전원을 차단하지 마세요.",
+            danger: true,
+            yesText: "시작",
+            "취소")
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        IsRepairRunning = true;
+        RepairFailed = false;
+        RepairStatus = $"{name}을(를) 시작하는 중…";
+        RepairElapsed = "0초 경과";
+
+        var stopwatch = Stopwatch.StartNew();
+        _repairTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _repairTimer.Tick += (_, _) => RepairElapsed = $"{FormatElapsed(stopwatch.Elapsed)} 경과";
+        _repairTimer.Start();
+
+        _repairCts = new CancellationTokenSource();
+        var progress = new Progress<string>(line => RepairStatus = line);
+
+        try
+        {
+            var result = dism
+                ? await SystemFileRepair.RunDismAsync(progress, _repairCts.Token)
+                : await SystemFileRepair.RunSfcAsync(progress, _repairCts.Token);
+
+            RepairFailed = !result.Success;
+            RepairStatus = result.Summary;
+            SaveRepairLog(name, result);
+
+            Log.Info($"{name} 복구 {(result.Success ? "완료" : "실패")}: {result.Summary} " +
+                     $"({result.Elapsed.TotalMinutes:0.0}분)");
+        }
+        catch (OperationCanceledException)
+        {
+            RepairFailed = true;
+            RepairStatus = $"{name}을(를) 취소했습니다. 이미 진행된 변경은 되돌려지지 않습니다.";
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"{name} 복구 실행 실패", ex);
+            RepairFailed = true;
+            RepairStatus = $"{name} 실행 중 오류가 발생했습니다: {ex.Message}";
+        }
+        finally
+        {
+            _repairTimer?.Stop();
+            _repairTimer = null;
+            _repairCts?.Dispose();
+            _repairCts = null;
+            IsRepairRunning = false;
+            RepairElapsed = string.Empty;
+        }
+    }
+
+    private static string FormatElapsed(TimeSpan elapsed) =>
+        elapsed.TotalMinutes >= 1
+            ? $"{(int)elapsed.TotalMinutes}분 {elapsed.Seconds}초"
+            : $"{elapsed.Seconds}초";
+
+    /// <summary>원본 출력을 로그 폴더에 남긴다. (결과 요약만으로는 원인을 알기 어려움)</summary>
+    private static void SaveRepairLog(string name, SystemRepairResult result)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.Logs);
+            var path = Path.Combine(AppPaths.Logs,
+                $"repair-{name.ToLowerInvariant()}-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+
+            File.WriteAllText(path,
+                $"{name} · {(result.Success ? "성공" : "실패")} · {result.Elapsed.TotalSeconds:0.0}초{Environment.NewLine}" +
+                $"{result.Summary}{Environment.NewLine}{Environment.NewLine}{result.Output}",
+                new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"{name} 로그 저장 실패: {ex.Message}");
+        }
     }
 
     private void RestartElevated() => ElevationService.RestartElevated();

@@ -22,6 +22,7 @@ public partial class App : Application
     private const string DialogSwitch = "--render-dialog=";
     private const string SelfTestSwitch = "--self-test";
     private const string ToolSwitch = "--run-tool=";
+    private const string RepairSwitch = "--run-repair=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -42,9 +43,11 @@ public partial class App : Application
         var isSelfTest = selfTestTarget is not null || HasFlag(e.Args, SelfTestSwitch);
         var toolKind = GetArgument(e.Args, ToolSwitch);
         var isToolRun = !string.IsNullOrWhiteSpace(toolKind);
+        var repairKind = GetArgument(e.Args, RepairSwitch);
+        var isRepairRun = !string.IsNullOrWhiteSpace(repairKind);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
-        _isAutomation = isPreview || isSelfTest || isToolRun;
+        _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -52,7 +55,7 @@ public partial class App : Application
             Core.Infrastructure.AdminGuard.UseStandardUserPreview = true;
         }
 
-        if (!isPreview && !isSelfTest && !isToolRun)
+        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -101,6 +104,12 @@ public partial class App : Application
         if (isToolRun)
         {
             RunMaintenanceTool(toolKind!);
+            return;
+        }
+
+        if (isRepairRun)
+        {
+            RunRepairTool(repairKind!);
             return;
         }
 
@@ -238,6 +247,51 @@ public partial class App : Application
         }
 
         Core.Infrastructure.Log.Info($"도구 실행({kind}): {result?.Message}");
+        WriteToConsole(text);
+        WriteToConsole($"리포트: {reportPath}");
+
+        Shutdown(result?.Success == true ? 0 : 1);
+    }
+
+    /// <summary>
+    /// 검증용: 시스템 파일 복구(DISM·SFC)를 화면 없이 실행하고 결과를 파일로 남긴다.
+    /// </summary>
+    private void RunRepairTool(string kind)
+    {
+        var outputPath = GetArgument(Environment.GetCommandLineArgs(), "--output=");
+        var normalized = kind.ToLowerInvariant();
+
+        Core.Maintenance.SystemRepairResult? result = normalized switch
+        {
+            "sfc" => Core.Maintenance.SystemFileRepair.RunSfcAsync().GetAwaiter().GetResult(),
+            "dism" => Core.Maintenance.SystemFileRepair.RunDismAsync().GetAwaiter().GetResult(),
+            _ => null
+        };
+
+        var text = result is null
+            ? $"알 수 없는 복구 종류입니다: {kind} (sfc 또는 dism)"
+            : $"복구: {normalized}{Environment.NewLine}" +
+              $"결과: {(result.Success ? "성공" : "실패")}{Environment.NewLine}" +
+              $"요약: {result.Summary}{Environment.NewLine}" +
+              $"소요: {result.Elapsed.TotalSeconds:0.0}초{Environment.NewLine}{Environment.NewLine}" +
+              result.Output;
+
+        var reportPath = string.IsNullOrWhiteSpace(outputPath)
+            ? Path.Combine(Core.Infrastructure.AppPaths.Logs,
+                $"repair-{normalized}-{DateTime.Now:yyyyMMdd-HHmmss}.log")
+            : Path.GetFullPath(outputPath);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(reportPath) ?? Core.Infrastructure.AppPaths.Logs);
+            File.WriteAllText(reportPath, text + Environment.NewLine, new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            Core.Infrastructure.Log.Error($"복구 결과 저장 실패: {reportPath}", ex);
+        }
+
+        Core.Infrastructure.Log.Info($"복구 실행({normalized}): {result?.Summary}");
         WriteToConsole(text);
         WriteToConsole($"리포트: {reportPath}");
 
