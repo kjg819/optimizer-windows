@@ -48,9 +48,15 @@ public partial class FolderSizeDialog : Window
     private readonly FolderSizeScanner _scanner = new();
     private readonly ObservableCollection<FolderSizeRow> _rows = new();
     private readonly Stack<string> _history = new();
+    private readonly Dictionary<string, CachedScan> _cache = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _cts;
     private string _root;
     private bool _isScanning;
+
+    /// <summary>같은 세션에서 다시 볼 때 재스캔을 피하기 위한 캐시 유효 시간.</summary>
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(5);
+
+    private sealed record CachedScan(FolderSizeScanResult Result, DateTime ScannedAt);
 
     public FolderSizeDialog(string? initialPath = null, bool autoScan = false)
     {
@@ -81,6 +87,23 @@ public partial class FolderSizeDialog : Window
         BackButton.IsEnabled = !_isScanning && _history.Count > 0;
     }
 
+    /// <summary>이동: 캐시가 있으면 즉시 보여주고, 없거나 오래됐으면 스캔한다.</summary>
+    private async Task ShowAsync(bool force = false)
+    {
+        var key = Path.GetFullPath(_root).TrimEnd(Path.DirectorySeparatorChar);
+
+        if (!force &&
+            _cache.TryGetValue(key, out var cached) &&
+            DateTime.UtcNow - cached.ScannedAt < CacheLifetime)
+        {
+            ApplyResult(cached.Result, fromCache: true);
+            UpdatePath();
+            return;
+        }
+
+        await ScanAsync();
+    }
+
     /// <summary>폴더로 이동하고 이전 위치를 뒤로 가기 기록에 남긴다.</summary>
     private async Task NavigateAsync(string path)
     {
@@ -95,7 +118,7 @@ public partial class FolderSizeDialog : Window
         _history.Push(_root);
         _root = full;
         UpdatePath();
-        await ScanAsync();
+        await ShowAsync();
     }
 
     private async Task GoBackAsync()
@@ -107,7 +130,7 @@ public partial class FolderSizeDialog : Window
 
         _root = _history.Pop();
         UpdatePath();
-        await ScanAsync();
+        await ShowAsync();
     }
 
     private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
@@ -140,50 +163,7 @@ public partial class FolderSizeDialog : Window
         try
         {
             var result = await _scanner.ScanAsync(_root, MaxResults, progress, _cts.Token);
-
-            foreach (var folder in result.Folders)
-            {
-                _rows.Add(new FolderSizeRow(folder, result.TotalBytes));
-            }
-
-            var folderCount = result.Truncated
-                ? $"{result.Folders.Count:N0}개+"
-                : $"{result.Folders.Count:N0}개";
-
-            var summary = $"총 {Format.Bytes(result.TotalBytes)} · " +
-                          $"파일 {result.FilesScanned:N0}개 · 하위 폴더 {folderCount}";
-
-            if (result.RootFileBytes > 0)
-            {
-                summary += $" · 루트 파일 {Format.Bytes(result.RootFileBytes)}({result.RootFileCount:N0}개)";
-            }
-
-            if (result.Errors > 0)
-            {
-                summary += $" · 읽기 오류 {result.Errors:N0}";
-            }
-
-            if (result.SkippedDirectories > 0)
-            {
-                summary += $" · 건너뜀 {result.SkippedDirectories:N0}";
-            }
-
-            SummaryText.Text = summary;
-
-            StatusText.Text = _rows.Count == 0
-                ? "하위 폴더가 없습니다."
-                : $"상위 {result.Folders.Count:N0}개 폴더 · {result.Elapsed.TotalSeconds:0.0}초";
-
-            if (result.Truncated)
-            {
-                StatusText.Text += " (일부만 표시)";
-            }
-
-            if (_rows.Count == 0)
-            {
-                EmptyText.Text = "표시할 폴더가 없습니다.";
-                EmptyText.Visibility = Visibility.Visible;
-            }
+            CacheAndApply(result);
         }
         catch (OperationCanceledException)
         {
@@ -206,6 +186,71 @@ public partial class FolderSizeDialog : Window
             SetBusy(false);
             UpdatePath();
         }
+    }
+
+    private void CacheAndApply(FolderSizeScanResult result)
+    {
+        var key = Path.GetFullPath(_root).TrimEnd(Path.DirectorySeparatorChar);
+
+        // 세션 캐시가 지나치게 커지지 않게 가끔 비운다.
+        if (_cache.Count > 100)
+        {
+            _cache.Clear();
+        }
+
+        _cache[key] = new CachedScan(result, DateTime.UtcNow);
+        ApplyResult(result, fromCache: false);
+    }
+
+    /// <summary>스캔 결과를 목록·요약·상태 문구에 반영한다.</summary>
+    private void ApplyResult(FolderSizeScanResult result, bool fromCache)
+    {
+        _rows.Clear();
+        foreach (var folder in result.Folders)
+        {
+            _rows.Add(new FolderSizeRow(folder, result.TotalBytes));
+        }
+
+        var folderCount = result.Truncated
+            ? $"{result.Folders.Count:N0}개+"
+            : $"{result.Folders.Count:N0}개";
+
+        var summary = $"총 {Format.Bytes(result.TotalBytes)} · " +
+                      $"파일 {result.FilesScanned:N0}개 · 하위 폴더 {folderCount}";
+
+        if (result.RootFileBytes > 0)
+        {
+            summary += $" · 루트 파일 {Format.Bytes(result.RootFileBytes)}({result.RootFileCount:N0}개)";
+        }
+
+        if (result.Errors > 0)
+        {
+            summary += $" · 읽기 오류 {result.Errors:N0}";
+        }
+
+        if (result.SkippedDirectories > 0)
+        {
+            summary += $" · 건너뜀 {result.SkippedDirectories:N0}";
+        }
+
+        SummaryText.Text = summary;
+
+        StatusText.Text = _rows.Count == 0
+            ? "하위 폴더가 없습니다."
+            : $"상위 {result.Folders.Count:N0}개 폴더 · {result.Elapsed.TotalSeconds:0.0}초";
+
+        if (fromCache)
+        {
+            StatusText.Text += " · 저장된 결과 (스캔을 누르면 새로 계산)";
+        }
+
+        if (result.Truncated)
+        {
+            StatusText.Text += " (일부만 표시)";
+        }
+
+        EmptyText.Text = "표시할 폴더가 없습니다.";
+        EmptyText.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SetBusy(bool busy)
@@ -238,9 +283,7 @@ public partial class FolderSizeDialog : Window
             return;
         }
 
-        _root = Path.GetFullPath(dialog.FolderName);
-        UpdatePath();
-        await ScanAsync();
+        await NavigateAsync(dialog.FolderName);
     }
 
     private async void Up_Click(object sender, RoutedEventArgs e)
