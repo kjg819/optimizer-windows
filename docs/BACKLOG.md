@@ -415,7 +415,7 @@
 - 모니터 주사율 검사를 **EnumDisplaySettings 실제 지원 모드** 기준으로 보강
 - 프로세스 일괄 종료·서비스 중지·RAM 정리는 넣지 않음 (근거·위험)
 - 테스트 **350개**
-- 준비 자산: `artifacts/Optimizer-v1.9.0.exe` (72,932,072 bytes), SHA256 `7C1EE6FD…`, 빌드 커밋 `072188f`
+- 준비 자산: `artifacts/Optimizer-v1.9.0.exe` (72,936,588 bytes), SHA256 `6D50C41C…`, 빌드 커밋 `49221a4`
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.9.0.md`](RELEASE-NOTES-v1.9.0.md)
 
 ## v1.8.0 — App 계층 테스트 + 선택한 항목만 보기 (릴리스 완료)
