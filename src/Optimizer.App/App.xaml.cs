@@ -27,6 +27,8 @@ public partial class App : Application
     private const string DuplicateSwitch = "--run-duplicates=";
     private const string ApplyTweakSwitch = "--apply-tweak=";
     private const string GameModeSwitch = "--game-mode=";
+    private const string BackgroundListSwitch = "--background-apps";
+    private const string KillProcessSwitch = "--kill-process=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -56,10 +58,14 @@ public partial class App : Application
         var isApplyTweakRun = !string.IsNullOrWhiteSpace(applyTweakId);
         var gameModeArg = GetArgument(e.Args, GameModeSwitch);
         var isGameModeRun = !string.IsNullOrWhiteSpace(gameModeArg);
+        var isBackgroundListRun = HasFlag(e.Args, BackgroundListSwitch);
+        var killPidArg = GetArgument(e.Args, KillProcessSwitch);
+        var isKillRun = !string.IsNullOrWhiteSpace(killPidArg);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
         _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun ||
-                        isShareRun || isDuplicateRun || isApplyTweakRun || isGameModeRun;
+                        isShareRun || isDuplicateRun || isApplyTweakRun || isGameModeRun ||
+                        isBackgroundListRun || isKillRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -68,7 +74,7 @@ public partial class App : Application
         }
 
         if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun &&
-            !isApplyTweakRun && !isGameModeRun)
+            !isApplyTweakRun && !isGameModeRun && !isBackgroundListRun && !isKillRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -147,6 +153,18 @@ public partial class App : Application
         if (isGameModeRun)
         {
             RunGameMode(gameModeArg!);
+            return;
+        }
+
+        if (isBackgroundListRun)
+        {
+            RunBackgroundAppsList();
+            return;
+        }
+
+        if (isKillRun)
+        {
+            RunKillProcess(killPidArg!);
             return;
         }
 
@@ -306,6 +324,63 @@ public partial class App : Application
         WriteToConsole($"리포트: {reportPath}");
 
         Shutdown(result?.Success == true ? 0 : 1);
+    }
+
+    /// <summary>검증용: 백그라운드 앱 목록을 파일로 남긴다.</summary>
+    private void RunBackgroundAppsList()
+    {
+        var outputPath = GetArgument(Environment.GetCommandLineArgs(), "--output=");
+        var list = new Core.Processes.BackgroundProcessService().List();
+
+        var text = string.Join(Environment.NewLine, list.Select(p =>
+            $"{p.Id,6} | {p.Name,-28} | {p.WorkingSetBytes / 1024 / 1024,6} MB | {p.Path}"));
+
+        var reportPath = string.IsNullOrWhiteSpace(outputPath)
+            ? Path.Combine(Core.Infrastructure.AppPaths.Logs,
+                $"background-apps-{DateTime.Now:yyyyMMdd-HHmmss}.log")
+            : Path.GetFullPath(outputPath);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(reportPath) ?? Core.Infrastructure.AppPaths.Logs);
+            File.WriteAllText(reportPath, $"총 {list.Count}개{Environment.NewLine}{text}", new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            Core.Infrastructure.Log.Error($"백그라운드 목록 저장 실패: {reportPath}", ex);
+        }
+
+        Core.Infrastructure.Log.Info($"백그라운드 앱 목록: {list.Count}개");
+        WriteToConsole(text);
+        Shutdown(0);
+    }
+
+    /// <summary>검증용: 지정한 PID를 종료한다. (보호 목록 검사 포함)</summary>
+    private void RunKillProcess(string pidText)
+    {
+        if (!int.TryParse(pidText, out var pid))
+        {
+            WriteToConsole($"PID가 올바르지 않습니다: {pidText}");
+            Shutdown(1);
+            return;
+        }
+
+        string name;
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(pid);
+            name = process.ProcessName;
+        }
+        catch (Exception ex)
+        {
+            WriteToConsole($"프로세스를 찾을 수 없습니다: {ex.Message}");
+            Shutdown(1);
+            return;
+        }
+
+        var (success, message) = Core.Processes.BackgroundProcessService.TryKill(pid, name);
+        WriteToConsole(message);
+        Shutdown(success ? 0 : 1);
     }
 
     /// <summary>검증용: 게임 모드를 켜거나 끄고 결과를 남긴다.</summary>
@@ -736,6 +811,10 @@ public partial class App : Application
         else if (string.Equals(kind, "shortcuts", StringComparison.OrdinalIgnoreCase))
         {
             dialog = new ShortcutsDialog();
+        }
+        else if (string.Equals(kind, "background-apps", StringComparison.OrdinalIgnoreCase))
+        {
+            dialog = new BackgroundAppsDialog();
         }
         else if (string.Equals(kind, "restart-details", StringComparison.OrdinalIgnoreCase))
         {

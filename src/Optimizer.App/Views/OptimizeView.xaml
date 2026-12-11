@@ -21,9 +21,14 @@
                            Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
-            <Button Grid.Column="1" Content="새로고침" HorizontalAlignment="Right" VerticalAlignment="Top"
-                    Style="{StaticResource GhostButton}" Padding="14,8"
-                    Command="{Binding RefreshCommand}" IsEnabled="{Binding CanInteract}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <Button Content="백그라운드 앱" Style="{StaticResource GhostButton}" Padding="14,8"
+                        Click="OnBackgroundAppsClick"
+                        AutomationProperties.AutomationId="BackgroundAppsButton"
+                        ToolTip="창이 없는 사용자 앱을 보고 개별 종료합니다." />
+                <Button Content="새로고침" Style="{StaticResource GhostButton}" Padding="14,8" Margin="8,0,0,0"
+                        Command="{Binding RefreshCommand}" IsEnabled="{Binding CanInteract}" />
+            </StackPanel>
         </Grid>
 
         <!-- 안전 등급 필터 · 범례 -->
