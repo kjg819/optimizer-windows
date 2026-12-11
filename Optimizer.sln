@@ -13,6 +13,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{AD7EB946
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Optimizer.Core.Tests", "tests\Optimizer.Core.Tests\Optimizer.Core.Tests.csproj", "{5191D33F-E7F0-4BE6-A2A5-63BD51D21666}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Optimizer.App.Tests", "tests\Optimizer.App.Tests\Optimizer.App.Tests.csproj", "{FBD63399-AB50-41B2-8848-B3A198C0D5F0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -34,10 +36,15 @@ Global
 		{5191D33F-E7F0-4BE6-A2A5-63BD51D21666}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5191D33F-E7F0-4BE6-A2A5-63BD51D21666}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5191D33F-E7F0-4BE6-A2A5-63BD51D21666}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FBD63399-AB50-41B2-8848-B3A198C0D5F0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FBD63399-AB50-41B2-8848-B3A198C0D5F0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FBD63399-AB50-41B2-8848-B3A198C0D5F0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FBD63399-AB50-41B2-8848-B3A198C0D5F0}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{15B7A8DF-49DB-4FEB-A614-F072E5D60D86} = {DCBD2E97-71E8-4CB4-8297-EE74012F7C60}
 		{1A06902E-D220-49BF-B4BB-31F9A1015A6C} = {DCBD2E97-71E8-4CB4-8297-EE74012F7C60}
 		{5191D33F-E7F0-4BE6-A2A5-63BD51D21666} = {AD7EB946-0982-4B1A-829C-AAA8B3BFE0A0}
+		{FBD63399-AB50-41B2-8848-B3A198C0D5F0} = {AD7EB946-0982-4B1A-829C-AAA8B3BFE0A0}
 	EndGlobalSection
 EndGlobal

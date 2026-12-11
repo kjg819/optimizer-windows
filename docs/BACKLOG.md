@@ -395,7 +395,21 @@
 
 ---
 
-## v1.7.0 — 중복 파일 찾기 (진행 중)
+## v1.8.0 — App 계층 테스트 (진행 중)
+
+- `tests/Optimizer.App.Tests` 신설 (xUnit + WPF, STA 스레드에서 뷰모델만 생성)
+- 검사 검색·필터·초기 문구, 중복/재시작 표시 문자열, 테마 해석, 설정 정규화 검증
+- Core 236 + App 19 = **255개**
+- CI가 솔루션 전체 테스트 실행
+- 릴리스 노트: [`docs/RELEASE-NOTES-v1.8.0.md`](RELEASE-NOTES-v1.8.0.md)
+
+## v1.7.0 — 중복 파일 찾기 (릴리스 완료)
+
+- 태그: `v1.7.0`
+- 릴리스: https://github.com/kjg819/optimizer-windows/releases/tag/v1.7.0
+- 자산: `Optimizer-v1.7.0.exe` (72,900,441 bytes)
+  - SHA256 `490C66D63FA073382C7C20F0A8B209DC6E43006E1CC574C2728874C3AE25AD8E`
+  - 빌드 커밋 `5d8249f`, 태그 커밋 `09204fa`
 
 - 파일 정리에 **중복 파일** 추가 (읽기 전용)
   - 크기 1차 필터 + SHA-256 해시, 최소 크기 1/10/100MB

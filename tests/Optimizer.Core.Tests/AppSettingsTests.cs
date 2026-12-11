@@ -87,10 +87,28 @@ public sealed class AppSettingsTests
         Assert.Equal("last", settings.StartPage);
         Assert.Equal("last", settings.StartSize);
         Assert.Equal("normal", settings.FontScale);
+        Assert.Equal("dark", settings.Theme);
+        Assert.True(settings.DashboardLiveUpdates);
         Assert.True(settings.CheckForUpdates);
         Assert.True(settings.RememberWindowPosition);
         Assert.Null(settings.WindowLeft);
         Assert.Null(settings.WindowTop);
         Assert.True(settings.CreateRestorePointBeforeApply);
+    }
+
+    [Theory]
+    [InlineData("light", "light")]
+    [InlineData("LIGHT", "light")]
+    [InlineData("system", "system")]
+    [InlineData("System", "system")]
+    [InlineData("something", "dark")]
+    [InlineData(null, "dark")]
+    public void Normalize_KeepsKnownTheme(string? theme, string expected)
+    {
+        var settings = new AppSettings { Theme = theme! };
+
+        settings.Normalize();
+
+        Assert.Equal(expected, settings.Theme);
     }
 }

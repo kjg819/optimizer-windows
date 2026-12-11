@@ -1,0 +1,53 @@
+using Optimizer.Core.Cleanup;
+using Optimizer.Infrastructure;
+using Optimizer.ViewModels;
+using Optimizer.Views;
+
+namespace Optimizer.App.Tests;
+
+public sealed class DisplayFormattingTests
+{
+    [Fact]
+    public void DuplicateGroupRow_SummarizesSizeCountAndWaste()
+    {
+        var group = new DuplicateGroup(2 * 1024 * 1024, new[] { @"C:\a.bin", @"C:\b.bin", @"C:\c.bin" });
+
+        var row = new DuplicateGroupRow(group);
+
+        Assert.Contains("2 MB", row.SummaryText);
+        Assert.Contains("3개", row.SummaryText);
+        Assert.Contains(Format.Bytes(4 * 1024 * 1024), row.SummaryText);
+        Assert.Equal(3, row.DisplayPaths.Count);
+        Assert.False(row.HasMorePaths);
+    }
+
+    [Fact]
+    public void DuplicateGroupRow_LimitsDisplayedPaths()
+    {
+        var paths = Enumerable.Range(0, 60).Select(i => $@"C:\f{i}.bin").ToArray();
+        var row = new DuplicateGroupRow(new DuplicateGroup(1024, paths));
+
+        Assert.Equal(50, row.DisplayPaths.Count);
+        Assert.True(row.HasMorePaths);
+        Assert.Contains("10", row.MorePathsText);
+    }
+
+    [Fact]
+    public void DuplicateGroupRow_UsesFirstPathFolder()
+    {
+        var row = new DuplicateGroupRow(new DuplicateGroup(1024, new[]
+        {
+            @"C:\Games\a.bin",
+            @"C:\Games\b.bin"
+        }));
+
+        Assert.Equal(@"C:\Games", row.FolderPath);
+    }
+
+    [Fact]
+    public void RestartDetailRow_ReportsNotePresence()
+    {
+        Assert.True(new RestartDetailRow("A", "재시작 후 적용", "로그아웃만 해도 적용됩니다").HasNote);
+        Assert.False(new RestartDetailRow("B", "재시작 후 적용").HasNote);
+    }
+}
