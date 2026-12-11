@@ -34,20 +34,42 @@ public sealed class OptimizeViewModelTests
     }
 
     [Fact]
-    public void AppliedPercent_IsZero_WithoutItems()
+    public void RestartHints_AreHidden_Initially()
     {
         StaRunner.Run(() =>
         {
             var vm = new OptimizeViewModel();
 
-            if (vm.TotalCount == 0)
-            {
-                Assert.Equal(0, vm.AppliedPercent);
-            }
-            else
-            {
-                Assert.InRange(vm.AppliedPercent, 0, 100);
-            }
+            Assert.False(vm.ShowRestartSummary);
+            Assert.False(vm.RestartAfterApply);
+            Assert.False(vm.ExplorerAfterApply);
+            Assert.False(vm.HasRestartDetails);
+        });
+    }
+
+    [Fact]
+    public void Dismiss_KeepsSummaryClosed()
+    {
+        StaRunner.Run(() =>
+        {
+            var vm = new OptimizeViewModel();
+
+            vm.DismissRestartCommand.Execute(null);
+
+            Assert.False(vm.ShowRestartSummary);
+            Assert.False(vm.RestartAfterApply);
+        });
+    }
+
+    [Fact]
+    public void Catalog_LoadsItems_NoneAppliedInitially()
+    {
+        StaRunner.Run(() =>
+        {
+            var vm = new OptimizeViewModel();
+
+            Assert.True(vm.TotalCount > 0);
+            Assert.Equal(0, vm.AppliedCount);
         });
     }
 }

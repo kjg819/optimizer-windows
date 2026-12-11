@@ -79,12 +79,57 @@ public sealed class ChecksViewModelTests
     }
 
     [Fact]
-    public void ButtonText_StartsAsScanPrompt()
+    public void FilterAll_RestoresAfterIssues()
     {
         StaRunner.Run(() =>
         {
             var vm = new ChecksViewModel();
-            Assert.Equal("검사 시작", vm.ButtonText);
+            var before = vm.Groups.Count;
+
+            vm.FilterCommand.Execute("Issues");
+            vm.FilterCommand.Execute("All");
+
+            Assert.Equal("All", vm.Filter);
+            Assert.Equal(before, vm.Groups.Count);
+        });
+    }
+
+    [Fact]
+    public void Progress_StartsAtItemCount()
+    {
+        StaRunner.Run(() =>
+        {
+            var vm = new ChecksViewModel();
+
+            Assert.Equal("59개 항목", vm.ProgressText);
+            Assert.Equal(0, vm.ProgressPercent);
+        });
+    }
+
+    [Fact]
+    public void Cancel_IsDisabled_BeforeScan()
+    {
+        StaRunner.Run(() =>
+        {
+            var vm = new ChecksViewModel();
+
+            Assert.False(vm.IsScanning);
+            Assert.False(vm.CancelScanCommand.CanExecute(null));
+        });
+    }
+
+    [Fact]
+    public void IssuesAndSearch_WithoutRun_StayEmpty()
+    {
+        StaRunner.Run(() =>
+        {
+            var vm = new ChecksViewModel();
+
+            vm.FilterCommand.Execute("Issues");
+            vm.SearchText = "TRIM";
+
+            Assert.Empty(vm.Groups);
+            Assert.True(vm.HasNoResults);
         });
     }
 }

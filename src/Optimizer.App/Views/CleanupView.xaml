@@ -226,22 +226,41 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" Content="이 PC에 있는 항목만" HorizontalAlignment="Left"
-                    Command="{Binding ToggleAvailableCommand}"
-                    AutomationProperties.AutomationId="AvailableOnlyToggle"
-                    ToolTip="실제 경로가 존재하는 항목만 표시합니다.">
-                <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding ShowAvailableOnly}" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-            </Button>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Content="이 PC에 있는 항목만" HorizontalAlignment="Left"
+                        Command="{Binding ToggleAvailableCommand}"
+                        AutomationProperties.AutomationId="AvailableOnlyToggle"
+                        ToolTip="실제 경로가 존재하는 항목만 표시합니다.">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowAvailableOnly}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="선택한 항목만" Margin="6,0,0,0"
+                        Command="{Binding ToggleSelectedCommand}"
+                        AutomationProperties.AutomationId="SelectedOnlyToggle"
+                        ToolTip="체크한 항목만 모아 봅니다.">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowSelectedOnly}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
 
             <TextBlock Grid.Column="1" Text="{Binding VisibleCountText}" Style="{StaticResource Muted}"
                        HorizontalAlignment="Right" VerticalAlignment="Center" />

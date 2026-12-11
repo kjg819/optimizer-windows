@@ -29,6 +29,7 @@ public sealed class CleanupViewModel : ObservableObject
     private string _scanButtonText = "정크 파일 스캔";
     private string _skipDetail = string.Empty;
     private bool _showAvailableOnly = true;
+    private bool _showSelectedOnly;
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _cleanCts;
     private bool _isScanning;
@@ -61,6 +62,7 @@ public sealed class CleanupViewModel : ObservableObject
         SelectPresetCommand = new RelayCommand<string>(SelectPreset, _ => !IsBusy);
         CategoryCommand = new RelayCommand<string>(SetCategory, _ => !IsBusy);
         ToggleAvailableCommand = new RelayCommand(ToggleAvailableOnly, () => !IsBusy);
+        ToggleSelectedCommand = new RelayCommand(ToggleSelectedOnly, () => !IsBusy);
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
         OpenDefinitionsCommand = new RelayCommand(OpenDefinitions);
         ResetDefinitionsCommand = new RelayCommand(ResetDefinitions, () => !IsBusy && HasUserDefinitions);
@@ -86,6 +88,9 @@ public sealed class CleanupViewModel : ObservableObject
 
     /// <summary>이 PC에 실제 경로가 있는 항목만 표시.</summary>
     public bool ShowAvailableOnly => _showAvailableOnly;
+
+    /// <summary>선택한 항목만 표시.</summary>
+    public bool ShowSelectedOnly => _showSelectedOnly;
 
     /// <summary>분류 필터 (All / Temp / Cache / Recycle).</summary>
     public string CategoryFilter => _categoryFilter;
@@ -335,6 +340,9 @@ public sealed class CleanupViewModel : ObservableObject
     public ICommand SelectPresetCommand { get; }
     public ICommand CategoryCommand { get; }
     public ICommand ToggleAvailableCommand { get; }
+
+    /// <summary>선택한 항목만 보기 토글.</summary>
+    public ICommand ToggleSelectedCommand { get; }
     public ICommand OpenLogFolderCommand { get; }
 
     public ICommand OpenDefinitionsCommand { get; }
@@ -880,7 +888,8 @@ public sealed class CleanupViewModel : ObservableObject
     }
 
     private bool Matches(CleanupItemViewModel item) =>
-        MatchesAvailability(item) && MatchesCategory(item) && MatchesSearch(item);
+        MatchesAvailability(item) && MatchesCategory(item) && MatchesSearch(item) &&
+        (!_showSelectedOnly || item.IsSelected);
 
     private bool MatchesSearch(CleanupItemViewModel item)
     {
@@ -950,6 +959,18 @@ public sealed class CleanupViewModel : ObservableObject
 
         OnPropertyChanged(nameof(ShowAvailableOnly));
         OnPropertyChanged(nameof(VisibleCountText));
+        OnPropertyChanged(nameof(HasNoItems));
+        ItemsView.Refresh();
+        RaiseCategoryCounts();
+    }
+
+    private void ToggleSelectedOnly()
+    {
+        _showSelectedOnly = !_showSelectedOnly;
+
+        OnPropertyChanged(nameof(ShowSelectedOnly));
+        OnPropertyChanged(nameof(VisibleCountText));
+        OnPropertyChanged(nameof(HasNoItems));
         ItemsView.Refresh();
         RaiseCategoryCounts();
     }
@@ -1027,6 +1048,15 @@ public sealed class CleanupViewModel : ObservableObject
             if (!_applyingPreset && e.PropertyName == nameof(CleanupItemViewModel.IsSelected))
             {
                 SelectedPreset = null;
+            }
+
+            // '선택한 항목만 보기' 중에는 선택이 바뀔 때 목록도 갱신해야 한다.
+            if (_showSelectedOnly && e.PropertyName == nameof(CleanupItemViewModel.IsSelected))
+            {
+                OnPropertyChanged(nameof(VisibleCountText));
+                OnPropertyChanged(nameof(HasNoItems));
+                ItemsView.Refresh();
+                RaiseCategoryCounts();
             }
 
             RefreshSelectionSummary();

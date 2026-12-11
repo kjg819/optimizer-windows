@@ -45,6 +45,25 @@ public sealed class DisplayFormattingTests
     }
 
     [Fact]
+    public void DuplicateGroupRow_SinglePath_HasNoWaste()
+    {
+        var row = new DuplicateGroupRow(new DuplicateGroup(1024, new[] { @"C:\only.bin" }));
+
+        Assert.Equal(0, row.WastedBytes);
+        Assert.Contains("1개", row.SummaryText);
+    }
+
+    [Fact]
+    public void DuplicateGroupRow_Exactly50Paths_NoMoreText()
+    {
+        var paths = Enumerable.Range(0, 50).Select(i => $@"C:\f{i}.bin").ToArray();
+        var row = new DuplicateGroupRow(new DuplicateGroup(1024, paths));
+
+        Assert.False(row.HasMorePaths);
+        Assert.Equal(string.Empty, row.MorePathsText);
+    }
+
+    [Fact]
     public void RestartDetailRow_ReportsNotePresence()
     {
         Assert.True(new RestartDetailRow("A", "재시작 후 적용", "로그아웃만 해도 적용됩니다").HasNote);
