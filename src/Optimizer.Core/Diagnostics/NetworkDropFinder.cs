@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
 using System.Text;
 using Optimizer.Core.Infrastructure;
 
@@ -8,6 +9,9 @@ namespace Optimizer.Core.Diagnostics;
 
 /// <summary>핑 대상.</summary>
 public sealed record DropTarget(string Key, string Name, string Address);
+
+/// <summary>게이트웨이 후보. InterfaceIndex는 기본 경로 판정에 쓴다.</summary>
+public sealed record GatewayCandidate(int InterfaceIndex, string Address);
 
 /// <summary>한 번의 핑 결과. RttMs가 null이면 응답 없음.</summary>
 public sealed record DropProbe(string Key, int? RttMs);
@@ -253,11 +257,16 @@ public sealed class NetworkDropFinder
         return probes.FirstOrDefault(probe => probe.Key == key)?.RttMs is not null;
     }
 
+    /// <summary>
+    /// 기본 경로(1.1.1.1로 나가는 어댑터)의 게이트웨이를 우선 사용한다.
+    /// VPN·가상 어댑터가 기본 경로면 공유기 핑은 생략한다. (엉뚱한 주소를 공유기로 표시하지 않음)
+    /// </summary>
     private static string TryGetGateway()
     {
         try
         {
-            var candidates = new List<(int Priority, string Address)>();
+            var bestIndex = TryGetBestInterfaceIndex();
+            var entries = new List<(NetworkInterface Adapter, int Index, string Address)>();
 
             foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
             {
@@ -267,36 +276,52 @@ public sealed class NetworkDropFinder
                     continue;
                 }
 
-                var description = adapter.Description ?? string.Empty;
-                if (description.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase) ||
-                    description.Contains("Virtual", StringComparison.OrdinalIgnoreCase) ||
-                    description.Contains("VMware", StringComparison.OrdinalIgnoreCase) ||
-                    description.Contains("Loopback", StringComparison.OrdinalIgnoreCase))
+                var properties = adapter.GetIPProperties();
+                int index;
+
+                try
+                {
+                    index = properties.GetIPv4Properties()?.Index ?? -1;
+                }
+                catch
                 {
                     continue;
                 }
 
-                var priority = adapter.NetworkInterfaceType switch
+                if (index < 0)
                 {
-                    NetworkInterfaceType.Ethernet => 0,
-                    NetworkInterfaceType.Wireless80211 => 1,
-                    _ => 2
-                };
-
-                foreach (var gateway in adapter.GetIPProperties().GatewayAddresses)
-                {
-                    if (gateway.Address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork ||
-                        gateway.Address.Equals(IPAddress.Any))
-                    {
-                        continue;
-                    }
-
-                    candidates.Add((priority, gateway.Address.ToString()));
+                    continue;
                 }
+
+                var gateway = properties.GatewayAddresses
+                    .FirstOrDefault(item =>
+                        item.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
+                        !item.Address.Equals(IPAddress.Any));
+
+                if (gateway is null)
+                {
+                    continue;
+                }
+
+                if (IsTunnelOrVirtual(adapter.Description))
+                {
+                    // 기본 경로가 VPN이면 아래에서 빈 값을 돌려 공유기 핑을 생략한다.
+                    continue;
+                }
+
+                entries.Add((adapter, index, gateway.Address.ToString()));
             }
 
-            return candidates.OrderBy(candidate => candidate.Priority)
-                .Select(candidate => candidate.Address)
+            if (bestIndex > 0)
+            {
+                return SelectGateway(
+                    entries.Select(entry => new GatewayCandidate(entry.Index, entry.Address)).ToList(),
+                    bestIndex);
+            }
+
+            return entries
+                .OrderBy(entry => Priority(entry.Adapter.NetworkInterfaceType))
+                .Select(entry => entry.Address)
                 .FirstOrDefault() ?? string.Empty;
         }
         catch
@@ -304,6 +329,62 @@ public sealed class NetworkDropFinder
             return string.Empty;
         }
     }
+
+    /// <summary>기본 경로 어댑터의 게이트웨이를 고른다. 기본 경로가 목록에 없으면 빈 값을 돌려준다.</summary>
+    public static string SelectGateway(IReadOnlyList<GatewayCandidate> candidates, int bestIndex)
+    {
+        if (bestIndex > 0)
+        {
+            return candidates
+                .FirstOrDefault(candidate => candidate.InterfaceIndex == bestIndex)
+                ?.Address ?? string.Empty;
+        }
+
+        return candidates.FirstOrDefault()?.Address ?? string.Empty;
+    }
+
+    private static int TryGetBestInterfaceIndex()
+    {
+        try
+        {
+            var target = IPAddress.Parse("1.1.1.1");
+            var address = BitConverter.ToUInt32(target.GetAddressBytes(), 0);
+            return GetBestInterface(address, out var index) == 0 ? (int)index : 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private static bool IsTunnelOrVirtual(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return false;
+        }
+
+        return description.Contains("VPN", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("TAP-", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("WireGuard", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("OpenVPN", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("Tailscale", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("ZeroTier", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("Virtual", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("VMware", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("Loopback", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int Priority(NetworkInterfaceType type) => type switch
+    {
+        NetworkInterfaceType.Ethernet => 0,
+        NetworkInterfaceType.Wireless80211 => 1,
+        _ => 2
+    };
+
+    [DllImport("iphlpapi.dll")]
+    private static extern int GetBestInterface(uint destinationAddress, out uint bestInterfaceIndex);
 
     private static string TryWriteLog(
         DropVerdict verdict,
