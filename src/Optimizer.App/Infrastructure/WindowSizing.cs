@@ -46,6 +46,30 @@ public static class WindowSizing
                 {
                     window.Height = maxHeight;
                 }
+
+                // 축소 후에도 제목 표시줄·아래 버튼이 화면 안에 남도록 위치를 보정한다.
+                if (!double.IsNaN(window.Left) && !double.IsNaN(window.Top))
+                {
+                    if (window.Left < work.Left)
+                    {
+                        window.Left = work.Left;
+                    }
+
+                    if (window.Top < work.Top)
+                    {
+                        window.Top = work.Top;
+                    }
+
+                    if (window.Left + window.Width > work.Right)
+                    {
+                        window.Left = Math.Max(work.Left, work.Right - window.Width);
+                    }
+
+                    if (window.Top + window.Height > work.Bottom)
+                    {
+                        window.Top = Math.Max(work.Top, work.Bottom - window.Height);
+                    }
+                }
             }
         }
         catch
