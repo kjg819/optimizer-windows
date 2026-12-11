@@ -10,6 +10,26 @@ public sealed class TweakContext
     }
 
     public JournalStore Journal { get; }
+
+    /// <summary>
+    /// 원래 값을 기록하고 즉시 디스크에 저장한다. 저장에 실패하면 기록을 되돌리고 false를 반환한다.
+    /// 호출자는 false일 때 시스템 값을 바꾸지 않아야 한다.
+    /// </summary>
+    public bool TryRecord(JournalEntry entry)
+    {
+        Journal.Record(entry);
+
+        if (Journal.Save())
+        {
+            return true;
+        }
+
+        Journal.Remove(entry);
+        return false;
+    }
+
+    /// <summary>현재 기록 전체를 저장한다. 실패하면 false.</summary>
+    public bool TrySave() => Journal.Save();
 }
 
 /// <summary>

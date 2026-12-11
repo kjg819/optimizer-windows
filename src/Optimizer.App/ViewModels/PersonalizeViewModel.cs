@@ -10,7 +10,7 @@ namespace Optimizer.ViewModels;
 
 public sealed class PersonalizeViewModel : ObservableObject
 {
-    private readonly JournalStore _journal = new(AppPaths.Journal);
+    private readonly JournalStore _journal = JournalStore.Shared;
     private readonly TweakContext _context;
     private readonly IReadOnlyList<ITweak> _settings;
     private bool _isBusy;

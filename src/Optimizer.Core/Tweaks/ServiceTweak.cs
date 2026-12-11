@@ -127,7 +127,7 @@ public sealed class ServiceTweak : ITweak
                 return Task.FromResult(TweakResult.Skipped(Id, "이미 적용되어 있습니다."));
             }
 
-            context.Journal.Record(new JournalEntry
+            var entry = new JournalEntry
             {
                 TweakId = Id,
                 Adapter = "service",
@@ -136,10 +136,15 @@ public sealed class ServiceTweak : ITweak
                 ValueType = "INT",
                 OriginalValue = current?.ToString(CultureInfo.InvariantCulture),
                 AppliedValue = _desiredStart.ToString(CultureInfo.InvariantCulture)
-            });
+            };
+
+            if (!context.TryRecord(entry))
+            {
+                return Task.FromResult(TweakResult.Failed(Id,
+                    "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
+            }
 
             key.SetValue("Start", _desiredStart, RegistryValueKind.DWord);
-            context.Journal.Save();
 
             if (_desiredStart == 4)
             {

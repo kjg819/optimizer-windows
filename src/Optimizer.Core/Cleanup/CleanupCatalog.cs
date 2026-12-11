@@ -79,7 +79,10 @@ public static class CleanupCatalog
             definition.Pattern,
             definition.Recursive,
             definition.EffectNote,
-            category);
+            category,
+            definition.Id is "temp.user" or "temp.windows"
+                ? TimeSpan.FromHours(24)
+                : TimeSpan.Zero);
     }
 
     /// <summary>고정 경로 + 프로필 스캔을 함께 처리한다.</summary>

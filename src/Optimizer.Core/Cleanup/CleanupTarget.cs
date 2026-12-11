@@ -111,7 +111,8 @@ public sealed class CleanupTarget
         string pattern = "*",
         bool recursive = true,
         string? effectNote = null,
-        CleanupCategory? category = null)
+        CleanupCategory? category = null,
+        TimeSpan minimumAge = default)
     {
         Id = id;
         Name = name;
@@ -125,6 +126,7 @@ public sealed class CleanupTarget
         Pattern = pattern;
         Recursive = recursive;
         EffectNote = effectNote;
+        MinimumAge = minimumAge;
     }
 
     public string Id { get; }
@@ -138,6 +140,9 @@ public sealed class CleanupTarget
     public string Pattern { get; }
     public bool Recursive { get; }
     public string? EffectNote { get; }
+
+    /// <summary>이 시간보다 최근에 수정된 파일은 건드리지 않는다. (임시 파일 보호)</summary>
+    public TimeSpan MinimumAge { get; }
 
     /// <summary>실제로 존재하는 경로만 반환한다.</summary>
     public Func<IReadOnlyList<string>> PathResolver { get; }

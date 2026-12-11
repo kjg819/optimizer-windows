@@ -16,7 +16,7 @@ namespace Optimizer.ViewModels;
 public sealed class ChecksViewModel : ObservableObject
 {
     private readonly List<CheckItemViewModel> _items;
-    private readonly JournalStore _journal = new(AppPaths.Journal);
+    private readonly JournalStore _journal = JournalStore.Shared;
     private readonly Dictionary<string, CheckFixContext> _fixContexts = new(StringComparer.Ordinal);
     private bool _isBusy;
     private bool _hasRun;

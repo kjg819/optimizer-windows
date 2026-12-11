@@ -128,7 +128,7 @@ public static class SelfTestRunner
             .ToList();
 
         AppPaths.EnsureCreated();
-        var journal = new JournalStore(AppPaths.Journal);
+        var journal = JournalStore.Shared;
         journal.Reload();
         var countBefore = journal.Count;
         var context = new TweakContext(journal);

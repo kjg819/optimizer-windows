@@ -1,3 +1,5 @@
+using System.Reflection;
+using Optimizer.Core.Journal;
 using Optimizer.ViewModels;
 
 namespace Optimizer.App.Tests;
@@ -87,6 +89,24 @@ public sealed class OptimizeViewModelTests
                 Assert.True(risks.SequenceEqual(risks.OrderBy(risk => risk)),
                     $"{group.Key} 카테고리가 권장 → 주의 → 위험 순이 아닙니다.");
             }
+        });
+    }
+
+    [Fact]
+    public void ViewModels_UseSharedJournal()
+    {
+        StaRunner.Run(() =>
+        {
+            var optimize = new OptimizeViewModel();
+            var checks = new ChecksViewModel();
+
+            var field = typeof(OptimizeViewModel).GetField("_journal",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            var checksField = typeof(ChecksViewModel).GetField("_journal",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+            Assert.Same(JournalStore.Shared, field?.GetValue(optimize));
+            Assert.Same(JournalStore.Shared, checksField?.GetValue(checks));
         });
     }
 }

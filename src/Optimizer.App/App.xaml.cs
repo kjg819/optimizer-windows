@@ -70,15 +70,48 @@ public partial class App : Application
         if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun &&
             !isApplyTweakRun && !isNetworkDropRun)
         {
-            _mutex = new Mutex(true, MutexName, out var createdNew);
-            _ownsMutex = createdNew;
+            var relaunched = HasFlag(e.Args, Core.Infrastructure.Elevation.ElevatedArgument);
+            var deadline = relaunched ? DateTime.UtcNow.AddSeconds(4) : DateTime.UtcNow;
 
-            if (!createdNew)
+            while (true)
             {
-                MessageBox.Show("Optimizer가 이미 실행 중입니다.", "Optimizer",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
-                Shutdown();
-                return;
+                try
+                {
+                    _mutex = new Mutex(true, MutexName, out var createdNew);
+                    _ownsMutex = createdNew;
+
+                    if (createdNew)
+                    {
+                        break;
+                    }
+
+                    _mutex.Dispose();
+                    _mutex = null;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // 관리자 인스턴스가 만든 뮤텍스는 일반 권한에서 열 수 없다.
+                    _mutex = null;
+                }
+                catch (Exception ex)
+                {
+                    Core.Infrastructure.Log.Error("단일 인스턴스 잠금 실패", ex);
+                    MessageBox.Show("Optimizer를 시작하지 못했습니다. 잠시 후 다시 시도하세요.", "Optimizer",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    Shutdown();
+                    return;
+                }
+
+                if (!relaunched || DateTime.UtcNow >= deadline)
+                {
+                    MessageBox.Show("Optimizer가 이미 실행 중입니다.", "Optimizer",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    Shutdown();
+                    return;
+                }
+
+                // 관리자 권한으로 재실행한 경우, 이전 프로세스가 뮤텍스를 놓을 때까지 잠시 기다린다.
+                Thread.Sleep(150);
             }
         }
 
@@ -107,6 +140,18 @@ public partial class App : Application
             Core.Infrastructure.Log.Error("처리되지 않은 예외", args.ExceptionObject as Exception);
 
         base.OnStartup(e);
+
+        // 모든 대화상자가 작은 화면(노트북·높은 배율)에서 화면 밖으로 나가지 않게 한다.
+        EventManager.RegisterClassHandler(
+            typeof(Window),
+            FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((sender, _) =>
+            {
+                if (sender is Window window)
+                {
+                    Optimizer.Infrastructure.WindowSizing.Fit(window);
+                }
+            }));
 
         if (isSelfTest)
         {
@@ -327,7 +372,7 @@ public partial class App : Application
             return;
         }
 
-        var journal = new Core.Journal.JournalStore(Core.Infrastructure.AppPaths.Journal);
+        var journal = Core.Journal.JournalStore.Shared;
         var context = new Core.Tweaks.TweakContext(journal);
         var result = tweak.ApplyAsync(context).GetAwaiter().GetResult();
         journal.Save();

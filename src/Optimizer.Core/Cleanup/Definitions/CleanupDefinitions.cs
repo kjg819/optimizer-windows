@@ -237,7 +237,8 @@ public static class CleanupDefinitions
                 }
             }
 
-            // 실제 삭제 경로(resolver=paths)는 시스템/사용자 루트 전체를 가리킬 수 없다.
+            // 직접 파일을 지우는 resolver만 루트 전체 보호 규칙을 적용한다.
+            // webview2·steam처럼 경로가 '기준 루트'인 경우에는 caches 결합 검사로 막는다.
             if (target.Resolver == "paths")
             {
                 foreach (var path in target.Paths)
@@ -246,6 +247,23 @@ public static class CleanupDefinitions
                     if (protectedError is not null)
                     {
                         return $"{target.Id}: {protectedError}";
+                    }
+                }
+            }
+
+            foreach (var cache in target.Caches)
+            {
+                if (cache.Contains("..", StringComparison.Ordinal) || Path.IsPathRooted(cache))
+                {
+                    return $"{target.Id}: 캐시 이름에 '..' 또는 절대 경로를 사용할 수 없습니다.";
+                }
+
+                foreach (var profileRoot in target.ProfileRoots)
+                {
+                    var combined = Path.Combine(Environment.ExpandEnvironmentVariables(profileRoot.Path), cache);
+                    if (PathGuard.IsProtected(combined))
+                    {
+                        return $"{target.Id}: 보호된 폴더 아래의 캐시는 정리할 수 없습니다.";
                     }
                 }
             }

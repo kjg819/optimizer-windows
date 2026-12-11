@@ -106,7 +106,7 @@ public sealed class RegistryKeyTweak : ITweak
             var existed = existing is not null;
             existing?.Dispose();
 
-            context.Journal.Record(new JournalEntry
+            var entry = new JournalEntry
             {
                 TweakId = Id,
                 Adapter = "registry-key",
@@ -115,7 +115,13 @@ public sealed class RegistryKeyTweak : ITweak
                 ValueType = "REG_KEY",
                 OriginalValue = null,
                 AppliedValue = "created"
-            });
+            };
+
+            if (!context.TryRecord(entry))
+            {
+                return Task.FromResult(TweakResult.Failed(Id,
+                    "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
+            }
 
             using var key = baseKey.CreateSubKey(_keyPath, writable: true);
             if (key is null)
@@ -128,7 +134,6 @@ public sealed class RegistryKeyTweak : ITweak
                 key.SetValue(string.Empty, _defaultValue, RegistryValueKind.String);
             }
 
-            context.Journal.Save();
             return Task.FromResult(TweakResult.Success(Id, "적용했습니다. 탐색기를 다시 시작하면 반영됩니다."));
         }
         catch (Exception ex)

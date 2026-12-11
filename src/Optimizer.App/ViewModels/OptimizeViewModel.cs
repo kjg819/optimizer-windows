@@ -35,7 +35,7 @@ public sealed class OptimizeViewModel : ObservableObject
         }
     }
 
-    private readonly JournalStore _journal = new(AppPaths.Journal);
+    private readonly JournalStore _journal = JournalStore.Shared;
     private readonly TweakContext _context;
     private readonly IReadOnlyList<ITweak> _tweaks;
     private bool _isBusy;
@@ -81,13 +81,13 @@ public sealed class OptimizeViewModel : ObservableObject
         }
 
         RefreshCommand = new AsyncRelayCommand(() => RefreshStatesAsync(true));
-        ApplyAllCommand = new AsyncRelayCommand(() => ApplyPresetAsync(_ => true, "전체 적용"));
+        ApplyAllCommand = new AsyncRelayCommand(() => ApplyPresetAsync(_ => true, "전체 적용"), () => !IsBusy);
         ApplyRecommendedCommand = new AsyncRelayCommand(
-            () => ApplyPresetAsync(i => i.Risk == RiskLevel.Low, "권장 항목 적용"));
+            () => ApplyPresetAsync(i => i.Risk == RiskLevel.Low, "권장 항목 적용"), () => !IsBusy);
         ApplyStandardCommand = new AsyncRelayCommand(
             () => ApplyPresetAsync(i => i.Risk != RiskLevel.High && !StandardPresetExclusions.Contains(i.Tweak.Id),
-                "표준 항목 적용"));
-        RestoreAllCommand = new AsyncRelayCommand(RestoreAllAsync);
+                "표준 항목 적용"), () => !IsBusy);
+        RestoreAllCommand = new AsyncRelayCommand(RestoreAllAsync, () => !IsBusy);
         ToggleCommand = new AsyncRelayCommand<TweakItemViewModel>(ToggleAsync, item => item.CanToggle && !IsBusy);
         ResetDefaultsCommand = new AsyncRelayCommand(ResetDefaultsAsync, () => !IsBusy);
         ElevateCommand = new RelayCommand(RestartElevated);

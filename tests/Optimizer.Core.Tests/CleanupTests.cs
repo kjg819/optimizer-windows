@@ -291,6 +291,16 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void PathGuard_NormalizesSafeRootAndRejectsProtectedRoot()
+    {
+        Assert.True(PathGuard.TryNormalizeRoot(_root, out var normalized));
+        Assert.True(Directory.Exists(normalized));
+
+        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        Assert.False(PathGuard.TryNormalizeRoot(desktop, out _));
+    }
+
+    [Fact]
     public void MeasureRecycleBins_IncludesSystemDrive()
     {
         var usage = CleanupEngine.MeasureRecycleBins();

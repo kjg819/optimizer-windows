@@ -1,5 +1,6 @@
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Journal;
+using Optimizer.Core.Tweaks;
 
 namespace Optimizer.Core.Tests;
 
@@ -67,5 +68,117 @@ public sealed class JournalStoreTests
                 // 무시
             }
         }
+    }
+
+    [Fact]
+    public void Load_LockedFile_KeepsFileAndDoesNotBackup()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "optimizer-journal-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "journal.json");
+        File.WriteAllText(path, "[]");
+
+        try
+        {
+            using var lockStream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var store = new JournalStore(directory);
+
+            Assert.True(store.LoadFailed);
+            Assert.True(File.Exists(path));
+            Assert.False(File.Exists(path + ".corrupt"));
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch
+            {
+                // 무시
+            }
+        }
+    }
+
+    [Fact]
+    public void Reload_Failure_KeepsExistingEntries()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "optimizer-journal-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "journal.json");
+
+        try
+        {
+            var store = new JournalStore(directory);
+            var entry = new JournalEntry
+            {
+                TweakId = "test",
+                Adapter = "registry",
+                Target = "HKCU\\Test",
+                OriginalValue = "1"
+            };
+
+            store.Record(entry);
+            Assert.True(store.Save());
+
+            File.WriteAllText(path, "{ broken json");
+
+            store.Reload();
+
+            Assert.True(store.LoadFailed);
+            Assert.Single(store.Entries);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch
+            {
+                // 무시
+            }
+        }
+    }
+
+    [Fact]
+    public void TryRecord_WhenSaveFails_DoesNotKeepEntry()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "optimizer-journal-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(directory, "journal.json"));
+
+        try
+        {
+            var store = new JournalStore(directory);
+            var context = new TweakContext(store);
+
+            var recorded = context.TryRecord(new JournalEntry
+            {
+                TweakId = "test",
+                Adapter = "registry",
+                Target = "HKCU\\Test",
+                OriginalValue = "1"
+            });
+
+            Assert.False(recorded);
+            Assert.Empty(store.Entries);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch
+            {
+                // 무시
+            }
+        }
+    }
+
+    [Fact]
+    public void Shared_ReturnsSameInstance()
+    {
+        Assert.Same(JournalStore.Shared, JournalStore.Shared);
     }
 }

@@ -141,7 +141,7 @@ public sealed class RegistryTweak : ITweak
                 : null;
             var originalKind = existed ? key.GetValueKind(_valueName) : _kind;
 
-            context.Journal.Record(new JournalEntry
+            var entry = new JournalEntry
             {
                 TweakId = Id,
                 Adapter = "registry",
@@ -151,11 +151,15 @@ public sealed class RegistryTweak : ITweak
                 OriginalValue = RegistryValueCodec.Raw(original),
                 AppliedValue = RegistryValueCodec.Raw(_desired),
                 RebootRequired = RequiresReboot
-            });
+            };
+
+            if (!context.TryRecord(entry))
+            {
+                return Task.FromResult(TweakResult.Failed(Id,
+                    "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
+            }
 
             key.SetValue(_valueName, _desired, _kind);
-            context.Journal.Save();
-
             return Task.FromResult(TweakResult.Success(Id, "적용했습니다."));
         }
         catch (Exception ex)

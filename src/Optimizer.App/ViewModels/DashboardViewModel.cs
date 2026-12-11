@@ -17,7 +17,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private readonly SystemMonitor _monitor = new();
     private readonly NetworkSpeedMonitor _network = new();
     private readonly CrashAnalyzer _crashAnalyzer = new();
-    private readonly JournalStore _journal = new(AppPaths.Journal);
+    private readonly JournalStore _journal = JournalStore.Shared;
     private readonly int _totalTweaks = TweakCatalog.CreateAll().Count;
     private readonly DispatcherTimer _timer;
     private readonly List<double> _cpuHistory = new(HistoryLength);

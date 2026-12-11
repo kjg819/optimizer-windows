@@ -114,7 +114,16 @@ public sealed class TelemetryTaskTweak : ITweak
             entries.Add(entry);
         }
 
-        context.Journal.Save();
+        if (!context.TrySave())
+        {
+            foreach (var entry in entries)
+            {
+                context.Journal.Remove(entry);
+            }
+
+            return TweakResult.Failed(Id,
+                "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요.");
+        }
 
         var result = await RunScriptAsync(BuildChangeScript(targets, enable: false), 60000, ct);
         InvalidateCache();

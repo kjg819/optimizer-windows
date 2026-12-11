@@ -96,7 +96,7 @@ public sealed partial class PowerSettingTweak : ITweak
             return Task.FromResult(TweakResult.Skipped(Id, "이미 적용되어 있습니다."));
         }
 
-        context.Journal.Record(new JournalEntry
+        var entry = new JournalEntry
         {
             TweakId = Id,
             Adapter = "power-setting",
@@ -106,15 +106,19 @@ public sealed partial class PowerSettingTweak : ITweak
             OriginalValue = $"{ac.Value};{dc?.ToString() ?? string.Empty}",
             AppliedValue = _desired.ToString(CultureInfo.InvariantCulture),
             RebootRequired = RequiresReboot
-        });
+        };
+
+        if (!context.TryRecord(entry))
+        {
+            return Task.FromResult(TweakResult.Failed(Id,
+                "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
+        }
 
         var setAc = ProcessRunner.Run("powercfg.exe",
             $"/setacvalueindex {SchemeCurrent} {_subgroup} {_setting} {_desired}");
         var setDc = ProcessRunner.Run("powercfg.exe",
             $"/setdcvalueindex {SchemeCurrent} {_subgroup} {_setting} {_desired}");
         var activate = ProcessRunner.Run("powercfg.exe", $"/setactive {SchemeCurrent}");
-
-        context.Journal.Save();
 
         if (!setAc.IsSuccess || !setDc.IsSuccess || !activate.IsSuccess)
         {

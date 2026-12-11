@@ -70,7 +70,7 @@ public sealed partial class PowerSchemeTweak : ITweak
             return Task.FromResult(TweakResult.Skipped(Id, "이미 적용되어 있습니다."));
         }
 
-        context.Journal.Record(new JournalEntry
+        var entry = new JournalEntry
         {
             TweakId = Id,
             Adapter = "power",
@@ -79,10 +79,15 @@ public sealed partial class PowerSchemeTweak : ITweak
             ValueType = "GUID",
             OriginalValue = active?.ToString(),
             AppliedValue = _scheme.ToString()
-        });
+        };
+
+        if (!context.TryRecord(entry))
+        {
+            return Task.FromResult(TweakResult.Failed(Id,
+                "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
+        }
 
         var result = ProcessRunner.Run("powercfg.exe", $"/setactive {_scheme}");
-        context.Journal.Save();
 
         return Task.FromResult(result.IsSuccess
             ? TweakResult.Success(Id, $"전원 관리 옵션을 '{_schemeName}'(으)로 변경했습니다.")

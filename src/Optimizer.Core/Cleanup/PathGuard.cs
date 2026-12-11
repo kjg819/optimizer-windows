@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32;
 
 namespace Optimizer.Core.Cleanup;
@@ -5,6 +7,10 @@ namespace Optimizer.Core.Cleanup;
 /// <summary>삭제 경로 안전 검증. 화이트리스트 밖이거나 보호 폴더면 삭제하지 않는다.</summary>
 public static class PathGuard
 {
+    private const uint FileFlagBackupSemantics = 0x02000000;
+    private const uint OpenExisting = 3;
+    private const uint ShareAll = 0x00000007;
+
     private static readonly char Sep = Path.DirectorySeparatorChar;
 
     private const string UserShellFolders =
@@ -90,12 +96,48 @@ public static class PathGuard
         }
     }
 
+    /// <summary>
+    /// 삭제 루트를 실제 경로로 정규화한다. 정션·심볼릭 링크 루트와 보호 폴더는 거부한다.
+    /// </summary>
+    public static bool TryNormalizeRoot(string root, out string normalized)
+    {
+        normalized = string.Empty;
+
+        try
+        {
+            var full = Path.GetFullPath(root);
+            if (!Directory.Exists(full))
+            {
+                return false;
+            }
+
+            if (File.GetAttributes(full).HasFlag(FileAttributes.ReparsePoint))
+            {
+                return false;
+            }
+
+            var final = TryGetFinalPath(full) ?? full;
+
+            if (IsProtected(final))
+            {
+                return false;
+            }
+
+            normalized = final;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>사용자 문서·바탕화면 등 절대 삭제 대상이 되면 안 되는 폴더인지 확인한다.</summary>
     public static bool IsProtected(string path)
     {
         try
         {
-            var normalized = Path.GetFullPath(path);
+            var normalized = TryGetFinalPath(path) ?? Path.GetFullPath(path);
             foreach (var folder in ProtectedFolders)
             {
                 if (string.IsNullOrWhiteSpace(folder))
@@ -103,8 +145,11 @@ public static class PathGuard
                     continue;
                 }
 
-                var normalizedFolder = Path.GetFullPath(folder).TrimEnd(Sep) + Sep;
-                if (normalized.StartsWith(normalizedFolder, StringComparison.OrdinalIgnoreCase))
+                var finalFolder = TryGetFinalPath(folder) ?? Path.GetFullPath(folder);
+                var normalizedFolder = finalFolder.TrimEnd(Sep) + Sep;
+                if (normalized.StartsWith(normalizedFolder, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(normalized.TrimEnd(Sep), finalFolder.TrimEnd(Sep),
+                        StringComparison.OrdinalIgnoreCase))
                 {
                     return true;
                 }
@@ -141,4 +186,81 @@ public static class PathGuard
             return false;
         }
     }
+
+    private static string? TryGetFinalPath(string path)
+    {
+        var handle = CreateFile(
+            path,
+            0,
+            ShareAll,
+            IntPtr.Zero,
+            OpenExisting,
+            FileFlagBackupSemantics,
+            IntPtr.Zero);
+
+        if (handle == IntPtr.Zero || handle == new IntPtr(-1))
+        {
+            return null;
+        }
+
+        try
+        {
+            var buffer = new StringBuilder(512);
+            var length = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Capacity, 0);
+
+            if (length == 0)
+            {
+                return null;
+            }
+
+            if (length >= buffer.Capacity)
+            {
+                buffer = new StringBuilder((int)length + 1);
+                length = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Capacity, 0);
+                if (length == 0 || length >= buffer.Capacity)
+                {
+                    return null;
+                }
+            }
+
+            var result = buffer.ToString();
+
+            if (result.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+            {
+                return @"\\" + result[8..];
+            }
+
+            return result.StartsWith(@"\\?\", StringComparison.Ordinal)
+                ? result[4..]
+                : result;
+        }
+        catch
+        {
+            return null;
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateFile(
+        string fileName,
+        uint desiredAccess,
+        uint shareMode,
+        IntPtr securityAttributes,
+        uint creationDisposition,
+        uint flagsAndAttributes,
+        IntPtr templateFile);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandle(
+        IntPtr file,
+        StringBuilder path,
+        uint pathLength,
+        uint flags);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr handle);
 }

@@ -13,7 +13,7 @@ namespace Optimizer.ViewModels;
 /// <summary>시스템 복원 지점 생성·조회·삭제.</summary>
 public sealed class RestorePointViewModel : ObservableObject
 {
-    private readonly JournalStore _journal = new(AppPaths.Journal);
+    private readonly JournalStore _journal = JournalStore.Shared;
     private readonly TweakContext _context;
     private readonly IReadOnlyDictionary<string, ITweak> _tweaks;
     private readonly IReadOnlyDictionary<string, string> _checkTitles;

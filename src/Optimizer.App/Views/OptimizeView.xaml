@@ -206,10 +206,12 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                         <Button Content="권장만 적용" Style="{StaticResource GhostButton}" FontSize="{DynamicResource FontSize12}"
                                 Padding="12,6" Command="{Binding ApplyRecommendedCommand}"
+                                IsEnabled="{Binding CanInteract}"
                                 AutomationProperties.AutomationId="ApplyRecommendedButton"
                                 ToolTip="권장(낮음 위험) 항목만 적용합니다. 변경 내용을 먼저 확인합니다." />
                         <Button Content="표준 적용" Style="{StaticResource GhostButton}" FontSize="{DynamicResource FontSize12}"
                                 Padding="12,6" Margin="6,0,0,0" Command="{Binding ApplyStandardCommand}"
+                                IsEnabled="{Binding CanInteract}"
                                 AutomationProperties.AutomationId="ApplyStandardButton"
                                 ToolTip="권장+주의 항목을 적용합니다. 위험 항목과 근거가 약한 네트워크 항목 2종은 제외합니다." />
                         <Button Content="전체 적용" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"

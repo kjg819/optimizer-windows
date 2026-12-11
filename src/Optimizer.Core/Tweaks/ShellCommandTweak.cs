@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Win32;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Journal;
+using Optimizer.Core.Settings;
 
 namespace Optimizer.Core.Tweaks;
 
@@ -130,6 +131,11 @@ public sealed class ShellCommandTweak : ITweak
     {
         var created = 0;
 
+        if (string.Equals(Id, "set.context.takeownership", StringComparison.OrdinalIgnoreCase))
+        {
+            OwnershipScript.Ensure();
+        }
+
         try
         {
             using var baseKey = RegistryValueCodec.OpenBase(RegistryHive.CurrentUser);
@@ -142,7 +148,7 @@ public sealed class ShellCommandTweak : ITweak
                 {
                     var existed = existing is not null;
 
-                    context.Journal.Record(new JournalEntry
+                    var entry = new JournalEntry
                     {
                         TweakId = Id,
                         Adapter = "registry-key",
@@ -152,7 +158,13 @@ public sealed class ShellCommandTweak : ITweak
                         ValueType = existed ? SnapshotType : "REG_KEY",
                         OriginalValue = existed ? CaptureSnapshot(baseKey, verbPath) : null,
                         AppliedValue = "shell-verb"
-                    });
+                    };
+
+                    if (!context.TryRecord(entry))
+                    {
+                        return Task.FromResult(TweakResult.Failed(Id,
+                            "복원 기록을 저장하지 못해 적용하지 않았습니다. 디스크 공간과 권한을 확인하세요."));
+                    }
                 }
 
                 using var verbKey = baseKey.CreateSubKey(verbPath, writable: true);
@@ -170,8 +182,6 @@ public sealed class ShellCommandTweak : ITweak
                 commandKey?.SetValue(string.Empty, CommandFor(target), RegistryValueKind.String);
                 created++;
             }
-
-            context.Journal.Save();
 
             return Task.FromResult(created == 0
                 ? TweakResult.Failed(Id, "우클릭 메뉴를 등록하지 못했습니다.")

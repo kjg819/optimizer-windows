@@ -1,7 +1,39 @@
 using Microsoft.Win32;
+using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Tweaks;
 
 namespace Optimizer.Core.Settings;
+
+/// <summary>우클릭 '소유권 가져오기'가 사용하는 고정 스크립트. 경로를 인자로 받아 따옴표 문제를 피한다.</summary>
+public static class OwnershipScript
+{
+    public static string Path => System.IO.Path.Combine(AppPaths.Root, "take-ownership.ps1");
+
+    public static void Ensure()
+    {
+        AppPaths.EnsureCreated();
+
+        const string script =
+            "param([Parameter(Mandatory=$true)][string]$Path)\n" +
+            "$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())\n" +
+            "if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {\n" +
+            "  $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('\"' + $PSCommandPath + '\"'),('\"' + $Path + '\"'))\n" +
+            "  Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments\n" +
+            "  exit\n" +
+            "}\n" +
+            "takeown.exe /f $Path /r /d y | Out-Null\n" +
+            "icacls.exe $Path /grant '*S-1-5-32-544:F' /t | Out-Null\n";
+
+        try
+        {
+            System.IO.File.WriteAllText(Path, script, new System.Text.UTF8Encoding(false));
+        }
+        catch
+        {
+            // 스크립트를 쓰지 못하면 항목 적용이 실패한다.
+        }
+    }
+}
 
 /// <summary>Windows 설정 화면에서 개별적으로 켜고 끄는 항목.</summary>
 public static class SettingsCatalog
@@ -124,8 +156,7 @@ public static class SettingsCatalog
                 new KeyValuePair<string, string>("Icon", @"%SystemRoot%\System32\imageres.dll,-78"),
                 new KeyValuePair<string, string>("NoWorkingDirectory", string.Empty)
             },
-            "powershell.exe -NoProfile -WindowStyle Hidden -Command \"Start-Process cmd.exe -Verb RunAs " +
-            "-ArgumentList '/c takeown /f \"{0}\" /r /d y && icacls \"{0}\" /grant *S-1-5-32-544:F /t'\"",
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%LOCALAPPDATA%\\Optimizer\\take-ownership.ps1\" \"{0}\"",
             effectNote: "실행할 때마다 UAC 승인 창이 뜹니다"),
 
         new ShellCommandTweak("set.context.terminal", "우클릭에 '터미널에서 열기' 추가",

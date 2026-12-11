@@ -92,6 +92,41 @@ public sealed class CleanupDefinitionsTests
     }
 
     [Fact]
+    public void CacheTraversal_IsRejected()
+    {
+        var file = Path.Combine(Path.GetTempPath(), "optimizer-definitions-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(file, """
+        {
+          "version": "test",
+          "targets": [
+            {
+              "id": "x.bad",
+              "name": "Bad",
+              "description": "d",
+              "kind": "directory",
+              "risk": "low",
+              "resolver": "paths",
+              "profileRoots": [ { "path": "%LOCALAPPDATA%\\Vendor", "rootIsProfile": false } ],
+              "caches": [ "..\\..\\Windows" ]
+            }
+          ]
+        }
+        """);
+
+        try
+        {
+            var defs = CleanupDefinitions.Load(file);
+
+            Assert.Equal("기본", defs.Source);
+            Assert.NotNull(defs.Warning);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void ResetOverride_MovesUserFileToBak()
     {
         var directory = Path.Combine(Path.GetTempPath(), "optimizer-definitions-" + Guid.NewGuid().ToString("N"));

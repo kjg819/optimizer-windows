@@ -76,6 +76,24 @@ public sealed class CleanupEngine
         ReturnSpecialDirectories = false
     };
 
+    private static bool IsTooRecent(string file, TimeSpan minimumAge)
+    {
+        if (minimumAge <= TimeSpan.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            return DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < minimumAge;
+        }
+        catch
+        {
+            // 나이를 확인할 수 없으면 건드리지 않는다.
+            return true;
+        }
+    }
+
     public Task<CleanupScanResult> ScanAsync(CleanupTarget target, CancellationToken ct = default) =>
         Task.Run(() => Scan(target, ct), ct);
 
@@ -116,14 +134,26 @@ public sealed class CleanupEngine
         {
             ct.ThrowIfCancellationRequested();
 
+            if (!PathGuard.TryNormalizeRoot(root, out var safeRoot))
+            {
+                Log.Warn($"안전하지 않은 정리 루트를 건너뜁니다({target.Id}): {root}");
+                errors++;
+                continue;
+            }
+
             try
             {
-                foreach (var file in Directory.EnumerateFiles(root, target.Pattern, Options(target.Recursive)))
+                foreach (var file in Directory.EnumerateFiles(safeRoot, target.Pattern, Options(target.Recursive)))
                 {
                     ct.ThrowIfCancellationRequested();
 
                     try
                     {
+                        if (IsTooRecent(file, target.MinimumAge))
+                        {
+                            continue;
+                        }
+
                         var length = new FileInfo(file).Length;
                         entries.Add(new CleanupFileEntry(file, length));
                         totalBytes += length;
@@ -181,15 +211,27 @@ public sealed class CleanupEngine
         {
             ct.ThrowIfCancellationRequested();
 
+            if (!PathGuard.TryNormalizeRoot(root, out var safeRoot))
+            {
+                Log.Warn($"안전하지 않은 정리 루트를 건너뜁니다({target.Id}): {root}");
+                errorCount++;
+                continue;
+            }
+
             try
             {
                 var options = Options(target.Recursive);
-                foreach (var file in Directory.EnumerateFiles(root, target.Pattern, options))
+                foreach (var file in Directory.EnumerateFiles(safeRoot, target.Pattern, options))
                 {
                     ct.ThrowIfCancellationRequested();
 
                     try
                     {
+                        if (IsTooRecent(file, target.MinimumAge))
+                        {
+                            continue;
+                        }
+
                         var info = new FileInfo(file);
                         totalBytes += info.Length;
                         fileCount++;
@@ -252,10 +294,18 @@ public sealed class CleanupEngine
         {
             ct.ThrowIfCancellationRequested();
 
+            if (!PathGuard.TryNormalizeRoot(root, out var safeRoot))
+            {
+                Log.Warn($"안전하지 않은 정리 루트를 건너뜁니다({target.Id}): {root}");
+                errors.Add($"{root}: 보호된 경로이거나 정션·심볼릭 링크입니다.");
+                AddFailure(root, CleanupFailureReason.Protected);
+                continue;
+            }
+
             IReadOnlyList<string> files;
             try
             {
-                files = Directory.EnumerateFiles(root, target.Pattern, Options(target.Recursive)).ToList();
+                files = Directory.EnumerateFiles(safeRoot, target.Pattern, Options(target.Recursive)).ToList();
             }
             catch (Exception ex)
             {
@@ -269,6 +319,11 @@ public sealed class CleanupEngine
             {
                 ct.ThrowIfCancellationRequested();
 
+                if (IsTooRecent(file, target.MinimumAge))
+                {
+                    continue;
+                }
+
                 long length = 0;
                 try
                 {
@@ -279,7 +334,7 @@ public sealed class CleanupEngine
                     // 길이를 못 읽어도 삭제는 시도한다.
                 }
 
-                if (!PathGuard.IsSafeToDelete(root, file))
+                if (!PathGuard.IsSafeToDelete(safeRoot, file))
                 {
                     skippedFiles++;
                     skippedBytes += length;
