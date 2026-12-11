@@ -81,9 +81,9 @@
 
 ## 파일
 
-- 릴리스 자산: `Optimizer-v1.4.0.exe` (단일 실행 파일, 72,867,000 bytes / 69.5 MB)
-- SHA256: `8E641054D9DA9EE9FD6119CBC1F3EED7FAFA0F743C07DF918587227228ED8F85`
-- 빌드 기준 커밋: `c9f42eb`
+- 릴리스 자산: `Optimizer-v1.4.0.exe` (단일 실행 파일, 72,867,245 bytes / 69.5 MB)
+- SHA256: `9CD39BD3D035CA26DB8F9FA4F3725F7F319E9D5535C53D9A46021E8454BCAF02`
+- 빌드 기준 커밋: `6710795`
 
 ## 업데이트 방법
 
