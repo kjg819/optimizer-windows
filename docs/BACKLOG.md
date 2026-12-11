@@ -412,7 +412,7 @@
 - 시작프로그램 **의심 경로 표시** (임시·다운로드·드라이브 루트)
 - 모니터 주사율 검사를 **EnumDisplaySettings 실제 지원 모드** 기준으로 보강
 - 테스트 **355개**
-- 준비 자산: `artifacts/Optimizer-v1.9.0.exe` (빌드 후 갱신)
+- 준비 자산: `artifacts/Optimizer-v1.9.0.exe` (72,936,426 bytes), SHA256 `FFDFEB83…`, 빌드 커밋 `92e6d2a`
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.9.0.md`](RELEASE-NOTES-v1.9.0.md)
 
 ## v1.8.0 — App 계층 테스트 + 선택한 항목만 보기 (릴리스 완료)
