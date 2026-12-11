@@ -37,8 +37,10 @@
 - 검색 렌더링: `chrome` → 1개 표시, 없는 단어 → 안내 문구 (`artifacts/v15-search-chrome2.png`, `v15-search-none.png`)
 - `F1` 도움말: `artifacts/v15-shortcuts.png`
 - VM `--self-test` **9 / 9 PASS**
+- VM 검색·도움말 렌더링 확인: [`docs/VM-RESULTS-v1.5.0.md`](VM-RESULTS-v1.5.0.md)
 
 ## 파일
 
-- 릴리스 자산: `Optimizer-v1.5.0.exe`
-- SHA256·크기는 릴리스 노트 하단 값 참고
+- 릴리스 자산: `Optimizer-v1.5.0.exe` (단일 실행 파일, 72,869,019 bytes / 69.5 MB)
+- SHA256: `BD0C752DDD85BB3FD35416A070D2E4D3B9D03336701616CA1D0CCA1DF9567DF4`
+- 빌드 기준 커밋: `5fcd281`

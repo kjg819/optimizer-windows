@@ -403,6 +403,7 @@
 - 검색 결과가 없을 때 안내 문구 표시
 - 테스트 202개, VM 자가 점검 9/9
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.5.0.md`](RELEASE-NOTES-v1.5.0.md)
+- VM 결과: [`docs/VM-RESULTS-v1.5.0.md`](VM-RESULTS-v1.5.0.md)
 
 ### 다음 (v1.6.0 후보)
 
