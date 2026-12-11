@@ -406,7 +406,7 @@
   - 개별 확인 후 종료, **일괄 종료 없음**, 저널 기록 없음
 - 프로세스 일괄 종료·서비스 중지·RAM 정리는 넣지 않음 (근거·위험)
 - 테스트 **289개**
-- 준비 자산: `artifacts/Optimizer-v1.9.0.exe` (빌드 후 갱신)
+- 준비 자산: `artifacts/Optimizer-v1.9.0.exe` (72,913,052 bytes), SHA256 `4F00C590…`, 빌드 커밋 `119232b`
 - 릴리스 노트: [`docs/RELEASE-NOTES-v1.9.0.md`](RELEASE-NOTES-v1.9.0.md)
 
 ## v1.8.0 — App 계층 테스트 + 선택한 항목만 보기 (릴리스 완료)

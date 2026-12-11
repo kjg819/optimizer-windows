@@ -90,6 +90,12 @@ public sealed class BackgroundProcessService
         {
             try
             {
+                // 자기 자신은 목록에서 뺀다. (이름이 바뀐 사본도 포함)
+                if (process.Id == Environment.ProcessId)
+                {
+                    continue;
+                }
+
                 string? path = null;
                 try
                 {
