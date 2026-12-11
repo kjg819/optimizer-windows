@@ -20,8 +20,10 @@
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Button Content="새로고침" Style="{StaticResource GhostButton}" Padding="14,8"
+                        AutomationProperties.AutomationId="PersonalizeRefreshButton"
                         Command="{Binding RefreshCommand}" IsEnabled="{Binding CanInteract}" />
                 <Button Content="기본값으로 초기화" Style="{StaticResource GhostButton}" Padding="14,8" Margin="8,0,0,0"
+                        AutomationProperties.AutomationId="PersonalizeResetAllButton"
                         Command="{Binding ResetAllCommand}" IsEnabled="{Binding CanInteract}" />
             </StackPanel>
         </Grid>
@@ -116,6 +118,7 @@
 
                             <Button Grid.Column="3" Content="{Binding ActionText}" Padding="14,6" FontSize="{DynamicResource FontSize12}"
                                     MinWidth="76" VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="PersonalizeToggleButton"
                                     Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     CommandParameter="{Binding}">
                                 <Button.Style>

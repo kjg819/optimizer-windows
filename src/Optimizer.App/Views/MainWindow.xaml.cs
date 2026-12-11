@@ -385,26 +385,50 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        // 파일 정리 중에는 부분 삭제를 막기 위해 한 번 확인한다.
-        if (_viewModel.CurrentView is FrameworkElement element &&
-            element.DataContext is CleanupViewModel cleanup &&
-            cleanup.IsBusy)
-        {
-            var result = MessageBox.Show(
-                "정리 작업이 진행 중입니다. 지금 닫으면 일부 파일만 삭제됩니다.\n\n그래도 닫을까요?",
-                "정리 중",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning,
-                MessageBoxResult.No);
+        // 닫기 전에 확인이 필요한 상태. 창이 닫히는 중에 대화상자를 띄우지 않도록
+        // 먼저 취소해 두고, 사용자가 동의하면 다시 닫는다.
+        e.Cancel = true;
 
-            if (result != MessageBoxResult.Yes)
+        if (_viewModel.CurrentView is FrameworkElement element)
+        {
+            // 파일 정리 중에는 부분 삭제를 막기 위해 한 번 확인한다.
+            if (element.DataContext is CleanupViewModel { IsBusy: true })
             {
-                e.Cancel = true;
-                return;
+                if (!ConfirmClose(
+                        "정리 작업이 진행 중입니다. 지금 닫으면 일부 파일만 삭제됩니다.",
+                        "정리 중",
+                        "그래도 닫기"))
+                {
+                    return;
+                }
+            }
+
+            // 검사 중에 닫으면 결과가 조용히 사라진다.
+            if (element.DataContext is ChecksViewModel { IsBusy: true })
+            {
+                if (!ConfirmClose(
+                        "검사가 진행 중입니다. 지금 닫으면 결과가 저장되지 않습니다.",
+                        "검사 중",
+                        "그래도 닫기"))
+                {
+                    return;
+                }
             }
         }
 
+        e.Cancel = false;
         SaveSettings();
+    }
+
+    /// <summary>앱 스타일 확인 창. 기본 버튼은 '아니요'.</summary>
+    private bool ConfirmClose(string message, string title, string yesText)
+    {
+        var dialog = new ConfirmDialog(title, message, null, danger: true, yesText, "아니요")
+        {
+            Owner = this
+        };
+
+        return dialog.ShowDialog() == true;
     }
 
     private void SaveSettings()
