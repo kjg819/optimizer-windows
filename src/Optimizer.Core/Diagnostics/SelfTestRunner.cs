@@ -10,13 +10,18 @@ public sealed class SelfTestStep
 {
     public string Id { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
+    /// <summary>자가 점검 단계가 이미 적용된 상태를 건너뛰었는지.</summary>
+    public bool AlreadyApplied { get; init; }
+
     public bool Applied { get; init; }
     public bool VerifyApplied { get; init; }
     public bool Restored { get; init; }
     public bool VerifyRestored { get; init; }
     public string? Error { get; init; }
 
-    public bool Passed => Applied && VerifyApplied && Restored && VerifyRestored && Error is null;
+    public bool Passed => AlreadyApplied
+        ? Error is null
+        : Applied && VerifyApplied && Restored && VerifyRestored && Error is null;
 }
 
 /// <summary>자가 점검 전체 결과.</summary>
@@ -51,6 +56,11 @@ public sealed class SelfTestReport
             index++;
             var mark = step.Passed ? "PASS" : "FAIL";
             lines.Add($"[{index}/{Steps.Count}] {mark,-4} {step.Id,-24} {step.Title}");
+
+            if (step.AlreadyApplied)
+            {
+                lines.Add("        이미 적용됨 (건너뜀)");
+            }
 
             if (!step.Passed)
             {
@@ -128,6 +138,20 @@ public static class SelfTestRunner
         foreach (var tweak in tweaks)
         {
             ct.ThrowIfCancellationRequested();
+
+            // 이미 앱으로 적용해 둔 항목은 저널에 원래 값이 있다.
+            // 이 상태에서 되돌리면 사용자가 적용해 둔 설정이 풀리므로 건너뛴다.
+            if (journal.FindAll(tweak.Id).Any())
+            {
+                steps.Add(new SelfTestStep
+                {
+                    Id = tweak.Id,
+                    Title = tweak.Title,
+                    AlreadyApplied = true
+                });
+
+                continue;
+            }
 
             string? error = null;
             var appliedOk = false;

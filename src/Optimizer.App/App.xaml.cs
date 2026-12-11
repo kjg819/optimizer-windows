@@ -25,6 +25,7 @@ public partial class App : Application
     private const string RepairSwitch = "--run-repair=";
     private const string ShareSwitch = "--share-diagnostics";
     private const string DuplicateSwitch = "--run-duplicates=";
+    private const string ApplyTweakSwitch = "--apply-tweak=";
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
@@ -50,9 +51,12 @@ public partial class App : Application
         var isShareRun = HasFlag(e.Args, ShareSwitch);
         var duplicateRoot = GetArgument(e.Args, DuplicateSwitch);
         var isDuplicateRun = !string.IsNullOrWhiteSpace(duplicateRoot);
+        var applyTweakId = GetArgument(e.Args, ApplyTweakSwitch);
+        var isApplyTweakRun = !string.IsNullOrWhiteSpace(applyTweakId);
 
         // 자동화 실행에서는 오류 창을 띄우지 않는다. (창이 남아 프로세스가 멈춘 것처럼 보임)
-        _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun || isShareRun || isDuplicateRun;
+        _isAutomation = isPreview || isSelfTest || isToolRun || isRepairRun ||
+                        isShareRun || isDuplicateRun || isApplyTweakRun;
 
         // 검증용: 비관리자 화면을 렌더링한다. 실제 권한은 낮아지지 않는다.
         if (HasFlag(e.Args, "--assume-standard-user"))
@@ -60,7 +64,7 @@ public partial class App : Application
             Core.Infrastructure.AdminGuard.UseStandardUserPreview = true;
         }
 
-        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun)
+        if (!isPreview && !isSelfTest && !isToolRun && !isRepairRun && !isShareRun && !isDuplicateRun && !isApplyTweakRun)
         {
             _mutex = new Mutex(true, MutexName, out var createdNew);
             _ownsMutex = createdNew;
@@ -127,6 +131,12 @@ public partial class App : Application
         if (isDuplicateRun)
         {
             RunDuplicateScan(duplicateRoot!);
+            return;
+        }
+
+        if (isApplyTweakRun)
+        {
+            RunApplyTweak(applyTweakId!);
             return;
         }
 
@@ -268,6 +278,28 @@ public partial class App : Application
         WriteToConsole($"리포트: {reportPath}");
 
         Shutdown(result?.Success == true ? 0 : 1);
+    }
+
+    /// <summary>검증용: 지정한 트윅 하나를 적용한다. (저널 기록 포함)</summary>
+    private void RunApplyTweak(string id)
+    {
+        var tweak = Core.Tweaks.TweakCatalog.CreateAll()
+            .FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
+
+        if (tweak is null)
+        {
+            WriteToConsole($"알 수 없는 트윅입니다: {id}");
+            Shutdown(1);
+            return;
+        }
+
+        var journal = new Core.Journal.JournalStore(Core.Infrastructure.AppPaths.Journal);
+        var context = new Core.Tweaks.TweakContext(journal);
+        var result = tweak.ApplyAsync(context).GetAwaiter().GetResult();
+        journal.Save();
+
+        WriteToConsole($"{tweak.Id}: {(result.IsSuccess ? "적용 완료" : "실패")} · {result.Message}");
+        Shutdown(result.IsSuccess ? 0 : 1);
     }
 
     /// <summary>검증용: 중복 파일 스캔을 화면 없이 실행하고 결과를 파일로 남긴다.</summary>

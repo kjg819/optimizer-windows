@@ -58,3 +58,21 @@ jobs:
           if (-not (Test-Path $exe)) { throw "publish output missing" }
           $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)
           Write-Host "Optimizer.exe: $size MB"
+
+      # 런타임 의존(경량) 배포도 깨지지 않는지 확인한다.
+      - name: Publish lite (smoke)
+        run: >
+          dotnet publish src/Optimizer.App/Optimizer.App.csproj
+          -c Release -r win-x64 --self-contained false
+          -p:PublishSingleFile=true
+          -p:DebugType=None -p:DebugSymbols=false
+          -o artifacts/ci-publish-lite
+
+      - name: Verify lite executable
+        shell: pwsh
+        run: |
+          $exe = "artifacts/ci-publish-lite/Optimizer.exe"
+          if (-not (Test-Path $exe)) { throw "lite publish output missing" }
+          $size = [math]::Round((Get-Item $exe).Length / 1MB, 2)
+          if ($size -gt 10) { throw "lite publish is unexpectedly large: $size MB" }
+          Write-Host "Optimizer lite: $size MB"

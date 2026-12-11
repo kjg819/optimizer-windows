@@ -82,6 +82,34 @@ public sealed class SelfTestTests
     }
 
     [Fact]
+    public void ToText_AlreadyApplied_IsSkippedAndPasses()
+    {
+        var report = new SelfTestReport
+        {
+            StartedAt = DateTime.Now,
+            Duration = TimeSpan.FromMilliseconds(10),
+            JournalCountBefore = 2,
+            JournalCountAfter = 2,
+            Steps = new[]
+            {
+                new SelfTestStep
+                {
+                    Id = "reg.test",
+                    Title = "이미 적용한 항목",
+                    AlreadyApplied = true
+                }
+            }
+        };
+
+        var text = report.ToText();
+
+        Assert.True(report.Success);
+        Assert.Contains("PASS", text);
+        Assert.Contains("이미 적용됨 (건너뜀)", text);
+        Assert.Contains("판정: PASS", text);
+    }
+
+    [Fact]
     public void DefaultIds_AreUserScopeAndRebootFree()
     {
         var byId = TweakCatalog.CreateAll().ToDictionary(t => t.Id);
