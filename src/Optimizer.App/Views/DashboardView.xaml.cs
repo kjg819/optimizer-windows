@@ -10,6 +10,10 @@ public partial class DashboardView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
+
+        // 페이지를 벗어나면 1초 갱신을 멈춘다. (백그라운드 CPU·메모리 사용 최소화)
+        Loaded += (_, _) => viewModel.StartLiveUpdates();
+        Unloaded += (_, _) => viewModel.StopLiveUpdates();
     }
 
     private void OnShowCrashEventsClick(object sender, RoutedEventArgs e)

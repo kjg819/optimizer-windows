@@ -70,6 +70,21 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
         _timer.Start();
     }
 
+    /// <summary>대시보드가 화면에 보일 때만 1초 갱신을 켠다.</summary>
+    public void StartLiveUpdates()
+    {
+        if (_timer.IsEnabled)
+        {
+            return;
+        }
+
+        Refresh();
+        _timer.Start();
+    }
+
+    /// <summary>다른 페이지로 이동하면 갱신을 멈춘다. (숨은 화면을 계속 새로 고치지 않음)</summary>
+    public void StopLiveUpdates() => _timer.Stop();
+
     private void SeedHistory()
     {
         // 시작 직후 차트가 비어 보이지 않도록 현재 값으로 채운다.
