@@ -6,6 +6,7 @@ using Optimizer.Core.Checks;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Journal;
 using Optimizer.Infrastructure;
+using Optimizer.Views;
 
 namespace Optimizer.ViewModels;
 
@@ -432,6 +433,11 @@ public sealed class ChecksViewModel : ObservableObject
             return;
         }
 
+        if (!ConfirmFix(item))
+        {
+            return;
+        }
+
         var fix = item.Check.Fix;
         item.SetFixing(true);
         item.SetFixNotice(null, false);
@@ -458,6 +464,25 @@ public sealed class ChecksViewModel : ObservableObject
         {
             item.SetFixing(false);
         }
+    }
+
+    /// <summary>검사 카드의 고치기 실행 전에 변경 내용을 확인한다. 기본 버튼은 '취소'.</summary>
+    private static bool ConfirmFix(CheckItemViewModel item)
+    {
+        var prompt = CheckFixPrompt.For(item.Check, item.StatusText, item.Evidence, item.Advice);
+
+        var dialog = new ConfirmDialog(
+            prompt.Title,
+            prompt.Message,
+            prompt.Detail,
+            prompt.Danger,
+            prompt.YesText,
+            prompt.NoText)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        return dialog.ShowDialog() == true;
     }
 
     private async Task RevertFixAsync(CheckItemViewModel item)

@@ -79,6 +79,39 @@ public sealed class CheckFixTests
     }
 
     [Fact]
+    public void Prompt_IncludesFixDetailsAndCurrentState()
+    {
+        var check = SystemCheckCatalog.CreateAll().First(c => c.Id == "storage.trim");
+        var prompt = CheckFixPrompt.For(check, "권장", "TRIM 꺼짐", "TRIM을 켜세요.");
+
+        Assert.Contains(check.Fix!.Label, prompt.Detail);
+        Assert.Contains("TRIM 꺼짐", prompt.Detail);
+        Assert.Contains("TRIM을 켜세요.", prompt.Detail);
+        Assert.Contains("되돌리기", prompt.Detail);
+        Assert.False(prompt.Danger);
+        Assert.Equal("고치기", prompt.YesText);
+        Assert.Equal("취소", prompt.NoText);
+    }
+
+    [Fact]
+    public void Prompt_IsDangerous_WhenFixCannotBeReverted()
+    {
+        var check = new SystemCheck(
+            "test.irreversible",
+            "테스트",
+            CheckCategory.Os,
+            "설명",
+            _ => Task.FromResult(CheckResult.Pass("ok")),
+            new CheckFix("실행", "되돌릴 수 없는 동작", (_, _) => Task.FromResult(CheckFixResult.Ok("ok"))));
+
+        var prompt = CheckFixPrompt.For(check, "문제", null, null);
+
+        Assert.True(prompt.Danger);
+        Assert.Contains("되돌릴 수 없습니다", prompt.Detail);
+        Assert.DoesNotContain("현재 상태", prompt.Detail);
+    }
+
+    [Fact]
     public void Context_RecordsFirstValueOnly_AndForgets()
     {
         var directory = Path.Combine(Path.GetTempPath(), "optimizer-checkfix-" + Guid.NewGuid().ToString("N"));
