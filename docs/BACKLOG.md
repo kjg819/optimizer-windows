@@ -395,7 +395,13 @@
 
 ---
 
-## v1.6.0 — 시스템 파일 복구 + 네트워크 공유 진단 (진행 중)
+## v1.6.0 — 시스템 파일 복구 + 네트워크 공유 진단 (릴리스 완료)
+
+- 태그: `v1.6.0`
+- 릴리스: https://github.com/kjg819/optimizer-windows/releases/tag/v1.6.0
+- 자산: `Optimizer-v1.6.0.exe` (72,889,885 bytes)
+  - SHA256 `E3652CD0BC2D3FC9CAB39021281153C1738D87E5E5D01037DEAC8876A87CFAFC`
+  - 빌드 커밋 `b4a73c4`, 태그 커밋 `2eb23c0`
 
 - 시스템 검사 화면에 **시스템 파일 복구** 카드 추가
   - `DISM /Online /Cleanup-Image /RestoreHealth`, `SFC /scannow`
