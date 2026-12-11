@@ -21,7 +21,7 @@ public sealed class ChecksViewModel : ObservableObject
     private int _completed;
     private string _filter = "All";
     private string _searchText = string.Empty;
-    private string _statusMessage = "‘검사 시작’을 눌러 시스템 상태를 점검하세요. 고칠 수 있는 항목은 카드의 버튼으로 바로 실행합니다.";
+    private string _statusMessage = "‘검사 시작’을 눌러 시스템 상태를 점검하세요. 고칠 수 있는 항목은 카드에서 확인 후 고칠 수 있습니다.";
     private CancellationTokenSource? _scanCts;
 
     public ChecksViewModel()
@@ -319,7 +319,7 @@ public sealed class ChecksViewModel : ObservableObject
 
                 if (item.IsFixAvailable)
                 {
-                    sb.AppendLine($"    고치기: {item.FixLabel} (앱에서 바로 실행 가능)");
+                    sb.AppendLine($"    고치기: {item.FixLabel} (앱에서 확인 후 실행 가능)");
                 }
             }
 

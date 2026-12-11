@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Optimizer.Core.Checks;
 using Optimizer.Core.Cleanup;
 using Optimizer.Core.Diagnostics;
 using Optimizer.Core.Tweaks;
@@ -433,10 +434,30 @@ public partial class App : Application
         {
             dialog = new ConfirmDialog(
                 "정리 확인",
-                "18개 항목, 약 1.1 GB를 삭제합니다.\n\n삭제한 파일은 복구할 수 없습니다. 계속할까요?",
+                "18개 항목, 약 1.1 GB를 삭제합니다.\n\n" +
+                "삭제한 파일은 복구할 수 없습니다. 계속할까요?" + Environment.NewLine + Environment.NewLine +
+                "휴지통 비우기가 포함되어 있습니다 (약 320 MB · 파일 45개)." + Environment.NewLine +
+                "휴지통에 있던 파일은 영구 삭제되며, Windows의 '삭제 취소'로도 되돌릴 수 없습니다.",
                 "분류: 임시 파일 4 · 캐시 13 · 휴지통 1\n미확인 3개 항목은 제외됩니다.",
                 danger: true,
-                yesText: "삭제");
+                yesText: "휴지통 포함 삭제");
+        }
+        else if (string.Equals(kind, "check-fix", StringComparison.OrdinalIgnoreCase))
+        {
+            var check = SystemCheckCatalog.CreateAll().First(c => c.Id == "storage.trim");
+            var prompt = CheckFixPrompt.For(
+                check,
+                "권장",
+                "TRIM 꺼짐 (NTFS DisableDeleteNotify = 1)",
+                "SSD의 삭제 공간 정리(TRIM)를 켜세요.");
+
+            dialog = new ConfirmDialog(
+                prompt.Title,
+                prompt.Message,
+                prompt.Detail,
+                prompt.Danger,
+                prompt.YesText,
+                prompt.NoText);
         }
         else
         {

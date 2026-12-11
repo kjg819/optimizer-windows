@@ -15,7 +15,7 @@
 
             <StackPanel Grid.Column="0" Margin="0,0,16,0">
                 <TextBlock Text="시스템 검사" Style="{StaticResource H1}" />
-                <TextBlock Text="상태를 점검하고, 고칠 수 있는 항목은 카드의 버튼으로 바로 실행합니다."
+                <TextBlock Text="상태를 점검하고, 고칠 수 있는 항목은 확인 후 카드에서 바로 고칠 수 있습니다."
                            Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
