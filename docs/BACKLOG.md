@@ -394,15 +394,16 @@
 
 ---
 
-## v1.3.0 — 릴리스 준비 (완료 · 게시 대기)
+## v1.3.0 — 릴리스 (2026-12-11)
 
-- 버전 `1.3.0` 범프, 릴리스 노트 [`docs/RELEASE-NOTES-v1.3.0.md`](RELEASE-NOTES-v1.3.0.md)
-- 단위 테스트 **141개**, VM 자가 점검 **9/9 PASS**, VM 결과 [`docs/VM-RESULTS-v1.3.0.md`](VM-RESULTS-v1.3.0.md)
-- 준비 자산: `artifacts/Optimizer-v1.3.0.exe` (72,853,744 bytes)
+- 태그: `v1.3.0`
+- 릴리스: https://github.com/kjg819/optimizer-windows/releases/tag/v1.3.0
+- 자산: `Optimizer-v1.3.0.exe` (72,853,744 bytes)
   - SHA256 `6A39FE49D15C1E4635C23A4D58ACBD20812ABE6AF7367A9C948B42B49BB8058D`
   - 빌드 커밋 `bb0932e`
-- GitHub 릴리스 게시는 사용자 요청 시 진행
-- 게시 시 README의 릴리스 노트 링크를 v1.3.0으로 교체
+- 단위 테스트 **141개**, VM 자가 점검 **9/9 PASS**, VM 결과 [`docs/VM-RESULTS-v1.3.0.md`](VM-RESULTS-v1.3.0.md)
+- 릴리스 노트: [`docs/RELEASE-NOTES-v1.3.0.md`](RELEASE-NOTES-v1.3.0.md)
+- README의 릴리스 노트 링크를 v1.3.0으로 교체
 
 ## v1.3.0 — 휴지통 삭제 경고 (완료)
 

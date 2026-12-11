@@ -8,7 +8,7 @@ Hyper-V `OptimizerTest` — Windows 11 Home 26H2, 로컬 계정 `admin`.
 |---|---|
 | VM | Gen2, 8GB RAM, 4 vCPU |
 | OS | Windows 11 Home 26H2 (build 26300.9457) |
-| 앱 | `Optimizer-v1.3.0.exe` (릴리스 준비 빌드) |
+| 앱 | `Optimizer-v1.3.0.exe` (배포 자산) |
 | 크기 | 72,853,744 bytes (69.5 MB) |
 | SHA256 | `6A39FE49D15C1E4635C23A4D58ACBD20812ABE6AF7367A9C948B42B49BB8058D` |
 | 빌드 커밋 | `bb0932e` |
