@@ -37,14 +37,86 @@
             <Grid Grid.Row="1" Margin="24,14,24,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="200" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding ElementName=SummaryText, Path=Text}" Visibility="Collapsed" />
                 <TextBlock x:Name="SummaryText" Style="{StaticResource Muted}"
                            FontSize="{DynamicResource FontSize11_5}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+
+                <Grid Grid.Column="1" Margin="8,0,0,0">
+                    <TextBox x:Name="SearchInput" Style="{StaticResource SearchBox}" Padding="10,6,26,6"
+                             TextChanged="Search_TextChanged"
+                             AutomationProperties.AutomationId="BackgroundAppsSearch"
+                             AutomationProperties.Name="백그라운드 앱 검색" />
+                    <TextBlock Text="앱·경로 검색" FontSize="{DynamicResource FontSize11_5}" Margin="11,0,0,0"
+                               Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"
+                               IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=SearchInput}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Content="✕" FontSize="{DynamicResource FontSize10}" Width="20" Height="20"
+                            Padding="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                            Click="ClearSearch_Click"
+                            AutomationProperties.AutomationId="BackgroundAppsClearSearch">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                                                <ContentPresenter HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=SearchInput}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </Grid>
+
+                <Button x:Name="RecommendedOnlyButton" Grid.Column="2" Content="권장만" Margin="8,0,0,0"
+                        Click="Filter_Click"
+                        AutomationProperties.AutomationId="BackgroundAppsRecommendedFilter"
+                        ToolTip="종료 권장 등급의 앱만 봅니다.">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FilterChip}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Tag, ElementName=RecommendedOnlyButton}" Value="On">
+                                    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="새로 고침" Style="{StaticResource GhostButton}"
-                            Padding="12,6" Click="Refresh_Click"
+                            Padding="12,6" Margin="8,0,0,0" Click="Refresh_Click"
                             AutomationProperties.AutomationId="BackgroundAppsRefreshButton" />
                 </StackPanel>
             </Grid>
@@ -83,7 +155,8 @@
                                    FontSize="{DynamicResource FontSize10_5}" HorizontalAlignment="Center" />
                     </Grid>
 
-                    <ListBox Grid.Row="1" x:Name="AppList" Background="Transparent" BorderThickness="0"
+                    <ListBox Grid.Row="1" x:Name="AppList" AutomationProperties.AutomationId="BackgroundAppsList"
+                             Background="Transparent" BorderThickness="0"
                              Foreground="{DynamicResource TextBrush}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              VirtualizingStackPanel.IsVirtualizing="True"
@@ -202,7 +275,7 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <TextBlock x:Name="EmptyText" Grid.Row="1" Text="종료할 백그라운드 앱이 없습니다."
+                    <TextBlock x:Name="EmptyText" Grid.Row="1" Text="조건에 맞는 앱이 없습니다."
                                Style="{StaticResource Muted}" HorizontalAlignment="Center"
                                VerticalAlignment="Center" Visibility="Collapsed" TextWrapping="Wrap"
                                TextAlignment="Center" Margin="20" />
@@ -229,7 +302,8 @@
                                Text="종료는 되돌릴 수 없습니다. 저장하지 않은 작업이 없는지 확인하세요." />
                 </StackPanel>
                 <Button Grid.Column="1" Content="닫기" Style="{StaticResource PrimaryButton}"
-                        Padding="16,7" Click="Close_Click" />
+                        Padding="16,7" Click="Close_Click"
+                        AutomationProperties.AutomationId="BackgroundAppsClose" />
             </Grid>
         </Grid>
     </Border>

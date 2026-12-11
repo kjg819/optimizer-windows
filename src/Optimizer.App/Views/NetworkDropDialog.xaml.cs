@@ -95,6 +95,7 @@ public partial class NetworkDropDialog : Window
         }
 
         DurationBox.SelectedIndex = 1;
+        Loaded += (_, _) => StartButton.Focus();
     }
 
     private async void Start_Click(object sender, RoutedEventArgs e)

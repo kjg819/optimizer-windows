@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Processes;
@@ -74,6 +77,19 @@ public sealed class BackgroundAppRow : ObservableObject
     public string CategoryText => Advice.CategoryLabel;
 
     public string AdviceToolTip => $"{Advice.CategoryLabel} · {Advice.Reason}";
+
+    public bool Matches(string query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return true;
+        }
+
+        return Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               PathText.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               CategoryText.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               AdviceText.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 public partial class BackgroundAppsDialog : Window
@@ -81,13 +97,23 @@ public partial class BackgroundAppsDialog : Window
     private readonly BackgroundProcessService _service = new();
     private readonly ObservableCollection<BackgroundAppRow> _rows = new();
     private readonly PausedProcessStore _store = new();
+    private ICollectionView? _view;
+    private string _search = string.Empty;
+    private bool _recommendedOnly;
 
     public BackgroundAppsDialog()
     {
         InitializeComponent();
 
-        AppList.ItemsSource = _rows;
-        Loaded += async (_, _) => await RefreshAsync();
+        _view = CollectionViewSource.GetDefaultView(_rows);
+        _view.Filter = FilterRow;
+        AppList.ItemsSource = _view;
+
+        Loaded += async (_, _) =>
+        {
+            await RefreshAsync();
+            SearchInput.Focus();
+        };
     }
 
     private async Task RefreshAsync()
@@ -127,9 +153,60 @@ public partial class BackgroundAppsDialog : Window
             ? "백그라운드 앱이 없습니다."
             : $"앱 {_rows.Count:N0}개 · 프로세스 {processCount:N0}개 · 합계 {Format.Bytes(total)}";
 
-        StatusText.Text = "메모리 사용량이 큰 순서입니다. 같은 앱의 프로세스는 한 줄로 묶었습니다.";
-        EmptyText.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        _view?.Refresh();
+        UpdateVisibleCount();
         UpdatePausedSummary();
+    }
+
+    private void Search_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _search = SearchInput.Text?.Trim() ?? string.Empty;
+        _view?.Refresh();
+        UpdateVisibleCount();
+    }
+
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        SearchInput.Text = string.Empty;
+        SearchInput.Focus();
+    }
+
+    private void Filter_Click(object sender, RoutedEventArgs e)
+    {
+        _recommendedOnly = !_recommendedOnly;
+        RecommendedOnlyButton.Tag = _recommendedOnly ? "On" : null;
+        _view?.Refresh();
+        UpdateVisibleCount();
+    }
+
+    private bool FilterRow(object item)
+    {
+        if (item is not BackgroundAppRow row)
+        {
+            return false;
+        }
+
+        if (_recommendedOnly && !row.IsRecommended)
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(_search))
+        {
+            return true;
+        }
+
+        return row.Matches(_search);
+    }
+
+    private void UpdateVisibleCount()
+    {
+        var visible = _view?.Cast<object>().Count() ?? _rows.Count;
+        EmptyText.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        StatusText.Text = string.IsNullOrWhiteSpace(_search) && !_recommendedOnly
+            ? "메모리 사용량이 큰 순서입니다. 같은 앱의 프로세스는 한 줄로 묶었습니다."
+            : $"표시 {visible} / {_rows.Count}개 앱";
     }
 
     private async void Pause_Click(object sender, RoutedEventArgs e)
@@ -276,6 +353,14 @@ public partial class BackgroundAppsDialog : Window
 
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            SearchInput.Focus();
+            SearchInput.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             Close();
