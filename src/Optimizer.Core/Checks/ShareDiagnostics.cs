@@ -84,15 +84,17 @@ public static class ShareDiagnostics
             }
         }
 
-        var guest = root.TryGetProperty("guest", out var guestElement) &&
-                    guestElement.ValueKind == JsonValueKind.Number
-            ? guestElement.GetInt32()
-            : 0;
+        var guest = -2;
+        if (root.TryGetProperty("guest", out var guestElement) && guestElement.ValueKind == JsonValueKind.Number)
+        {
+            guest = guestElement.GetInt32();
+        }
 
-        var firewall = root.TryGetProperty("firewall", out var firewallElement) &&
-                       firewallElement.ValueKind == JsonValueKind.Number
-            ? firewallElement.GetInt32()
-            : 0;
+        var firewall = -2;
+        if (root.TryGetProperty("firewall", out var firewallElement) && firewallElement.ValueKind == JsonValueKind.Number)
+        {
+            firewall = firewallElement.GetInt32();
+        }
 
         var items = new List<ShareDiagnostic>
         {
@@ -103,17 +105,25 @@ public static class ShareDiagnostics
             Service(services, "FDResPub", "네트워크 검색(게시)", "네트워크 검색을 켜세요.", SettingsSharing)
         };
 
-        items.Add(guest == 1
-            ? new ShareDiagnostic("smb.guest", "SMB 손님 로그온", "주의",
-                "손님 로그온이 허용되어 있습니다. 보안상 끄는 것이 좋습니다.", SettingsSharing)
-            : new ShareDiagnostic("smb.guest", "SMB 손님 로그온", "정상",
-                "손님 로그온이 꺼져 있습니다.", SettingsSharing));
+        items.Add(guest switch
+        {
+            1 => new ShareDiagnostic("smb.guest", "SMB 손님 로그온", "주의",
+                "손님 로그온이 허용되어 있습니다. 보안상 끄는 것이 좋습니다.", SettingsSharing),
+            0 => new ShareDiagnostic("smb.guest", "SMB 손님 로그온", "정상",
+                "손님 로그온이 꺼져 있습니다.", SettingsSharing),
+            _ => new ShareDiagnostic("smb.guest", "SMB 손님 로그온", "확인 불가",
+                "손님 로그온 상태를 읽지 못했습니다.", SettingsSharing)
+        });
 
-        items.Add(firewall > 0
-            ? new ShareDiagnostic("fw.sharing", "파일 및 프린터 공유 방화벽", "정상",
-                $"공유 허용 규칙 {firewall}개가 켜져 있습니다.", SettingsNetwork)
-            : new ShareDiagnostic("fw.sharing", "파일 및 프린터 공유 방화벽", "문제",
-                "공유 허용 규칙이 꺼져 있습니다. 방화벽에서 파일 및 프린터 공유를 허용하세요.", SettingsNetwork));
+        items.Add(firewall switch
+        {
+            > 0 => new ShareDiagnostic("fw.sharing", "파일 및 프린터 공유 방화벽", "정상",
+                $"공유 허용 규칙 {firewall}개가 켜져 있습니다.", SettingsNetwork),
+            0 => new ShareDiagnostic("fw.sharing", "파일 및 프린터 공유 방화벽", "문제",
+                "공유 허용 규칙이 꺼져 있습니다. 방화벽에서 파일 및 프린터 공유를 허용하세요.", SettingsNetwork),
+            _ => new ShareDiagnostic("fw.sharing", "파일 및 프린터 공유 방화벽", "확인 불가",
+                "방화벽 규칙을 읽지 못했습니다. 관리자 권한으로 다시 시도해 보세요.", SettingsNetwork)
+        });
 
         return new ShareDiagnosticReport(items);
     }
@@ -151,14 +161,14 @@ public static class ShareDiagnostics
         }
         $guest = 0
         try {
-            $value = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters' -Name AllowInsecureGuestAuth -ErrorAction Stop).AllowInsecureGuestAuth
-            if ($value -ne $null) { $guest = [int]$value }
-        } catch { }
+            $parameters = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters' -ErrorAction Stop
+            if ($null -ne $parameters.AllowInsecureGuestAuth) { $guest = [int]$parameters.AllowInsecureGuestAuth }
+        } catch { $guest = -1 }
         $firewall = 0
         try {
             $firewall = @(Get-NetFirewallRule -Group '@FirewallAPI.dll,-28502' -ErrorAction Stop |
                 Where-Object { $_.Enabled -eq 'True' }).Count
-        } catch { }
+        } catch { $firewall = -1 }
         [pscustomobject]@{ services = @($services); guest = $guest; firewall = $firewall } | ConvertTo-Json -Compress -Depth 4
         """;
 }

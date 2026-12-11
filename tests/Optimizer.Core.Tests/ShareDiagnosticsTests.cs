@@ -65,4 +65,16 @@ public sealed class ShareDiagnosticsTests
         var firewall = ShareDiagnostics.Parse(json).Items.Single(item => item.Id == "fw.sharing");
         Assert.Equal("문제", firewall.Status);
     }
+
+    [Fact]
+    public void Parse_QueryFailed_IsUnavailable_NotProblem()
+    {
+        var json = HealthyJson.Replace("\"firewall\":3", "\"firewall\":-1").Replace("\"guest\":0", "\"guest\":-1");
+
+        var report = ShareDiagnostics.Parse(json);
+
+        Assert.Equal("확인 불가", report.Items.Single(item => item.Id == "fw.sharing").Status);
+        Assert.Equal("확인 불가", report.Items.Single(item => item.Id == "smb.guest").Status);
+        Assert.False(report.HasProblems);
+    }
 }
