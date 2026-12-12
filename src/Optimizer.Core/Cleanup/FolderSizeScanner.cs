@@ -75,6 +75,7 @@ public sealed class FolderSizeScanner
 
         var stopwatch = Stopwatch.StartNew();
         var state = new ScanState(progress, ct);
+        var hardLinks = new ConcurrentDictionary<(uint Volume, ulong Index), byte>();
         var rootInfo = new DirectoryInfo(root);
         long rootFileBytes = 0;
         long rootFileCount = 0;
@@ -97,6 +98,12 @@ public sealed class FolderSizeScanner
                     }
 
                     var length = file.Length;
+
+                    if (IsDuplicateHardLink(file.FullName, hardLinks))
+                    {
+                        continue;
+                    }
+
                     rootFileBytes += length;
                     rootFileCount++;
                     state.AddBytes(length);
@@ -179,7 +186,7 @@ public sealed class FolderSizeScanner
 
                             try
                             {
-                                ScanSubtree(item, totals[item.Bucket], queue, state);
+                                ScanSubtree(item, totals[item.Bucket], queue, state, hardLinks);
                             }
                             finally
                             {
@@ -243,7 +250,8 @@ public sealed class FolderSizeScanner
         WorkItem start,
         BucketTotals totals,
         ConcurrentQueue<WorkItem> queue,
-        ScanState state)
+        ScanState state,
+        ConcurrentDictionary<(uint Volume, ulong Index), byte> hardLinks)
     {
         var stack = new Stack<string>();
         stack.Push(start.Path);
@@ -290,6 +298,11 @@ public sealed class FolderSizeScanner
                         catch
                         {
                             state.AddError();
+                            continue;
+                        }
+
+                        if (IsDuplicateHardLink(file.FullName, hardLinks))
+                        {
                             continue;
                         }
 
@@ -354,8 +367,21 @@ public sealed class FolderSizeScanner
         }
     }
 
-    private readonly record struct WorkItem(string Path, int Bucket);
+    /// <summary>링크 수가 2 이상인 파일만 파일 ID로 중복 집계를 막는다.</summary>
+    private static bool IsDuplicateHardLink(
+        string path,
+        ConcurrentDictionary<(uint Volume, ulong Index), byte> seen)
+    {
+        var info = FileIdentity.TryGetWithLinks(path);
+        if (info is not { Links: > 1 } value)
+        {
+            return false;
+        }
 
+        return !seen.TryAdd((value.Volume, value.Index), 0);
+    }
+
+    private readonly record struct WorkItem(string Path, int Bucket);
     /// <summary>버킷(최상위 하위 폴더) 하나의 누적 값. 여러 스레드가 더한다.</summary>
     private sealed class BucketTotals
     {

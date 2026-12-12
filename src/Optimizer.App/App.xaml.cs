@@ -21,6 +21,7 @@ public partial class App : Application
     private const string PreviewSwitch = "--render-preview=";
     private const string DialogSwitch = "--render-dialog=";
     private const string SelfTestSwitch = "--self-test";
+    private const string SelfTestIdsSwitch = "--self-test-ids=";
     private const string ToolSwitch = "--run-tool=";
     private const string RepairSwitch = "--run-repair=";
     private const string ShareSwitch = "--share-diagnostics";
@@ -44,6 +45,9 @@ public partial class App : Application
         // (앱을 켜 둔 상태에서도 화면 검증을 할 수 있어야 한다.)
         var isPreview = !string.IsNullOrWhiteSpace(GetArgument(e.Args, PreviewSwitch));
         var selfTestTarget = GetArgument(e.Args, SelfTestSwitch + "=");
+        var selfTestIds = GetArgument(e.Args, SelfTestIdsSwitch)?
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var selfTestAdmin = HasFlag(e.Args, "--self-test-admin");
         var isSelfTest = selfTestTarget is not null || HasFlag(e.Args, SelfTestSwitch);
         var toolKind = GetArgument(e.Args, ToolSwitch);
         var isToolRun = !string.IsNullOrWhiteSpace(toolKind);
@@ -155,7 +159,7 @@ public partial class App : Application
 
         if (isSelfTest)
         {
-            RunSelfTest(selfTestTarget);
+            RunSelfTest(selfTestTarget, selfTestIds, selfTestAdmin);
             return;
         }
 
@@ -231,7 +235,7 @@ public partial class App : Application
     /// 자가 점검: 안전한 사용자 범위 항목을 적용 → 확인 → 복원하고 결과를 남긴다.
     /// 창을 띄우지 않으며 종료 코드로 성공(0)/실패(1)를 돌려준다.
     /// </summary>
-    private void RunSelfTest(string? targetPath)
+    private void RunSelfTest(string? targetPath, IEnumerable<string>? ids = null, bool includeAdmin = false)
     {
         var text = "자가 점검을 시작하지 못했습니다.";
         var exitCode = 1;
@@ -248,7 +252,7 @@ public partial class App : Application
             else
             {
                 Core.Infrastructure.Log.Info("자가 점검 시작");
-                var report = SelfTestRunner.RunAsync().GetAwaiter().GetResult();
+                var report = SelfTestRunner.RunAsync(ids, includeAdmin).GetAwaiter().GetResult();
                 text = report.ToText();
                 exitCode = report.Success ? 0 : 1;
 

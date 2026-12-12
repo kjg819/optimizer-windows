@@ -1,5 +1,4 @@
 using Optimizer.Core.Cleanup;
-using Xunit.Abstractions;
 
 namespace Optimizer.Core.Tests;
 

@@ -2,7 +2,7 @@ using System.Reflection;
 using Optimizer.Core.Journal;
 using Optimizer.ViewModels;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 public sealed class OptimizeViewModelTests
 {

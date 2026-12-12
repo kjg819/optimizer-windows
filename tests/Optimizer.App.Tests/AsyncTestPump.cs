@@ -1,6 +1,6 @@
 using System.Windows.Threading;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 /// <summary>STA 스레드에서 비동기 작업이 끝날 때까지 Dispatcher를 돌린다.</summary>
 internal static class AsyncTestPump

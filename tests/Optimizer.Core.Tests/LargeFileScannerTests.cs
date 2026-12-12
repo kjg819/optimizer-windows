@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Optimizer.Core.Cleanup;
 
 namespace Optimizer.Core.Tests;
@@ -78,6 +79,30 @@ public sealed class LargeFileScannerTests : IDisposable
 
         Assert.NotEmpty(reports);
     }
+
+    [Fact]
+    public async Task Scan_CountsHardLinkOnce()
+    {
+        var existing = Path.Combine(_root, "a.bin");
+        var link = Path.Combine(_root, "a-hard.bin");
+
+        if (!CreateHardLink(link, existing, IntPtr.Zero))
+        {
+            return;
+        }
+
+        var result = await new LargeFileScanner().ScanAsync(_root, 1024 * 1024, 10, includeWindows: true);
+
+        Assert.Equal(3, result.Files.Count);
+        Assert.Equal(6, result.FilesScanned);
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(
+        string fileName,
+        string existingFileName,
+        IntPtr securityAttributes);
 
     public void Dispose()
     {

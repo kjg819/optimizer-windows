@@ -79,6 +79,7 @@ public sealed class LargeFileScanner
 
         var counters = new Counters();
         var active = 0;
+        var hardLinks = new ConcurrentDictionary<(uint Volume, ulong Index), byte>();
 
         var windowsRoot = Environment.GetFolderPath(Environment.SpecialFolder.Windows)
             .TrimEnd(Path.DirectorySeparatorChar);
@@ -108,7 +109,7 @@ public sealed class LargeFileScanner
                     {
                         ScanDirectory(
                             directory, minBytes, maxResults, includeWindows, windowsRoot,
-                            pending, heap, counters, ct);
+                            pending, heap, counters, hardLinks, ct);
 
                         reporter.Report(directory);
                     }
@@ -179,6 +180,7 @@ public sealed class LargeFileScanner
         ConcurrentQueue<string> pending,
         PriorityQueue<LargeFileEntry, long> heap,
         Counters counters,
+        ConcurrentDictionary<(uint Volume, ulong Index), byte> hardLinks,
         CancellationToken ct)
     {
         counters.AddDirectory();
@@ -232,6 +234,11 @@ public sealed class LargeFileScanner
                 }
 
                 if (length < minBytes)
+                {
+                    continue;
+                }
+
+                if (IsDuplicateHardLink(file.FullName, hardLinks))
                 {
                     continue;
                 }
@@ -296,6 +303,20 @@ public sealed class LargeFileScanner
         ReturnSpecialDirectories = false,
         AttributesToSkip = FileAttributes.ReparsePoint
     };
+
+    /// <summary>링크 수가 2 이상인 파일만 파일 ID로 중복 집계를 막는다.</summary>
+    private static bool IsDuplicateHardLink(
+        string path,
+        ConcurrentDictionary<(uint Volume, ulong Index), byte> seen)
+    {
+        var info = FileIdentity.TryGetWithLinks(path);
+        if (info is not { Links: > 1 } value)
+        {
+            return false;
+        }
+
+        return !seen.TryAdd((value.Volume, value.Index), 0);
+    }
 
     private static bool ShouldSkipDirectory(string directory, bool includeWindows, string windowsRoot)
     {

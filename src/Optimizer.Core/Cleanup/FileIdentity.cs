@@ -8,6 +8,12 @@ internal static class FileIdentity
 {
     public static (uint Volume, ulong Index)? TryGet(string path)
     {
+        var info = TryGetWithLinks(path);
+        return info is { } value ? (value.Volume, value.Index) : null;
+    }
+
+    public static (uint Volume, ulong Index, uint Links)? TryGetWithLinks(string path)
+    {
         try
         {
             using var handle = File.OpenHandle(
@@ -21,7 +27,10 @@ internal static class FileIdentity
                 return null;
             }
 
-            return (info.VolumeSerialNumber, ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow);
+            return (
+                info.VolumeSerialNumber,
+                ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow,
+                info.NumberOfLinks);
         }
         catch
         {

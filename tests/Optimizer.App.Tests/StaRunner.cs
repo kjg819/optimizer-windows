@@ -1,6 +1,6 @@
 using System.Windows.Threading;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 /// <summary>
 /// WPF 뷰모델은 STA 스레드가 필요하다. 창을 띄우지 않고 테스트 본문만 STA에서 실행한다.

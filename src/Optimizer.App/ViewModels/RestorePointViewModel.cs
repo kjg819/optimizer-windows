@@ -212,13 +212,14 @@ public sealed class RestorePointViewModel : ObservableObject, IRunningWorkSource
             return;
         }
 
-        var confirm = System.Windows.MessageBox.Show(
-            $"'{row.Title}' 항목을 적용 전 값으로 되돌립니다.\n\n{row.ValueText}\n\n계속할까요?",
+        var confirm = ConfirmDialog.Ask(
             "변경 되돌리기",
-            System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No);
+            $"'{row.Title}' 항목을 적용 전 값으로 되돌립니다.",
+            row.ValueText,
+            danger: true,
+            yesText: "되돌리기");
 
-        if (confirm != System.Windows.MessageBoxResult.Yes)
+        if (!confirm)
         {
             return;
         }

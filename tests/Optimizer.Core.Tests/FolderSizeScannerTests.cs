@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Optimizer.Core.Cleanup;
 
 namespace Optimizer.Core.Tests;
@@ -67,6 +68,31 @@ public sealed class FolderSizeScannerTests : IDisposable
         await Assert.ThrowsAsync<DirectoryNotFoundException>(() =>
             new FolderSizeScanner().ScanAsync(Path.Combine(_root, "missing")));
     }
+
+    [Fact]
+    public async Task Scan_CountsHardLinkOnce()
+    {
+        var existing = Path.Combine(_root, "root.bin");
+        var link = Path.Combine(_root, "root-hard.bin");
+
+        if (!CreateHardLink(link, existing, IntPtr.Zero))
+        {
+            return;
+        }
+
+        var result = await new FolderSizeScanner().ScanAsync(_root);
+
+        Assert.Equal(500, result.RootFileBytes);
+        Assert.Equal(1, result.RootFileCount);
+        Assert.Equal(7500, result.TotalBytes);
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLink(
+        string fileName,
+        string existingFileName,
+        IntPtr securityAttributes);
 
     public void Dispose()
     {

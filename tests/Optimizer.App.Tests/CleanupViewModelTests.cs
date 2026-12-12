@@ -1,6 +1,6 @@
 using Optimizer.ViewModels;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 public sealed class CleanupViewModelTests
 {

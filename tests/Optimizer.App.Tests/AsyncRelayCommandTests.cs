@@ -1,7 +1,7 @@
 using System.Windows.Threading;
 using Optimizer.Infrastructure;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 public sealed class AsyncRelayCommandTests
 {

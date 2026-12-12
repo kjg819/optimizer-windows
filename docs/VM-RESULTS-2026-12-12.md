@@ -17,7 +17,7 @@
 | 항목 | 결과 |
 |---|---|
 | `dotnet build -warnaserror` | 경고 0 · 오류 0 |
-| 단위 테스트 | **360개 통과** (Core 303 · App 57) |
+| 단위 테스트 | **362개 통과** (Core 305 · App 57) |
 | 의존성 감사 | `dotnet list package --vulnerable` 취약 패키지 **0** |
 | 문서 개수 일치 | README ↔ 카탈로그 테스트 통과 |
 
@@ -28,6 +28,7 @@
 | GUI 시작 | 프로세스 정상, UI 예외 없음 |
 | WPF 렌더 스모크 (`--render-preview`) | exit 0, PNG 84,177 bytes |
 | 대화상자 렌더 (settings·cleanup-files·cleanup-failures·confirm) | exit 0, PNG 생성 |
+| 확장 자가 점검 (power·Nagle·service) | **10단계: 9 PASS · 1 SKIP**, 저널 0→0 |
 | `--self-test` | **9 / 9 PASS**, 저널 0 → 0 변경 |
 
 ## ReadyToRun 제외
@@ -37,6 +38,7 @@
 - 자가 점검은 헤드리스라 이 문제를 잡지 못했습니다.
 - 배포 크기 유지·안정성을 위해 R2R을 제외하고, CI에 WPF 렌더 스모크를 추가했습니다.
 - 최종 후보는 R2R 없이 단일 파일 압축·한국어 위성 리소스·BinaryFormatter 비활성만 적용했습니다.
+- 부분 R2R(`PublishReadyToRunExcludeReferences`)도 검토했지만 산출물이 사실상 동일해 채택하지 않았습니다.
 
 ## CI
 

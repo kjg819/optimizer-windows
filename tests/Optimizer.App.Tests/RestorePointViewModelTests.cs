@@ -3,7 +3,7 @@ using Optimizer.Core.Journal;
 using Optimizer.Core.RestorePoint;
 using Optimizer.ViewModels;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 public sealed class RestorePointViewModelTests
 {

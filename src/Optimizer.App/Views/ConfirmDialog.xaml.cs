@@ -9,6 +9,29 @@ namespace Optimizer.Views;
 /// </summary>
 public partial class ConfirmDialog : Window
 {
+    /// <summary>현재 활성 창을 소유자로 삼아 앱 스타일 확인 창을 띄운다.</summary>
+    public static bool Ask(
+        string title,
+        string message,
+        string? detail = null,
+        bool danger = true,
+        string yesText = "예",
+        string noText = "아니요")
+    {
+        var dialog = new ConfirmDialog(title, message, detail, danger, yesText, noText);
+        var owner = System.Windows.Application.Current?.Windows
+            .OfType<Window>()
+            .FirstOrDefault(window => window.IsActive)
+            ?? System.Windows.Application.Current?.MainWindow;
+
+        if (owner is not null && !ReferenceEquals(owner, dialog))
+        {
+            dialog.Owner = owner;
+        }
+
+        return dialog.ShowDialog() == true;
+    }
+
     public ConfirmDialog(
         string title,
         string message,

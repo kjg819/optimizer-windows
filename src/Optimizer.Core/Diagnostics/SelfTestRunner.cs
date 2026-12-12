@@ -13,15 +13,18 @@ public sealed class SelfTestStep
     /// <summary>자가 점검 단계가 이미 적용된 상태를 건너뛰었는지.</summary>
     public bool AlreadyApplied { get; init; }
 
+    /// <summary>현재 시스템에서 지원하지 않아 건너뛰었는지.</summary>
+    public bool Unavailable { get; init; }
+
     public bool Applied { get; init; }
     public bool VerifyApplied { get; init; }
     public bool Restored { get; init; }
     public bool VerifyRestored { get; init; }
     public string? Error { get; init; }
 
-    public bool Passed => AlreadyApplied
+    public bool Passed => Unavailable || (AlreadyApplied
         ? Error is null
-        : Applied && VerifyApplied && Restored && VerifyRestored && Error is null;
+        : Applied && VerifyApplied && Restored && VerifyRestored && Error is null);
 }
 
 /// <summary>자가 점검 전체 결과.</summary>
@@ -30,6 +33,7 @@ public sealed class SelfTestReport
     public DateTime StartedAt { get; init; }
     public TimeSpan Duration { get; init; }
     public bool IsElevated { get; init; }
+    public bool IncludeAdmin { get; init; }
     public IReadOnlyList<SelfTestStep> Steps { get; init; } = Array.Empty<SelfTestStep>();
     public int JournalCountBefore { get; init; }
     public int JournalCountAfter { get; init; }
@@ -46,7 +50,7 @@ public sealed class SelfTestReport
             "Optimizer 자가 점검",
             $"일시: {StartedAt:yyyy-MM-dd HH:mm:ss}",
             $"관리자 권한: {(IsElevated ? "예" : "아니오")}",
-            $"대상: {Steps.Count}개 (사용자 범위, 재부팅 불필요)",
+            $"대상: {Steps.Count}개 ({(IncludeAdmin ? "관리자 포함" : "사용자 범위")}, 재부팅 불필요)",
             string.Empty
         };
 
@@ -54,10 +58,14 @@ public sealed class SelfTestReport
         foreach (var step in Steps)
         {
             index++;
-            var mark = step.Passed ? "PASS" : "FAIL";
+            var mark = step.Unavailable ? "SKIP" : step.Passed ? "PASS" : "FAIL";
             lines.Add($"[{index}/{Steps.Count}] {mark,-4} {step.Id,-24} {step.Title}");
 
-            if (step.AlreadyApplied)
+            if (step.Unavailable)
+            {
+                lines.Add("        현재 시스템에서 지원하지 않아 건너뜀");
+            }
+            else if (step.AlreadyApplied)
             {
                 lines.Add("        이미 적용됨 (건너뜀)");
             }
@@ -116,6 +124,7 @@ public static class SelfTestRunner
 
     public static async Task<SelfTestReport> RunAsync(
         IEnumerable<string>? ids = null,
+        bool includeAdmin = false,
         CancellationToken ct = default)
     {
         var startedAt = DateTime.Now;
@@ -124,7 +133,8 @@ public static class SelfTestRunner
         var wanted = (ids ?? DefaultIds).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var tweaks = TweakCatalog.CreateAll()
             .Where(t => wanted.Contains(t.Id))
-            .Where(t => !t.RequiresAdmin && !t.RequiresReboot)
+            .Where(t => !t.RequiresReboot)
+            .Where(t => includeAdmin || !t.RequiresAdmin)
             .ToList();
 
         AppPaths.EnsureCreated();
@@ -138,6 +148,19 @@ public static class SelfTestRunner
         foreach (var tweak in tweaks)
         {
             ct.ThrowIfCancellationRequested();
+
+            var state = await tweak.CheckAsync(ct).ConfigureAwait(false);
+            if (state == TweakState.Unavailable)
+            {
+                steps.Add(new SelfTestStep
+                {
+                    Id = tweak.Id,
+                    Title = tweak.Title,
+                    Unavailable = true
+                });
+
+                continue;
+            }
 
             // 이미 앱으로 적용해 둔 항목은 저널에 원래 값이 있다.
             // 이 상태에서 되돌리면 사용자가 적용해 둔 설정이 풀리므로 건너뛴다.
@@ -238,6 +261,7 @@ public static class SelfTestRunner
             StartedAt = startedAt,
             Duration = stopwatch.Elapsed,
             IsElevated = AdminGuard.IsElevated,
+            IncludeAdmin = includeAdmin,
             Steps = steps,
             JournalCountBefore = countBefore,
             JournalCountAfter = journal.Count

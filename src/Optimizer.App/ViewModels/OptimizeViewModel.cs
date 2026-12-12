@@ -916,15 +916,8 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         string message,
         string? detail = null,
         bool danger = true,
-        string yesText = "예")
-    {
-        var dialog = new ConfirmDialog(title, message, detail, danger, yesText)
-        {
-            Owner = System.Windows.Application.Current?.MainWindow
-        };
-
-        return dialog.ShowDialog() == true;
-    }
+        string yesText = "예") =>
+        ConfirmDialog.Ask(title, message, detail, danger, yesText);
 }
 
 /// <summary>재시작이 필요한 항목 한 줄. Note는 더 가벼운 대안 안내.</summary>

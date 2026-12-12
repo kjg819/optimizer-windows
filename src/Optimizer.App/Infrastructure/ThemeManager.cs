@@ -63,10 +63,16 @@ public static class ThemeManager
     /// <summary>테마가 바뀐 뒤 브러시를 다시 그려야 하는 화면에 알린다.</summary>
     public static event EventHandler? ThemeChanged;
 
+    private static string _requestedMode = "dark";
+    private static bool _watchingSystem;
+
     /// <summary>"dark" · "light" · "system" 중 하나를 적용한다.</summary>
     public static void Apply(string? mode)
     {
-        var resolved = Resolve(mode);
+        _requestedMode = mode ?? "dark";
+        WatchSystemTheme();
+
+        var resolved = Resolve(_requestedMode);
         var palette = resolved == "light" ? Light : Dark;
         var app = Application.Current;
 
@@ -86,6 +92,43 @@ public static class ThemeManager
         Current = resolved;
         ThemeChanged?.Invoke(null, EventArgs.Empty);
         Log.Info($"테마 적용: {resolved} (요청: {mode ?? "dark"})");
+    }
+
+    private static void WatchSystemTheme()
+    {
+        if (_watchingSystem)
+        {
+            return;
+        }
+
+        _watchingSystem = true;
+
+        try
+        {
+            SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        }
+        catch (Exception ex)
+        {
+            // 서비스/비대화형 세션에서는 시스템 이벤트를 구독할 수 없다.
+            Log.Warn($"시스템 테마 감시를 시작하지 못했습니다: {ex.Message}");
+        }
+    }
+
+    private static void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (!string.Equals(_requestedMode, "system", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var app = Application.Current;
+        if (app is null)
+        {
+            return;
+        }
+
+        // 시스템 이벤트는 별도 스레드에서 오므로 UI 스레드로 넘긴다.
+        app.Dispatcher.BeginInvoke(() => Apply("system"));
     }
 
     /// <summary>요청 값을 실제 테마로 해석한다. "system"이면 Windows 앱 테마를 따른다.</summary>

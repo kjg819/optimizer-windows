@@ -2,7 +2,7 @@ using Optimizer.Core.Cleanup;
 using Optimizer.Core.Tweaks;
 using Optimizer.ViewModels;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 public sealed class CleanupItemViewModelTests
 {

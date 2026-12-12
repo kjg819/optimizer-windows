@@ -3,7 +3,7 @@ using Optimizer.Infrastructure;
 using Optimizer.ViewModels;
 using Optimizer.Views;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 public sealed class DisplayFormattingTests
 {

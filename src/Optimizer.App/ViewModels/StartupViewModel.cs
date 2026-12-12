@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Optimizer.Core.Infrastructure;
 using Optimizer.Core.Startup;
 using Optimizer.Infrastructure;
+using Optimizer.Views;
 
 namespace Optimizer.ViewModels;
 
@@ -541,10 +542,7 @@ public sealed class StartupViewModel : ObservableObject, IRunningWorkSource
     }
 
     private static bool ConfirmSafe(string message, string title) =>
-        System.Windows.MessageBox.Show(message, title,
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.No) ==
-        System.Windows.MessageBoxResult.Yes;
+        ConfirmDialog.Ask(title, message, danger: true, yesText: "끄기");
 
     private static void MessageBoxSafe(string message, string title) =>
         System.Windows.MessageBox.Show(message, title,

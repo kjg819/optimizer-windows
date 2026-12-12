@@ -1,6 +1,6 @@
 using Optimizer.Infrastructure;
 
-namespace Optimizer.App.Tests;
+namespace Optimizer.Tests;
 
 public sealed class ThemeManagerTests
 {
