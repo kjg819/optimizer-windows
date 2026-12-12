@@ -39,6 +39,8 @@
 | 시스템 테마 | `system` 테마가 OS 테마 변경을 실시간으로 따라감 |
 | 테스트 도구 | xunit v3 전환, `--self-test-ids`·`--self-test-admin`, VM 통합 테스트 스크립트 |
 | 소스 정리 | 미사용 XAML 키·시작프로그램 RunOnce 값·중복 URL 래퍼 제거 |
+| 확인창 통합 | `DialogService`로 ViewModel별 확인·경고 래퍼 통합 |
+| 커버리지 | CI에서 `XPlat Code Coverage` 수집·아티팩트 업로드 |
 | 표시 단위 | MB 값의 소수점 표시를 정리해 크기 요약을 읽기 쉽게 |
 | 제목 표시줄 | 최소화·최대화·닫기 버튼에 접근성 이름·툴팁·키보드 포커스 표시 |
 | 설정 초기화 | 초기화 후 테마·대시보드 갱신 설정을 즉시 반영 |
@@ -101,7 +103,7 @@
 
 ## 파일
 
-- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (67,611,161 bytes / 64.5 MB)
-- SHA256: `2EAF95E7A2039AE50844B3FFD366B860314C831EDE9843F3A005D8C040CF8C1A`
-- 빌드 커밋: `9e3acd8`
+- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (67,611,056 bytes / 64.5 MB)
+- SHA256: `30882C80FD92C2916AAB631160BCF9E8BDCB48D8BF23E0BBA1AEF29FC7CD7950`
+- 빌드 커밋: `8a20777`
 - **게시하지 않음** (요청 시 태그·릴리스)

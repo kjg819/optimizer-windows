@@ -438,13 +438,16 @@
 - **CI 검증**: `--self-test` + WPF 렌더 스모크, 태그·csproj 버전·`ProductVersion` 대조
 - **테스트 보강**: 저널 동시성, AsyncRelayCommand, Main·Dashboard·Startup·Personalize·RestorePoint
 - **의존성 감사**: 테스트 SDK·xUnit·coverlet 최신화, 취약 패키지 0
+- **소스 정리**: 미사용 XAML 키·RunOnce 값·중복 URL 래퍼 제거
+- **확인창 통합**: ViewModel별 확인·경고를 `DialogService`로 통합
+- **커버리지**: CI에서 XPlat Code Coverage 수집·아티팩트 업로드
 - **성능 최적화 정렬**: 카테고리 안에서 권장 → 주의 → 위험
 - **노트북 해상도 대응**: 작은 화면에서 사이드바·여백 축소, 최소 창 크기 900×420
 - **접근성 정리** (초기 포커스, AutomationId, 툴팁)
 - **문서 개수 자동 점검** 테스트 (README ↔ 카탈로그, CI 실패)
 - 최종 정리: 죽은 코드·오래된 문구 제거, 버전 2.0.0
 - 테스트 **362개**
-- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (67,611,161 bytes), SHA256 `2EAF95E7…`, 빌드 커밋 `9e3acd8`
+- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (67,611,056 bytes), SHA256 `30882C80…`, 빌드 커밋 `8a20777`
 - 릴리스 노트: [`docs/RELEASE-NOTES-v2.0.0.md`](RELEASE-NOTES-v2.0.0.md)
 - **게시하지 않음** (요청 시 태그·릴리스)
 - 이후 **유지보수 모드**: 새 기능 없음, 버그·보안 수정만
