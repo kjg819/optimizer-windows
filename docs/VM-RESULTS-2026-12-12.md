@@ -42,7 +42,7 @@
 
 - Build · Test · Publish · WPF render smoke · Self-test 단계 구성
 - 태그 push 시 `csproj <Version>` ↔ 태그 ↔ `ProductVersion` 대조
-- 최종 코드 커밋(`df473cd`) 기준 CI 통과 확인
+- 최종 코드 커밋(`1469594`) 기준 CI 통과 확인
 
 ## 비고
 
