@@ -285,7 +285,7 @@ public sealed class RestorePointViewModel : ObservableObject, IRunningWorkSource
     {
         var name = string.IsNullOrWhiteSpace(Description) ? "Optimizer 복원 지점" : Description.Trim();
 
-        var confirm = ConfirmSafe(
+        var confirm = DialogService.Confirm(
             "복원 지점 만들기",
             $"'{name}' 이름으로 시스템 복원 지점을 만듭니다.",
             "Windows는 24시간에 1회만 허용하므로, 이미 오늘 만든 적이 있으면 실패할 수 있습니다.",
@@ -323,7 +323,7 @@ public sealed class RestorePointViewModel : ObservableObject, IRunningWorkSource
 
     private async Task DeleteAllAsync()
     {
-        var confirm = ConfirmSafe(
+        var confirm = DialogService.Confirm(
             "복원 지점 모두 삭제",
             "저장된 복원 지점을 모두 삭제합니다.",
             "삭제한 복원 지점으로는 되돌릴 수 없습니다. 시스템 보호를 잠시 껐다가 다시 켜는 방식이라 시간이 걸릴 수 있습니다.",
@@ -382,21 +382,6 @@ public sealed class RestorePointViewModel : ObservableObject, IRunningWorkSource
         {
             IsBusy = false;
         }
-    }
-
-    private static bool ConfirmSafe(
-        string title,
-        string message,
-        string? detail = null,
-        bool danger = true,
-        string yesText = "예")
-    {
-        var dialog = new ConfirmDialog(title, message, detail, danger, yesText)
-        {
-            Owner = System.Windows.Application.Current?.MainWindow
-        };
-
-        return dialog.ShowDialog() == true;
     }
 
     private void RestartElevated() => ElevationService.RestartElevated();

@@ -383,7 +383,7 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
 
     private void RestartComputer()
     {
-        var confirm = ConfirmSafe(
+        var confirm = DialogService.Confirm(
             "PC 재시작",
             $"재시작하면 실행 중인 프로그램이 모두 닫힙니다.\n" +
             $"저장하지 않은 작업이 없는지 확인하세요.\n\n재시작이 필요한 항목: {RestartNeededCount}개",
@@ -416,7 +416,7 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
 
     private async Task RestartExplorerAsync()
     {
-        var confirm = ConfirmSafe(
+        var confirm = DialogService.Confirm(
             "탐색기 재시작",
             "탐색기를 재시작하면 열린 폴더 창이 닫히고 작업 표시줄이 잠시 사라집니다.",
             null,
@@ -522,7 +522,7 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
 
             if (!result.IsSuccess)
             {
-                MessageBoxSafe($"{item.Title}\n\n{result.Message}", "적용 실패");
+                DialogService.Warn($"{item.Title}\n\n{result.Message}", "적용 실패");
             }
 
             var state = await Task.Run(() => item.Tweak.CheckAsync());
@@ -695,7 +695,7 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         }
 
         var restoreTotal = targets.Count + hiddenTargets.Count;
-        var confirmRestore = ConfirmSafe(
+        var confirmRestore = DialogService.Confirm(
             "전체 복원",
             $"{restoreTotal}개 항목을 원래 값으로 복원합니다.",
             "복원 기록이 없는 항목은 그대로 둡니다.",
@@ -799,7 +799,7 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         }
 
         var targets = Items.Where(i => i.IsAvailable).ToList();
-        var confirm = ConfirmSafe(
+        var confirm = DialogService.Confirm(
             "Windows 기본값으로 초기화",
             "모든 항목을 Windows 기본값으로 되돌립니다.",
             "이 앱으로 적용한 기록이 있으면 기록된 원래 값으로 복원됩니다.",
@@ -906,18 +906,6 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         OnPropertyChanged(nameof(AppliedText));
         OnPropertyChanged(nameof(AppliedPercent));
     }
-
-    private static void MessageBoxSafe(string message, string title) =>
-        System.Windows.MessageBox.Show(message, title,
-            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
-
-    private static bool ConfirmSafe(
-        string title,
-        string message,
-        string? detail = null,
-        bool danger = true,
-        string yesText = "예") =>
-        ConfirmDialog.Ask(title, message, detail, danger, yesText);
 }
 
 /// <summary>재시작이 필요한 항목 한 줄. Note는 더 가벼운 대안 안내.</summary>

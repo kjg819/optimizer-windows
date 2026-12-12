@@ -375,7 +375,7 @@ public sealed class StartupViewModel : ObservableObject, IRunningWorkSource
             else
             {
                 StatusMessage = $"{item.Name}: {message}";
-                MessageBoxSafe($"{item.Name}\n\n{message}", "변경 실패");
+                DialogService.Warn($"{item.Name}\n\n{message}", "변경 실패");
             }
 
             RaiseCounts();
@@ -409,7 +409,7 @@ public sealed class StartupViewModel : ObservableObject, IRunningWorkSource
 
         message += "\n\n계속할까요?";
 
-        if (!ConfirmSafe(message, "시작프로그램 일괄 끄기"))
+        if (!DialogService.Confirm("시작프로그램 일괄 끄기", message, danger: true, yesText: "끄기"))
         {
             return;
         }
@@ -540,11 +540,4 @@ public sealed class StartupViewModel : ObservableObject, IRunningWorkSource
         OnPropertyChanged(nameof(ImpactChipLowText));
         OnPropertyChanged(nameof(ImpactChipUnknownText));
     }
-
-    private static bool ConfirmSafe(string message, string title) =>
-        ConfirmDialog.Ask(title, message, danger: true, yesText: "끄기");
-
-    private static void MessageBoxSafe(string message, string title) =>
-        System.Windows.MessageBox.Show(message, title,
-            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
 }

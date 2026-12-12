@@ -499,7 +499,7 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
             ? Environment.NewLine + "관리자 권한이 필요한 항목은 앱을 관리자 권한으로 다시 실행한 뒤 시도하세요."
             : string.Empty;
 
-        var confirm = ConfirmSafe(
+        var confirm = DialogService.Confirm(
             "다시 시도",
             $"{targets.Count}개 항목의 건너뛴 파일을 다시 정리합니다.\n\n" +
             "사용 중인 프로그램을 닫은 뒤 시도하세요.",
@@ -707,7 +707,7 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
         if (blocked.Count > 0)
         {
             var names = string.Join(", ", blocked.Select(b => b.Name));
-            var proceed = ConfirmSafe(
+            var proceed = DialogService.Confirm(
                 "관리자 권한 필요",
                 "관리자 권한이 필요한 항목이 포함되어 있습니다.\n해당 항목은 건너뛰고 나머지만 정리할까요?",
                 $"제외할 항목: {names}",
@@ -749,7 +749,7 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
             confirmMessage += Environment.NewLine + Environment.NewLine + recycleWarning;
         }
 
-        var confirm = ConfirmSafe(
+        var confirm = DialogService.Confirm(
             "정리 확인",
             confirmMessage,
             $"분류: {categoryText}{hiddenNote}{unscannedNote}",
@@ -851,7 +851,7 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
             return;
         }
 
-        var confirm = ConfirmSafe(
+        var confirm = DialogService.Confirm(
             "기본 정의로 되돌리기",
             "사용자 정의 파일을 백업하고 삭제합니다.\n앱을 다시 시작하면 기본 정의가 적용됩니다.",
             $"{AppPaths.CleanupDefinitions}{Environment.NewLine}백업: 같은 폴더의 .bak 파일",
@@ -1211,20 +1211,5 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
         {
             Log.Warn($"휴지통 사용량 조회 실패: {ex.Message}");
         }
-    }
-
-    private static bool ConfirmSafe(
-        string title,
-        string message,
-        string? detail = null,
-        bool danger = true,
-        string yesText = "예")
-    {
-        var dialog = new ConfirmDialog(title, message, detail, danger, yesText)
-        {
-            Owner = System.Windows.Application.Current?.MainWindow
-        };
-
-        return dialog.ShowDialog() == true;
     }
 }
