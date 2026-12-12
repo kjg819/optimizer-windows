@@ -91,6 +91,9 @@ public sealed class CrashAnalyzer
         List<string> errors,
         CancellationToken ct)
     {
+        var before = events.Count;
+        string? filterError = null;
+
         try
         {
             // 기간 필터를 XPath로 넘겨, 로그가 많아도 7일 밖 이벤트를 읽지 않는다.
@@ -104,53 +107,8 @@ public sealed class CrashAnalyzer
                 ReverseDirection = true
             };
 
-            using var reader = new EventLogReader(query);
-            var scanned = 0;
-
-            while (scanned < MaxScanPerLog && events.Count < maxEvents)
-            {
-                ct.ThrowIfCancellationRequested();
-
-                using var record = reader.ReadEvent();
-                if (record is null)
-                {
-                    break;
-                }
-
-                scanned++;
-                var time = record.TimeCreated is { } created
-                    ? new DateTimeOffset(created)
-                    : DateTimeOffset.MinValue;
-
-                if (time != DateTimeOffset.MinValue && time < cutoff)
-                {
-                    break;
-                }
-
-                var properties = new List<object?>();
-                try
-                {
-                    foreach (var property in record.Properties)
-                    {
-                        properties.Add(property.Value);
-                    }
-                }
-                catch
-                {
-                    // 속성을 읽지 못해도 메시지로 요약할 수 있다.
-                }
-
-                var crash = CrashEventClassifier.Classify(
-                    record.Id,
-                    record.ProviderName ?? string.Empty,
-                    FormatMessage(record),
-                    properties);
-
-                if (crash is not null)
-                {
-                    events.Add(crash with { Time = time });
-                }
-            }
+            ReadLogCore(query, cutoff, maxEvents, events, ct);
+            return;
         }
         catch (OperationCanceledException)
         {
@@ -158,7 +116,87 @@ public sealed class CrashAnalyzer
         }
         catch (Exception ex)
         {
-            errors.Add($"{logName}: {ex.Message}");
+            // XPath 필터가 지원되지 않는 로그/OS에서는 필터 없이 다시 읽는다.
+            filterError = ex.Message;
+
+            if (events.Count > before)
+            {
+                events.RemoveRange(before, events.Count - before);
+            }
+        }
+
+        try
+        {
+            var fallback = new EventLogQuery(logName, PathType.LogName)
+            {
+                ReverseDirection = true
+            };
+
+            ReadLogCore(fallback, cutoff, maxEvents, events, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"{logName}: {filterError} / {ex.Message}");
+        }
+    }
+
+    private static void ReadLogCore(
+        EventLogQuery query,
+        DateTimeOffset cutoff,
+        int maxEvents,
+        List<CrashEvent> events,
+        CancellationToken ct)
+    {
+        using var reader = new EventLogReader(query);
+        var scanned = 0;
+
+        while (scanned < MaxScanPerLog && events.Count < maxEvents)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            using var record = reader.ReadEvent();
+            if (record is null)
+            {
+                break;
+            }
+
+            scanned++;
+            var time = record.TimeCreated is { } created
+                ? new DateTimeOffset(created)
+                : DateTimeOffset.MinValue;
+
+            if (time != DateTimeOffset.MinValue && time < cutoff)
+            {
+                break;
+            }
+
+            var properties = new List<object?>();
+            try
+            {
+                foreach (var property in record.Properties)
+                {
+                    properties.Add(property.Value);
+                }
+            }
+            catch
+            {
+                // 속성을 읽지 못해도 메시지로 요약할 수 있다.
+            }
+
+            var crash = CrashEventClassifier.Classify(
+                record.Id,
+                record.ProviderName ?? string.Empty,
+                FormatMessage(record),
+                properties);
+
+            if (crash is not null)
+            {
+                events.Add(crash with { Time = time });
+            }
         }
     }
 

@@ -32,7 +32,7 @@ public sealed class StartupViewModel : ObservableObject, IRunningWorkSource
         ItemsView = CollectionViewSource.GetDefaultView(Items);
         ItemsView.Filter = o => o is StartupItemViewModel item && Matches(item);
 
-        RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsBusy);
+        RefreshCommand = new AsyncRelayCommand(async () => await RefreshAsync(), () => !IsBusy);
         ToggleCommand = new AsyncRelayCommand<StartupItemViewModel>(ToggleAsync, item => item.CanToggle && !IsBusy);
         DisableSelectedCommand = new AsyncRelayCommand(DisableSelectedAsync, () => CanDisableSelected);
         SelectAllCommand = new RelayCommand(SelectAll, () => !IsBusy);
@@ -270,11 +270,10 @@ public sealed class StartupViewModel : ObservableObject, IRunningWorkSource
             return;
         }
 
-        _activated = true;
-        await RefreshAsync();
+        _activated = await RefreshAsync();
     }
 
-    private async Task RefreshAsync()
+    private async Task<bool> RefreshAsync()
     {
         IsBusy = true;
 
@@ -301,11 +300,13 @@ public sealed class StartupViewModel : ObservableObject, IRunningWorkSource
             await Task.WhenAll(Items.Select(i => i.LoadDetailsAsync()));
 
             await ApplyImpactsAsync(entries);
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error("시작프로그램 조회 실패", ex);
             StatusMessage = $"목록을 불러오지 못했습니다: {ex.Message}";
+            return false;
         }
         finally
         {

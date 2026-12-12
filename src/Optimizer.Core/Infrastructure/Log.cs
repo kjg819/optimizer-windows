@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text;
 
 namespace Optimizer.Core.Infrastructure;
 
@@ -6,14 +8,33 @@ namespace Optimizer.Core.Infrastructure;
 public static class Log
 {
     private static readonly object Gate = new();
+    private static readonly ConcurrentQueue<string> Pending = new();
+    private static readonly Timer FlushTimer = new(Flush, null, 1000, 1000);
+    private static DateTime _lastCleanupDate = DateTime.Today;
+
+    static Log()
+    {
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Flush(null);
+    }
 
     /// <summary>
     /// 로그 폴더를 임시로 바꾼다. 테스트가 실제 사용자 로그를 오염시키지 않게 할 때 사용.
     /// null이면 실제 앱 로그 폴더를 쓴다.
     /// </summary>
-    public static string? DirectoryOverride { get; set; }
+    public static string? DirectoryOverride
+    {
+        get => _directoryOverride;
+        set
+        {
+            // 폴더를 바꾸기 전에 대기 중인 로그를 기존 폴더로 기록한다.
+            Flush();
+            _directoryOverride = value;
+        }
+    }
 
-    private static string LogDirectory => DirectoryOverride ?? AppPaths.Logs;
+    private static string? _directoryOverride;
+
+    private static string LogDirectory => _directoryOverride ?? AppPaths.Logs;
 
     /// <summary>기본 보관 기간(일).</summary>
     public const int DefaultKeepDays = 7;
@@ -119,15 +140,54 @@ public static class Log
 
     private static void Write(string level, string message)
     {
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level}] {message}{Environment.NewLine}";
+        Pending.Enqueue(line);
+
+        // 로그가 많을 때는 잠시 모았다가 한 번에 기록한다.
+        if (Pending.Count >= 64)
+        {
+            Flush(null);
+        }
+    }
+
+    /// <summary>대기 중인 로그를 즉시 기록한다.</summary>
+    public static void Flush() => Flush(null);
+
+    private static void Flush(object? state)
+    {
+        if (Pending.IsEmpty)
+        {
+            return;
+        }
+
         try
         {
             var directory = LogDirectory;
             Directory.CreateDirectory(directory);
 
-            var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level}] {message}{Environment.NewLine}";
+            var builder = new StringBuilder();
+            while (Pending.TryDequeue(out var line))
+            {
+                builder.Append(line);
+            }
+
+            if (builder.Length == 0)
+            {
+                return;
+            }
+
             lock (Gate)
             {
-                File.AppendAllText(Path.Combine(directory, $"{DateTime.Now:yyyy-MM-dd}.log"), line);
+                File.AppendAllText(
+                    Path.Combine(directory, $"{DateTime.Now:yyyy-MM-dd}.log"),
+                    builder.ToString());
+            }
+
+            // 장시간 실행해도 로그가 무한히 쌓이지 않게 하루 1회 정리한다.
+            if (DateTime.Today != _lastCleanupDate)
+            {
+                _lastCleanupDate = DateTime.Today;
+                CleanupOldLogs();
             }
         }
         catch

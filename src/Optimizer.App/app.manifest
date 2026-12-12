@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="1.0.0.0" name="Optimizer.app" />
+  <assemblyIdentity version="2.0.0.0" name="Optimizer.app" />
 
   <!-- asInvoker: 관리자 권한 없이도 실행되어 읽기 전용 모드로 동작한다.
        실제 시스템 변경 시점에 앱이 스스로 승격을 요청한다 (M2). -->

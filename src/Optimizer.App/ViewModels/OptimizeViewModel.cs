@@ -46,6 +46,7 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
     private string _searchText = string.Empty;
     private bool _showRestartSummary;
     private string _restartSummary = string.Empty;
+    private bool _cancelRequested;
     private readonly HashSet<string> _appliedThisSession = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -377,6 +378,9 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         OnPropertyChanged(nameof(ExplorerAfterApply));
     }
 
+    /// <summary>창을 닫을 때 다음 항목부터 적용·복원을 멈춘다.</summary>
+    public void CancelPending() => _cancelRequested = true;
+
     private void RestartComputer()
     {
         var confirm = ConfirmSafe(
@@ -555,6 +559,8 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
             return;
         }
 
+        _cancelRequested = false;
+
         var targets = Items.Where(i => !i.IsApplied && i.IsAvailable && predicate(i)).ToList();
         if (targets.Count == 0)
         {
@@ -599,6 +605,12 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
 
             foreach (var item in targets)
             {
+                if (_cancelRequested)
+                {
+                    StatusMessage = "사용자 요청으로 취소했습니다.";
+                    break;
+                }
+
                 index++;
                 item.SetBusy(true);
                 StatusMessage = $"({index}/{targets.Count}) {item.Title} 적용 중…";
@@ -697,6 +709,7 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         }
 
         IsBusy = true;
+        _cancelRequested = false;
         try
         {
             var failed = new List<string>();
@@ -704,6 +717,12 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
 
             foreach (var item in targets)
             {
+                if (_cancelRequested)
+                {
+                    StatusMessage = "사용자 요청으로 취소했습니다.";
+                    break;
+                }
+
                 index++;
                 item.SetBusy(true);
                 StatusMessage = $"({index}/{targets.Count}) {item.Title} 복원 중…";
@@ -793,6 +812,7 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         }
 
         IsBusy = true;
+        _cancelRequested = false;
         var failed = 0;
 
         try
@@ -800,6 +820,12 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
             var index = 0;
             foreach (var item in targets)
             {
+                if (_cancelRequested)
+                {
+                    StatusMessage = "사용자 요청으로 취소했습니다.";
+                    break;
+                }
+
                 index++;
                 item.SetBusy(true);
                 StatusMessage = $"({index}/{targets.Count}) {item.Title} 초기화 중…";

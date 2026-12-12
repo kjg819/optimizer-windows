@@ -88,6 +88,22 @@ jobs:
           }
           Write-Host "preview: $((Get-Item $preview).Length) bytes"
 
+      - name: Dialog render smoke
+        shell: pwsh
+        run: |
+          foreach ($kind in @("settings", "cleanup-files", "cleanup-failures", "confirm")) {
+            $preview = "artifacts/dialog-$kind.png"
+            $process = Start-Process -FilePath "artifacts/ci-publish/Optimizer.exe" `
+              -ArgumentList "--render-dialog=$kind --render-preview=$preview" -Wait -PassThru
+            if ($process.ExitCode -ne 0) {
+              throw "dialog render failed: $kind (exit $($process.ExitCode))"
+            }
+            if (-not (Test-Path $preview)) {
+              throw "dialog render output missing: $kind"
+            }
+            Write-Host "${kind}: $((Get-Item $preview).Length) bytes"
+          }
+
       - name: Self-test (apply and revert)
         shell: pwsh
         run: |

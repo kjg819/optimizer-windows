@@ -936,6 +936,13 @@ public sealed class ChecksViewModel : ObservableObject, IRunningWorkSource
         StatusMessage = "검사를 취소하는 중…";
     }
 
+    /// <summary>창을 닫을 때 진행 중인 검사·복구를 취소한다.</summary>
+    public void CancelRunningWork()
+    {
+        _scanCts?.Cancel();
+        _repairCts?.Cancel();
+    }
+
     private void RaiseProgress()
     {
         OnPropertyChanged(nameof(ProgressPercent));

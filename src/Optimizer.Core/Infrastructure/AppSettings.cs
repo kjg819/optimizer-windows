@@ -51,8 +51,8 @@ public sealed class AppSettings
     /// <summary>잘못된 값이 들어와도 앱이 안전하게 동작하도록 범위를 맞춘다.</summary>
     public void Normalize()
     {
-        WindowWidth = Math.Clamp(WindowWidth, 800, 10000);
-        WindowHeight = Math.Clamp(WindowHeight, 400, 10000);
+        WindowWidth = Math.Clamp(WindowWidth, 900, 10000);
+        WindowHeight = Math.Clamp(WindowHeight, 420, 10000);
         WindowLeft = NormalizeCoordinate(WindowLeft);
         WindowTop = NormalizeCoordinate(WindowTop);
 

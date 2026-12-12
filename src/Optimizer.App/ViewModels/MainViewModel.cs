@@ -81,6 +81,26 @@ public sealed class MainViewModel : ObservableObject
     internal static bool HasRunningWorkIn(IEnumerable<object> views) =>
         views.Any(view => view is FrameworkElement { DataContext: IRunningWorkSource { IsBusy: true } });
 
+    /// <summary>창을 닫기 전에 오래 걸리는 정리·적용·검사 작업을 취소한다.</summary>
+    public void CancelRunningWork()
+    {
+        foreach (var view in _viewCache.Values)
+        {
+            switch (view)
+            {
+                case CleanupView { DataContext: CleanupViewModel cleanup }:
+                    cleanup.CancelRunningWork();
+                    break;
+                case OptimizeView { DataContext: OptimizeViewModel optimize }:
+                    optimize.CancelPending();
+                    break;
+                case ChecksView { DataContext: ChecksViewModel checks }:
+                    checks.CancelRunningWork();
+                    break;
+            }
+        }
+    }
+
     public bool NeedsElevation => !IsElevated;
 
     /// <summary>관리자 권한으로 앱을 다시 시작한다. 취소하면 아무 일도 하지 않는다.</summary>

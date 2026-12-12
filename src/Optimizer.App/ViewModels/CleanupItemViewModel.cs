@@ -45,19 +45,6 @@ public sealed class CleanupItemViewModel : ObservableObject
         }
     }
 
-    /// <summary>경로 존재 여부를 다시 확인한다. 값이 바뀌면 true.</summary>
-    public bool RefreshAvailability()
-    {
-        var next = Target.IsAvailable;
-        if (next == _isAvailable)
-        {
-            return false;
-        }
-
-        IsAvailable = next;
-        return true;
-    }
-
     /// <summary>백그라운드에서 확인한 경로 존재 여부를 반영한다. 값이 바뀌면 true.</summary>
     public bool SetAvailable(bool available)
     {

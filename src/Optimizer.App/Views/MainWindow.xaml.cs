@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Threading;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -467,6 +468,15 @@ public partial class MainWindow : Window
                     "그래도 닫기"))
             {
                 return;
+            }
+
+            // 긴 작업은 취소 신호를 보내고, 최대 2초 동안 정리될 시간을 준다.
+            _viewModel.CancelRunningWork();
+            var deadline = DateTime.UtcNow.AddSeconds(2);
+            while (_viewModel.HasRunningWork && DateTime.UtcNow < deadline)
+            {
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                Thread.Sleep(20);
             }
         }
 

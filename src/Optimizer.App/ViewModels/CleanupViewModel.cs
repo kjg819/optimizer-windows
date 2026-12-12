@@ -30,6 +30,7 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
     private string _skipDetail = string.Empty;
     private bool _showAvailableOnly = true;
     private bool _showSelectedOnly;
+    private int _availabilityVersion;
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _cleanCts;
     private bool _isScanning;
@@ -476,6 +477,9 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
         StatusMessage = cleaning ? "정리를 취소하는 중…" : "스캔을 취소하는 중…";
     }
 
+    /// <summary>창을 닫을 때 진행 중인 스캔·정리를 취소한다.</summary>
+    public void CancelRunningWork() => CancelScan();
+
     private async Task RetryFailedAsync()
     {
         var targets = Items
@@ -647,9 +651,6 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
                 {
                     totals.Failures.Add($"{item.Name}: {error}");
                 }
-
-                var rescan = await _engine.ScanAsync(item.Target, ct);
-                item.SetScanResult(rescan.TotalBytes, rescan.FileCount);
 
                 var itemMessage = result.DeletedFiles > 0
                     ? result.SkippedFiles > 0
@@ -997,6 +998,7 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
     /// <summary>경로 확인(Directory.Exists)을 UI 스레드 밖에서 실행한다. (네트워크·외장 드라이브 대비)</summary>
     private async Task RefreshAvailabilityAsync()
     {
+        var version = ++_availabilityVersion;
         List<(CleanupItemViewModel Item, bool Available)> results;
 
         try
@@ -1010,7 +1012,8 @@ public sealed class CleanupViewModel : ObservableObject, IRunningWorkSource
             return;
         }
 
-        if (ItemsView is null)
+        // 더 새로운 확인 요청이 시작됐다면 이 결과는 버린다.
+        if (version != _availabilityVersion || ItemsView is null)
         {
             return;
         }

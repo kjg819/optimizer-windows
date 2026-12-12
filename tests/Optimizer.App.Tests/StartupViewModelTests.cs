@@ -16,7 +16,26 @@ public sealed class StartupViewModelTests
             AsyncTestPump.Wait(viewModel.ActivateAsync());
             AsyncTestPump.Wait(viewModel.ActivateAsync());
 
-            Assert.Equal(1, fake.GetCalls);
+            Assert.True(fake.GetCalls == 1,
+                $"calls={fake.GetCalls}, busy={viewModel.IsBusy}, status={viewModel.StatusMessage}");
+        });
+    }
+
+    [Fact]
+    public void ActivateAsync_RetriesAfterFailure()
+    {
+        StaRunner.Run(() =>
+        {
+            var fake = new FakeStartupManager(Array.Empty<StartupEntry>())
+            {
+                FailuresRemaining = 1
+            };
+            var viewModel = new StartupViewModel(fake);
+
+            AsyncTestPump.Wait(viewModel.ActivateAsync());
+            AsyncTestPump.Wait(viewModel.ActivateAsync());
+
+            Assert.Equal(2, fake.GetCalls);
         });
     }
 
@@ -28,9 +47,18 @@ public sealed class StartupViewModelTests
 
         public int GetCalls { get; private set; }
 
+        public int FailuresRemaining { get; set; }
+
         public IReadOnlyList<StartupEntry> GetEntries()
         {
             GetCalls++;
+
+            if (FailuresRemaining > 0)
+            {
+                FailuresRemaining--;
+                throw new InvalidOperationException("테스트 실패");
+            }
+
             return _entries;
         }
 

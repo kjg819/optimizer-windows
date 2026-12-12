@@ -16,7 +16,9 @@ internal static class StaRunner
             try
             {
                 // Dispatcher가 없으면 일부 WPF 타입이 생성되지 않는다.
-                _ = Dispatcher.CurrentDispatcher;
+                var dispatcher = Dispatcher.CurrentDispatcher;
+                SynchronizationContext.SetSynchronizationContext(
+                    new DispatcherSynchronizationContext(dispatcher));
                 action();
             }
             catch (Exception ex)

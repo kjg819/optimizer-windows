@@ -22,8 +22,8 @@ public sealed class AppSettingsTests
 
         settings.Normalize();
 
-        Assert.Equal(800, settings.WindowWidth);
-        Assert.Equal(400, settings.WindowHeight);
+        Assert.Equal(900, settings.WindowWidth);
+        Assert.Equal(420, settings.WindowHeight);
         Assert.Null(settings.WindowLeft);
         Assert.Null(settings.WindowTop);
         Assert.Equal(1, settings.LogRetentionDays);

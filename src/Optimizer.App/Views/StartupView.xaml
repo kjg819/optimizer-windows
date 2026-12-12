@@ -292,7 +292,7 @@
                     </TextBlock.Style>
                 </TextBlock>
                 <Button Content="✕" AutomationProperties.Name="검색어 지우기" ToolTip="검색어 지우기" Command="{Binding ClearSearchCommand}" FontSize="{DynamicResource FontSize10}"
-                        Width="20" Height="20" Padding="0" HorizontalAlignment="Right"
+                        Width="24" Height="24" Padding="0" HorizontalAlignment="Right"
                         VerticalAlignment="Center" Margin="0,0,4,0">
                     <Button.Style>
                         <Style TargetType="Button">
