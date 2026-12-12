@@ -93,7 +93,7 @@
                                     </WrapPanel>
                                     <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6"
                                             Padding="10,8" Margin="0,10,0,0">
-                                        <TextBlock x:Name="FontPreviewText" Text="가나다 ABC 123 · 미리 보기"
+                                        <TextBlock Text="가나다 ABC 123 · 미리 보기"
                                                    FontSize="{DynamicResource FontSize15}"
                                                    TextWrapping="Wrap" />
                                     </Border>

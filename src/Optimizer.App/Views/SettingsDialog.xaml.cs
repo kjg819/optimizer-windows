@@ -243,7 +243,7 @@ public partial class SettingsDialog : Window
     {
         if (_availableUpdate is { } update)
         {
-            if (!UpdateService.IsTrustedReleaseUrl(update.ReleaseUrl))
+            if (!UrlGuard.IsTrustedReleaseUrl(update.ReleaseUrl))
             {
                 Log.Warn($"신뢰할 수 없는 업데이트 링크: {update.ReleaseUrl}");
                 StatusText.Text = "업데이트 링크를 열지 못했습니다.";

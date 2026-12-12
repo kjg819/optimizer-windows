@@ -6,8 +6,6 @@ public enum StartupLocation
 {
     RunCurrentUser,
     RunLocalMachine,
-    RunOnceCurrentUser,
-    RunOnceLocalMachine,
     FolderCurrentUser,
     FolderAllUsers,
 
@@ -65,8 +63,6 @@ public static class StartupLabels
     {
         StartupLocation.RunCurrentUser => "HKCU Run",
         StartupLocation.RunLocalMachine => "HKLM Run",
-        StartupLocation.RunOnceCurrentUser => "HKCU RunOnce",
-        StartupLocation.RunOnceLocalMachine => "HKLM RunOnce",
         StartupLocation.FolderCurrentUser => "시작 폴더",
         StartupLocation.FolderAllUsers => "공용 시작 폴더",
         StartupLocation.RunLocalMachine32 => "HKLM Run (32비트)",

@@ -381,7 +381,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!UpdateService.IsTrustedReleaseUrl(update.ReleaseUrl))
+        if (!UrlGuard.IsTrustedReleaseUrl(update.ReleaseUrl))
         {
             Log.Warn($"신뢰할 수 없는 업데이트 링크: {update.ReleaseUrl}");
             return;

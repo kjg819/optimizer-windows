@@ -87,9 +87,6 @@ internal sealed class UpdateService
         return new Version(version.Major, version.Minor, Math.Max(0, version.Build));
     }
 
-    /// <summary>업데이트 릴리스 링크는 GitHub HTTPS 주소만 연다. (로컬 캐시 변조 대비)</summary>
-    public static bool IsTrustedReleaseUrl(string? url) => UrlGuard.IsTrustedReleaseUrl(url);
-
     private static UpdateInfo? FromCache(UpdateCheckCache cache, Version current)
     {
         if (string.IsNullOrWhiteSpace(cache.LatestVersion) ||

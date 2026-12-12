@@ -183,10 +183,8 @@ public sealed class StartupManager : IStartupManager
 
     private static (RegistryHive Hive, string SubKey) ApprovedTarget(StartupLocation location) => location switch
     {
-        StartupLocation.RunCurrentUser or StartupLocation.RunOnceCurrentUser
-            => (RegistryHive.CurrentUser, "Run"),
-        StartupLocation.RunLocalMachine or StartupLocation.RunOnceLocalMachine
-            => (RegistryHive.LocalMachine, "Run"),
+        StartupLocation.RunCurrentUser => (RegistryHive.CurrentUser, "Run"),
+        StartupLocation.RunLocalMachine => (RegistryHive.LocalMachine, "Run"),
         StartupLocation.RunLocalMachine32
             => (RegistryHive.LocalMachine, "Run32"),
         StartupLocation.FolderCurrentUser => (RegistryHive.CurrentUser, "StartupFolder"),

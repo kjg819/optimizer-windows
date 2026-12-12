@@ -58,7 +58,7 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="SettingsButton" Style="{StaticResource TitleBarButton}"
+                    <Button Style="{StaticResource TitleBarButton}"
                             Click="SettingsButton_Click"
                             AutomationProperties.AutomationId="OpenSettingsButton"
                             ToolTip="설정 (Ctrl+,)"
@@ -67,7 +67,7 @@
                                    FontSize="{DynamicResource FontSize15}" />
                     </Button>
 
-                    <Button x:Name="MinimizeButton" Style="{StaticResource TitleBarButton}"
+                    <Button Style="{StaticResource TitleBarButton}"
                             Click="MinimizeButton_Click"
                             AutomationProperties.Name="최소화" ToolTip="최소화"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
@@ -76,7 +76,7 @@
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                     </Button>
 
-                    <Button x:Name="MaximizeButton" Style="{StaticResource TitleBarButton}"
+                    <Button Style="{StaticResource TitleBarButton}"
                             Click="MaximizeButton_Click"
                             AutomationProperties.Name="최대화" ToolTip="최대화 / 이전 크기"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
@@ -96,7 +96,7 @@
                         </Grid>
                     </Button>
 
-                    <Button x:Name="CloseButton" Style="{StaticResource CloseButton}"
+                    <Button Style="{StaticResource CloseButton}"
                             Click="CloseButton_Click"
                             AutomationProperties.Name="닫기" ToolTip="닫기"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">

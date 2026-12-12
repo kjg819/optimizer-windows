@@ -39,6 +39,5 @@
 
     <!-- 치수 -->
     <CornerRadius x:Key="CardRadius">12</CornerRadius>
-    <CornerRadius x:Key="ControlRadius">8</CornerRadius>
 
 </ResourceDictionary>

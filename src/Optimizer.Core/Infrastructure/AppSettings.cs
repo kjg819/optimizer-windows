@@ -95,7 +95,7 @@ public sealed class AppSettings
             : null;
 
     /// <summary>설정 파일을 읽지 못해 기본값을 사용 중인지. 이 상태에서는 덮어쓰지 않는다.</summary>
-    public static bool LastLoadFailed { get; private set; }
+    private static bool LastLoadFailed { get; set; }
 
     /// <summary>현재 값을 읽어 일부만 바꾼 뒤 저장한다(다른 화면의 설정을 덮어쓰지 않음).</summary>
     public static void Update(Action<AppSettings> mutate)
