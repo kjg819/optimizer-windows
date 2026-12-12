@@ -29,6 +29,7 @@
 | WPF 렌더 스모크 (`--render-preview`) | exit 0, PNG 84,177 bytes |
 | 대화상자 렌더 (settings·cleanup-files·cleanup-failures·confirm) | exit 0, PNG 생성 |
 | 확장 자가 점검 (power·Nagle·service) | **10단계: 9 PASS · 1 SKIP**, 저널 0→0 |
+| E2E UI 자동화 | `%TEMP%` 마커 실제 삭제 PASS · 시작프로그램 끄기 PASS |
 | `--self-test` | **9 / 9 PASS**, 저널 0 → 0 변경 |
 
 ## ReadyToRun 제외

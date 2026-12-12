@@ -130,6 +130,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Title}" FontSize="{DynamicResource FontSize13}"
+                                               AutomationProperties.Name="{Binding Title}"
                                                Foreground="{Binding Foreground,
                                                           RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
                                 </DataTemplate>
