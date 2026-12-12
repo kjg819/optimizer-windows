@@ -7,17 +7,17 @@
 | 항목 | 값 |
 |---|---|
 | 파일 | `artifacts/Optimizer-v2.0.0.exe` |
-| 크기 | 67,609,000 bytes (64.5 MB) |
-| SHA256 | `B2A541B4E68439A01616A3D9713EA8888E13622A0A54BDC39963A2450035E28D` |
-| ProductVersion | `2.0.0+df473cd92261b69cf3a4e5f0ed128c7f6b227887` |
-| 빌드 커밋 | `df473cd` |
+| 크기 | 67,610,041 bytes (64.5 MB) |
+| SHA256 | `191164819CF2A60C6F6FEA2083CFED5154E14684DDE36E0BC66945642CA3635B` |
+| ProductVersion | `2.0.0+1469594f6c368f2841c81e2871b019eb307ade65` |
+| 빌드 커밋 | `1469594` |
 
 ## 빌드·테스트
 
 | 항목 | 결과 |
 |---|---|
 | `dotnet build -warnaserror` | 경고 0 · 오류 0 |
-| 단위 테스트 | **358개 통과** (Core 302 · App 56) |
+| 단위 테스트 | **360개 통과** (Core 303 · App 57) |
 | 의존성 감사 | `dotnet list package --vulnerable` 취약 패키지 **0** |
 | 문서 개수 일치 | README ↔ 카탈로그 테스트 통과 |
 
@@ -27,6 +27,7 @@
 |---|---|
 | GUI 시작 | 프로세스 정상, UI 예외 없음 |
 | WPF 렌더 스모크 (`--render-preview`) | exit 0, PNG 84,177 bytes |
+| 대화상자 렌더 (settings·cleanup-files·cleanup-failures·confirm) | exit 0, PNG 생성 |
 | `--self-test` | **9 / 9 PASS**, 저널 0 → 0 변경 |
 
 ## ReadyToRun 제외
