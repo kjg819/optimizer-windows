@@ -7,10 +7,10 @@
 | 항목 | 값 |
 |---|---|
 | 파일 | `artifacts/Optimizer-v2.0.0.exe` |
-| 크기 | 67,611,448 bytes (64.5 MB) |
-| SHA256 | `840C706BDDFDA4372A97A1E14F805F827BF9CD72676DA5E4249D592A66A2FA3D` |
-| ProductVersion | `2.0.0+d2288744d38fccba34f3efa8b8ef8e9c0c0ab34c` |
-| 빌드 커밋 | `d228874` |
+| 크기 | 67,611,161 bytes (64.5 MB) |
+| SHA256 | `2EAF95E7A2039AE50844B3FFD366B860314C831EDE9843F3A005D8C040CF8C1A` |
+| ProductVersion | `2.0.0+9e3acd86fedaab9e6962386fce86effd14c7bd7b` |
+| 빌드 커밋 | `9e3acd8` |
 
 ## 빌드·테스트
 
