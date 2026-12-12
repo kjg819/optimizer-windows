@@ -7,10 +7,10 @@
 | 항목 | 값 |
 |---|---|
 | 파일 | `artifacts/Optimizer-v2.0.0.exe` |
-| 크기 | 67,610,041 bytes (64.5 MB) |
-| SHA256 | `191164819CF2A60C6F6FEA2083CFED5154E14684DDE36E0BC66945642CA3635B` |
-| ProductVersion | `2.0.0+1469594f6c368f2841c81e2871b019eb307ade65` |
-| 빌드 커밋 | `1469594` |
+| 크기 | 67,611,448 bytes (64.5 MB) |
+| SHA256 | `840C706BDDFDA4372A97A1E14F805F827BF9CD72676DA5E4249D592A66A2FA3D` |
+| ProductVersion | `2.0.0+d2288744d38fccba34f3efa8b8ef8e9c0c0ab34c` |
+| 빌드 커밋 | `d228874` |
 
 ## 빌드·테스트
 
@@ -44,7 +44,7 @@
 
 - Build · Test · Publish · WPF render smoke · Self-test 단계 구성
 - 태그 push 시 `csproj <Version>` ↔ 태그 ↔ `ProductVersion` 대조
-- 최종 코드 커밋(`1469594`) 기준 CI 통과 확인
+- 최종 코드 커밋(`d228874`) 기준 CI 통과 확인
 
 ## 비고
 

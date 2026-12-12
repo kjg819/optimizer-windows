@@ -90,6 +90,8 @@
 - 단위 테스트 **362개** (Core 305 · App 57)
 - 문서 개수 일치 테스트 포함 (README ↔ 카탈로그)
 - VM `--self-test` **9 / 9 PASS**
+- VM 확장 자가 점검(power·Nagle·service) **10단계: 9 PASS · 1 SKIP**
+- xunit v3 기반 테스트 362개
 - VM **GUI 시작·WPF 렌더 스모크** PASS
 - CI에서도 `--self-test`·렌더 스모크 실행, 태그 릴리스 시 버전 대조
 - `dotnet list package --vulnerable` **취약 패키지 0**
@@ -98,7 +100,7 @@
 
 ## 파일
 
-- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (67,610,041 bytes / 64.5 MB)
-- SHA256: `191164819CF2A60C6F6FEA2083CFED5154E14684DDE36E0BC66945642CA3635B`
-- 빌드 커밋: `1469594`
+- 준비 자산: `artifacts/Optimizer-v2.0.0.exe` (67,611,448 bytes / 64.5 MB)
+- SHA256: `840C706BDDFDA4372A97A1E14F805F827BF9CD72676DA5E4249D592A66A2FA3D`
+- 빌드 커밋: `d228874`
 - **게시하지 않음** (요청 시 태그·릴리스)
