@@ -467,7 +467,9 @@ public static class TweakCatalog
                 .FindAll("net.nagle")
                 .Select(RegistryTweak.FromJournalEntry)
                 .OfType<ITweak>()
-                .ToList()),
+                .ToList(),
+            // 기록이 없으면 현재 활성 어댑터를 Windows 기본값으로 되돌린다.
+            fallbackToProvider: true),
 
         // ===== 예약 작업 (1) =====
         new TelemetryTaskTweak()

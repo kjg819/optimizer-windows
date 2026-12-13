@@ -65,4 +65,10 @@ public interface ITweak
     Task<TweakResult> ApplyAsync(TweakContext context, CancellationToken ct = default);
 
     Task<TweakResult> RevertAsync(TweakContext context, CancellationToken ct = default);
+
+    /// <summary>
+    /// 복원 기록이 없을 때도 Windows 기본값으로 되돌릴 수 있는지.
+    /// 원래 사용자 값을 알 수 없는 항목은 false로 두어 무리하게 변경하지 않는다.
+    /// </summary>
+    bool CanRevertWithoutJournal => false;
 }

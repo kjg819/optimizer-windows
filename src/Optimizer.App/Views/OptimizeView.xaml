@@ -506,6 +506,7 @@
                                 </Button>
 
                                 <Button Content="복원" Padding="14,6" FontSize="{DynamicResource FontSize12}"
+                                        ToolTip="{Binding RestoreHint}"
                                         Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}">
                                     <Button.Style>

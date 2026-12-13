@@ -46,6 +46,9 @@ public sealed class ServiceTweak : ITweak
     public bool RequiresReboot => false;
     public TweakRestart Restart => TweakRestart.None;
 
+    /// <summary>기록이 없어도 이 서비스의 Windows 기본 시작 유형으로 되돌릴 수 있다.</summary>
+    public bool CanRevertWithoutJournal => true;
+
     private string KeyPath => $"{ServicesRoot}\\{_serviceName}";
     private string TargetPath => $"HKLM\\{KeyPath}\\Start";
 

@@ -57,6 +57,9 @@ public sealed class RegistryTweak : ITweak
     public bool RequiresReboot { get; }
     public TweakRestart Restart { get; }
 
+    /// <summary>기록이 없어도 Windows 기본값(또는 값 없음)으로 되돌릴 수 있다.</summary>
+    public bool CanRevertWithoutJournal => true;
+
     internal string TargetPath => $"{RegistryValueCodec.HiveName(_hive)}\\{_keyPath}\\{_valueName}";
 
     /// <summary>저널 항목의 대상 경로로 복원용 트윅을 재구성한다. (적용 시점에만 있던 대상)</summary>

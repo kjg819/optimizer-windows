@@ -41,6 +41,9 @@ public sealed partial class PowerSchemeTweak : ITweak
 
     public TweakRestart Restart => TweakRestart.None;
 
+    /// <summary>기록이 없어도 Windows 기본 전원 관리 옵션(균형 조정)으로 되돌릴 수 있다.</summary>
+    public bool CanRevertWithoutJournal => true;
+
     public Task<TweakState> CheckAsync(CancellationToken ct = default)
     {
         var active = GetActiveScheme();

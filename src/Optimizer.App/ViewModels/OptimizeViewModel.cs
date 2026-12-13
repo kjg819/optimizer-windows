@@ -501,11 +501,30 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
             return;
         }
 
+        var usedDefault = false;
+
         if (item.IsApplied && !HasJournal(item.Tweak.Id))
         {
-            item.Report("복원 기록이 없습니다.");
-            StatusMessage = $"{item.Title}: 이 항목은 이 앱으로 적용한 기록이 없어 되돌릴 값이 없습니다.";
-            return;
+            if (!item.Tweak.CanRevertWithoutJournal)
+            {
+                item.Report("복원 기록이 없습니다.");
+                StatusMessage = $"{item.Title}: 이 항목은 복원 기록이 없어 원래 값을 알 수 없습니다. Windows 설정에서 직접 변경하세요.";
+                return;
+            }
+
+            var confirmDefault = DialogService.Confirm(
+                "Windows 기본값으로 끄기",
+                $"{item.Title} 항목은 이 앱으로 적용한 기록이 없습니다.",
+                "원래 사용자 설정 대신 Windows 기본값으로 되돌립니다. 계속할까요?",
+                danger: true,
+                yesText: "기본값으로 끄기");
+            if (!confirmDefault)
+            {
+                StatusMessage = $"{item.Title}: 기본값 복원을 취소했습니다.";
+                return;
+            }
+
+            usedDefault = true;
         }
 
         IsBusy = true;
@@ -528,7 +547,14 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
             var state = await Task.Run(() => item.Tweak.CheckAsync());
             item.SetState(state);
 
-            if (item.IsApplied)
+            if (usedDefault && result.IsSuccess && item.IsApplied)
+            {
+                // Windows 기본값 자체가 이 항목의 적용값과 같은 경우.
+                item.Report("Windows 기본값과 같은 상태입니다.");
+                StatusMessage = $"{item.Title}: Windows 기본값과 같은 상태라 이 앱이 바꾼 값이 없습니다.";
+            }
+
+            if (item.IsApplied && !usedDefault)
             {
                 _appliedThisSession.Add(item.Tweak.Id);
             }
@@ -678,8 +704,12 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         }
 
         var applied = Items.Where(i => i.IsApplied).ToList();
-        var targets = applied.Where(i => HasJournal(i.Tweak.Id)).ToList();
-        var untracked = applied.Count - targets.Count;
+        var tracked = applied.Where(i => HasJournal(i.Tweak.Id)).ToList();
+        var fallback = applied
+            .Where(i => !HasJournal(i.Tweak.Id) && i.Tweak.CanRevertWithoutJournal)
+            .ToList();
+        var unsupported = applied.Count - tracked.Count - fallback.Count;
+        var targets = tracked.Concat(fallback).ToList();
 
         // 숨긴 중복 항목도 저널 기록이 있으면 함께 복원한다.
         var hiddenTargets = _tweaks
@@ -688,18 +718,32 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
 
         if (targets.Count == 0 && hiddenTargets.Count == 0)
         {
-            StatusMessage = untracked > 0
-                ? "복원할 기록이 없습니다. 이 앱으로 적용한 항목이 없습니다."
+            StatusMessage = unsupported > 0
+                ? "복원할 기록이 없고, 원래 값을 알 수 없는 항목만 남아 있습니다. Windows 설정에서 직접 변경하세요."
                 : "복원할 항목이 없습니다.";
             return;
         }
 
         var restoreTotal = targets.Count + hiddenTargets.Count;
+        var detail = new List<string>();
+        if (tracked.Count > 0)
+        {
+            detail.Add($"{tracked.Count}개는 기록된 원래 값으로 복원합니다.");
+        }
+        if (fallback.Count > 0)
+        {
+            detail.Add($"{fallback.Count}개는 복원 기록이 없어 Windows 기본값으로 되돌립니다.");
+        }
+        if (unsupported > 0)
+        {
+            detail.Add($"원래 값을 알 수 없는 {unsupported}개는 건너뜁니다.");
+        }
+
         var confirmRestore = DialogService.Confirm(
             "전체 복원",
-            $"{restoreTotal}개 항목을 원래 값으로 복원합니다.",
-            "복원 기록이 없는 항목은 그대로 둡니다.",
-            danger: false,
+            $"{restoreTotal}개 항목을 되돌립니다.",
+            string.Join("\n", detail),
+            danger: fallback.Count > 0 || unsupported > 0,
             yesText: "복원");
 
         if (!confirmRestore)
@@ -713,19 +757,23 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         try
         {
             var failed = new List<string>();
+            var canceled = false;
             var index = 0;
 
             foreach (var item in targets)
             {
                 if (_cancelRequested)
                 {
-                    StatusMessage = "사용자 요청으로 취소했습니다.";
+                    canceled = true;
                     break;
                 }
 
                 index++;
                 item.SetBusy(true);
-                StatusMessage = $"({index}/{targets.Count}) {item.Title} 복원 중…";
+                var useDefault = !HasJournal(item.Tweak.Id) && item.Tweak.CanRevertWithoutJournal;
+                StatusMessage = useDefault
+                    ? $"({index}/{targets.Count}) {item.Title} 기본값으로 되돌리는 중…"
+                    : $"({index}/{targets.Count}) {item.Title} 복원 중…";
 
                 try
                 {
@@ -768,11 +816,23 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
                 }
             }
 
-            StatusMessage = failed.Count == 0
-                ? untracked > 0
-                    ? $"전체 복원 완료. {AppliedText}. 복원 기록이 없는 {untracked}개 항목은 그대로 두었습니다."
-                    : $"전체 복원 완료. {AppliedText}."
-                : $"일부 항목 복원 실패({failed.Count}개). 로그를 확인하세요.";
+            var notes = new List<string>();
+            if (fallback.Count > 0)
+            {
+                var restoredFallback = fallback.Count(i => !i.IsApplied);
+                notes.Add($"복원 기록이 없던 {restoredFallback}개는 Windows 기본값으로 되돌렸습니다.");
+            }
+            if (unsupported > 0)
+            {
+                notes.Add($"원래 값을 알 수 없는 {unsupported}개는 건너뛰었습니다.");
+            }
+
+            var noteText = notes.Count > 0 ? " " + string.Join(" ", notes) : string.Empty;
+            StatusMessage = canceled
+                ? $"전체 복원을 취소했습니다. {AppliedText}.{noteText}"
+                : failed.Count == 0
+                    ? $"전체 복원 완료. {AppliedText}.{noteText}"
+                    : $"일부 항목 복원 실패({failed.Count}개). {AppliedText}.{noteText} 자세한 내용은 로그를 확인하세요.";
 
             foreach (var failure in failed)
             {
@@ -802,7 +862,8 @@ public sealed class OptimizeViewModel : ObservableObject, IRunningWorkSource
         var confirm = DialogService.Confirm(
             "Windows 기본값으로 초기화",
             "모든 항목을 Windows 기본값으로 되돌립니다.",
-            "이 앱으로 적용한 기록이 있으면 기록된 원래 값으로 복원됩니다.",
+            "적용 기록이 있으면 기록된 원래 값으로, 없으면 Windows 기본값으로 되돌립니다.\n" +
+            "원래 값을 알 수 없는 전원 세부 설정은 건너뜁니다.",
             danger: true,
             yesText: "초기화");
 

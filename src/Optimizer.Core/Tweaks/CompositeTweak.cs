@@ -10,6 +10,7 @@ public sealed class CompositeTweak : ITweak
 {
     private readonly Func<IReadOnlyList<ITweak>> _provider;
     private readonly Func<TweakContext, IReadOnlyList<ITweak>>? _revertProvider;
+    private readonly bool _fallbackToProvider;
 
     public CompositeTweak(
         string id,
@@ -19,7 +20,8 @@ public sealed class CompositeTweak : ITweak
         RiskLevel risk,
         Func<IReadOnlyList<ITweak>> provider,
         string? effectNote = null,
-        Func<TweakContext, IReadOnlyList<ITweak>>? revertProvider = null)
+        Func<TweakContext, IReadOnlyList<ITweak>>? revertProvider = null,
+        bool fallbackToProvider = false)
     {
         Id = id;
         Title = title;
@@ -28,6 +30,7 @@ public sealed class CompositeTweak : ITweak
         Risk = risk;
         _provider = provider;
         _revertProvider = revertProvider;
+        _fallbackToProvider = fallbackToProvider;
         EffectNote = effectNote;
     }
 
@@ -43,6 +46,13 @@ public sealed class CompositeTweak : ITweak
         .Select(t => t.Restart)
         .DefaultIfEmpty(TweakRestart.None)
         .Max();
+
+    /// <summary>
+    /// 모든 하위 항목이 기본값 복원을 지원하고, 기록 기반 복원에만 의존하지 않을 때 true.
+    /// </summary>
+    public bool CanRevertWithoutJournal =>
+        _provider().All(t => t.CanRevertWithoutJournal) &&
+        (_revertProvider is null || _fallbackToProvider);
 
     public async Task<TweakState> CheckAsync(CancellationToken ct = default)
     {
@@ -117,6 +127,12 @@ public sealed class CompositeTweak : ITweak
 
         // 어댑터처럼 적용 시점에만 존재하던 대상을 저널에서 복원한다.
         var children = _revertProvider?.Invoke(context) ?? _provider();
+
+        // 기록이 없을 때도 현재 하위 항목을 기본값으로 되돌릴 수 있게 한다.
+        if (_revertProvider is not null && children.Count == 0 && _fallbackToProvider)
+        {
+            children = _provider();
+        }
 
         foreach (var child in children)
         {

@@ -55,6 +55,9 @@ public sealed class ShellCommandTweak : ITweak
     public TweakRestart Restart { get; }
     public string? EffectNote { get; }
 
+    /// <summary>기록이 없어도 이 앱이 등록한 셸 메뉴 키를 지워 되돌릴 수 있다.</summary>
+    public bool CanRevertWithoutJournal => true;
+
     private string VerbPath(ShellVerbTarget target) => $@"Software\Classes\{target.ParentPath}\{_verbName}";
 
     private string TargetPath(ShellVerbTarget target) =>

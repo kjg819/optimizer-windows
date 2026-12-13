@@ -50,6 +50,9 @@ public sealed class RegistryKeyTweak : ITweak
     public TweakRestart Restart { get; }
     public string? EffectNote { get; }
 
+    /// <summary>기록이 없어도 키를 지워 Windows 기본값(키 없음)으로 되돌릴 수 있다.</summary>
+    public bool CanRevertWithoutJournal => true;
+
     internal string TargetPath => $"{RegistryValueCodec.HiveName(_hive)}\\{_keyPath}";
 
     public Task<TweakState> CheckAsync(CancellationToken ct = default)

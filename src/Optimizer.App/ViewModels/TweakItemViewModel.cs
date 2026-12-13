@@ -81,6 +81,10 @@ public sealed class TweakItemViewModel : ObservableObject
 
     public string ActionText => IsApplied ? "복원" : "적용";
 
+    public string RestoreHint => Tweak.CanRevertWithoutJournal
+        ? "복원 기록이 있으면 원래 값으로, 없으면 Windows 기본값으로 되돌립니다."
+        : "복원 기록이 없으면 원래 값을 알 수 없어 되돌릴 수 없습니다. Windows 설정에서 직접 변경하세요.";
+
     public bool CanToggle => !_isBusy && IsAvailable;
 
     public string? LastMessage

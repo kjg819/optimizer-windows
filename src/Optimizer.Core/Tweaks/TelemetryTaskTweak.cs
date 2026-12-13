@@ -58,6 +58,9 @@ public sealed class TelemetryTaskTweak : ITweak
 
     public string? EffectNote => "백그라운드 부하 감소 · FPS 효과는 작음";
 
+    /// <summary>기록이 없어도 대상 작업을 다시 사용으로 바꿔 Windows 기본값으로 되돌릴 수 있다.</summary>
+    public bool CanRevertWithoutJournal => true;
+
     public async Task<TweakState> CheckAsync(CancellationToken ct = default)
     {
         var tasks = await QueryAsync(ct);
@@ -162,13 +165,35 @@ public sealed class TelemetryTaskTweak : ITweak
         var entries = context.Journal.FindAll(Id)
             .Where(entry => string.Equals(entry.Adapter, Adapter, StringComparison.OrdinalIgnoreCase))
             .ToList();
+        var tasks = await QueryAsync(ct);
 
         if (entries.Count == 0)
         {
-            return TweakResult.Skipped(Id, "복원할 기록이 없습니다.");
+            // 기록이 없어도 '끄기'를 요청한 것이므로 대상 작업을 Windows 기본값(사용)으로 되돌린다.
+            var disabled = tasks.Where(task => task.IsDisabled).ToList();
+            if (disabled.Count == 0)
+            {
+                return TweakResult.Skipped(Id, "이미 모든 텔레메트리 작업이 사용 중입니다.");
+            }
+
+            await RunScriptAsync(BuildChangeScript(disabled, enable: true), 60000, ct);
+            InvalidateCache();
+            var afterEnable = await QueryAsync(ct);
+            var stillDisabledAfterEnable = disabled
+                .Where(task => afterEnable.Any(current => current.Target == task.Target && current.IsDisabled))
+                .ToList();
+
+            if (stillDisabledAfterEnable.Count == 0)
+            {
+                Log.Info($"텔레메트리 예약 작업 {disabled.Count}개를 Windows 기본값(사용)으로 되돌렸습니다.");
+                return TweakResult.Success(Id,
+                    $"텔레메트리 예약 작업 {disabled.Count}개를 Windows 기본값(사용)으로 되돌렸습니다.");
+            }
+
+            return TweakResult.Failed(Id,
+                $"{stillDisabledAfterEnable.Count}개 작업을 다시 켜지 못했습니다: {string.Join(", ", stillDisabledAfterEnable.Select(t => t.Name))}");
         }
 
-        var tasks = await QueryAsync(ct);
         var targets = new List<TaskState>();
 
         foreach (var entry in entries)
