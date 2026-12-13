@@ -62,14 +62,14 @@ public sealed class TweakCatalogTests
         Assert.True(items["svc.sysmain"].CanRevertWithoutJournal);
         Assert.True(items["reg.vfx"].CanRevertWithoutJournal);
         Assert.True(items["power.highperf"].CanRevertWithoutJournal);
+        Assert.True(items["power.minproc"].CanRevertWithoutJournal);
         Assert.True(items["task.telemetry"].CanRevertWithoutJournal);
         Assert.True(items["net.nagle"].CanRevertWithoutJournal);
 
-        // 전원 세부 설정은 원래 값을 알 수 없어 기본값 복원 대상에서 제외한다.
+        // 나머지 전원 세부 설정은 원래 값을 알 수 없어 기본값 복원 대상에서 제외한다.
         foreach (var id in new[]
                  {
                      "power.coreparking",
-                     "power.minproc",
                      "power.pcieaspm",
                      "power.usbsuspend",
                      "power.diskidle"

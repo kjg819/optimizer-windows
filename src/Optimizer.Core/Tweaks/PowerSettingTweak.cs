@@ -17,6 +17,8 @@ public sealed partial class PowerSettingTweak : ITweak
     private readonly Guid _setting;
     private readonly uint _desired;
     private readonly string _settingLabel;
+    private readonly uint? _defaultAc;
+    private readonly uint? _defaultDc;
 
     public PowerSettingTweak(
         string id,
@@ -28,7 +30,9 @@ public sealed partial class PowerSettingTweak : ITweak
         uint desired,
         RiskLevel risk = RiskLevel.Medium,
         bool requiresReboot = false,
-        string? effectNote = null)
+        string? effectNote = null,
+        uint? defaultAc = null,
+        uint? defaultDc = null)
     {
         Id = id;
         Title = title;
@@ -40,6 +44,8 @@ public sealed partial class PowerSettingTweak : ITweak
         Risk = risk;
         RequiresReboot = requiresReboot;
         EffectNote = effectNote;
+        _defaultAc = defaultAc;
+        _defaultDc = defaultDc;
     }
 
     public string Id { get; }
@@ -52,6 +58,9 @@ public sealed partial class PowerSettingTweak : ITweak
     public bool RequiresReboot { get; }
 
     public TweakRestart Restart => TweakRestart.None;
+
+    /// <summary>기록이 없어도 일반 기본값(AC/DC)으로 되돌릴 수 있는지.</summary>
+    public bool CanRevertWithoutJournal => _defaultAc is not null;
 
     private string TargetPath => $"powercfg:{_subgroup}/{_setting}";
 
@@ -139,9 +148,53 @@ public sealed partial class PowerSettingTweak : ITweak
     public Task<TweakResult> RevertAsync(TweakContext context, CancellationToken ct = default)
     {
         var entry = context.Journal.Find(Id, TargetPath);
+
         if (entry is null || string.IsNullOrWhiteSpace(entry.OriginalValue))
         {
-            return Task.FromResult(TweakResult.Skipped(Id, "복원할 기록이 없습니다."));
+            // 기록이 없을 때는 이 항목에 정의된 일반 기본값으로 되돌린다.
+            if (_defaultAc is not { } defaultAc)
+            {
+                return Task.FromResult(TweakResult.Skipped(Id, "복원할 기록이 없습니다."));
+            }
+
+            var active = PowerSchemeTweak.GetActiveScheme();
+            var fallbackScheme = active?.ToString("D") ?? SchemeCurrent;
+
+            var setDefaultAc = ProcessRunner.RunOem("powercfg.exe",
+                $"/setacvalueindex {fallbackScheme} {_subgroup} {_setting} {defaultAc}");
+
+            ProcessOutput? setDefaultDc = null;
+            if (_defaultDc is { } defaultDc)
+            {
+                setDefaultDc = ProcessRunner.RunOem("powercfg.exe",
+                    $"/setdcvalueindex {fallbackScheme} {_subgroup} {_setting} {defaultDc}");
+            }
+
+            ProcessOutput? activate = null;
+            if (active is not null)
+            {
+                activate = ProcessRunner.RunOem("powercfg.exe", $"/setactive {fallbackScheme}");
+            }
+
+            var failures = new List<string>();
+            if (!setDefaultAc.IsSuccess) failures.Add(setDefaultAc.Output);
+            if (setDefaultDc is { IsSuccess: false } dcFailure) failures.Add(dcFailure.Output);
+            if (activate is { IsSuccess: false } activateFailure) failures.Add(activateFailure.Output);
+
+            if (failures.Count > 0)
+            {
+                return Task.FromResult(TweakResult.Failed(Id, string.Join(" / ", failures)));
+            }
+
+            if (entry is not null)
+            {
+                context.Journal.Remove(entry);
+                context.Journal.Save();
+            }
+
+            var dcText = _defaultDc?.ToString(CultureInfo.InvariantCulture) ?? "변경 안 함";
+            return Task.FromResult(TweakResult.Success(Id,
+                $"복원 기록이 없어 일반 기본값(AC {defaultAc}% / DC {dcText}%)으로 되돌렸습니다."));
         }
 
         if (!TryParseOriginalValue(entry.OriginalValue, out var scheme, out var ac, out var dc))

@@ -45,4 +45,37 @@ public sealed class PowerSettingTweakTests
     {
         Assert.False(PowerSettingTweak.TryParseOriginalValue(raw, out _, out _, out _));
     }
+
+    [Fact]
+    public void MinProcessor_DefaultFallback_IsAvailable()
+    {
+        var tweak = new PowerSettingTweak(
+            "power.minproc",
+            "최소 프로세서 상태 100%",
+            "설명",
+            Guid.Parse("54533251-82be-4824-96c1-47b60b740d00"),
+            Guid.Parse("893dee8e-2bef-41e0-89c6-b55d0929964c"),
+            "최소 프로세서 상태",
+            100,
+            RiskLevel.High,
+            defaultAc: 0,
+            defaultDc: 5);
+
+        Assert.True(tweak.CanRevertWithoutJournal);
+    }
+
+    [Fact]
+    public void WithoutDefaults_CannotRevertWithoutJournal()
+    {
+        var tweak = new PowerSettingTweak(
+            "power.coreparking",
+            "코어 파킹 해제",
+            "설명",
+            Guid.Parse("54533251-82be-4824-96c1-47b60b740d00"),
+            Guid.Parse("0cc5b647-c1df-4637-891a-dec35c318583"),
+            "코어 파킹 최소 코어",
+            100);
+
+        Assert.False(tweak.CanRevertWithoutJournal);
+    }
 }

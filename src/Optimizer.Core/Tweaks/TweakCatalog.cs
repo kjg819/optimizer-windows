@@ -438,7 +438,9 @@ public static class TweakCatalog
             "CPU 클럭이 내려가지 않도록 최소 상태를 100%로 고정합니다.",
             ProcessorSubgroup, new Guid("893dee8e-2bef-41e0-89c6-b55d0929964c"),
             "최소 프로세서 상태", 100, RiskLevel.High,
-            effectNote: "발열·소비전력 증가"),
+            effectNote: "발열·소비전력 증가",
+            // 기록이 없을 때 사용할 일반 기본값. 원래 사용자 값과 다를 수 있다.
+            defaultAc: 0, defaultDc: 5),
 
         new PowerSettingTweak("power.pcieaspm", "PCIe 링크 절전 끄기",
             "그래픽카드·NVMe의 PCIe 링크 전원 관리를 끕니다.",
